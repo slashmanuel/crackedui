@@ -1,0 +1,20 @@
+# Static site: the landing on /, the app on /app. No /api/ai here, so the app's AI runs on its offline planner.
+[build]
+  command = "node scripts/build.mjs"
+  publish = "dist"
+
+[[redirects]]
+  from = "/"
+  to = "/landing.html"
+  status = 200
+
+[[redirects]]
+  from = "/app"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -121,7 +121,8 @@ async function handleAI(req, res) {
   }
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.png': 'image/png' };
+const ASSET = /^assets\/[a-z0-9-]+\.(png|svg)$/; // landing screenshots; strict names, no path traversal
 const PUBLIC = new Set(['index.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js']);
 
 function send(res, status, obj) {
@@ -135,8 +136,9 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/api/status') return send(res, 200, { live: LIVE, model: LIVE ? MODEL : null });
   if (url.pathname === '/app/') { res.writeHead(301, { location: '/app' }); return res.end(); }
   const name = url.pathname === '/' ? 'landing.html' : url.pathname === '/app' ? 'index.html' : url.pathname.slice(1);
-  if (!PUBLIC.has(name)) { res.writeHead(404); return res.end('Not found'); }
-  const file = await readFile(path.join(ROOT, name));
+  if (!PUBLIC.has(name) && !ASSET.test(name)) { res.writeHead(404); return res.end('Not found'); }
+  let file;
+  try { file = await readFile(path.join(ROOT, name)); } catch { res.writeHead(404); return res.end('Not found'); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-store' });
   res.end(file);
 }).listen(PORT, '127.0.0.1', () => {

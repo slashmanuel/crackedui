@@ -17,3 +17,7 @@ Open http://localhost:4433/. Press Option+Space (Ctrl+Space on Windows and Linux
 - **Live (Claude, paid per request):** `npm run start:live`. Needs Claude credentials on this machine: `ant auth login`, or an `ANTHROPIC_API_KEY` set in your shell (never in a file inside this repo). Model: `claude-opus-5-5` by default, change it with `TESSERA_MODEL`. The server allows 8 requests a minute and logs token usage per request.
 
 The browser never sees a key: it posts the prompt and a short description of the screen to `/api/ai` on the local server, which calls Claude with a fixed set of shell tools and returns the tool calls. Every value the model returns is validated (hex colours, number ranges, app names) before it touches the page.
+
+## Deploy (Netlify)
+
+`netlify.toml` runs `node scripts/build.mjs`, which copies only the public files (the two pages, their CSS and JS, `assets/`) into `dist/`. `/` serves the landing page and `/app` the desktop. There is no `/api/ai` on Netlify, so the AI uses the offline planner there; live Claude mode only exists on the local server.
