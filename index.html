@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tessera</title>
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='8' height='8' rx='2.2' fill='%235fe3cf'/%3E%3Crect x='13' y='3' width='8' height='8' rx='4' fill='%23eef1f6'/%3E%3Crect x='3' y='13' width='8' height='8' rx='2.2' fill='%23eef1f6'/%3E%3Crect x='13' y='13' width='8' height='8' rx='2.2' fill='%23eef1f6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="wallpaper" aria-hidden="true"></div>
+
+  <header class="topbar glass" aria-label="Top bar">
+    <div class="tb-left">
+      <button class="tb-btn brand" id="brand-btn" aria-label="Search apps and actions" ></button>
+      <nav class="ws-switch" aria-label="Workspaces">
+        <span class="ws-indicator" aria-hidden="true"></span>
+      </nav>
+    </div>
+    <div class="tb-center" id="tb-title"></div>
+    <div class="tb-right">
+      <button class="tb-btn status" id="status-btn" aria-label="Quick settings" aria-expanded="false" aria-controls="qs-panel"></button>
+      <button class="tb-btn clock" id="clock-btn" aria-label="Calendar" aria-expanded="false" aria-controls="cal-panel"><time id="clock"></time></button>
+    </div>
+  </header>
+
+  <main id="desktop" aria-label="Desktop"></main>
+
+  <div class="dock" id="dock">
+    <div class="dock-plate glass" aria-hidden="true"></div>
+    <div class="dock-items" role="toolbar" aria-label="Dock" aria-orientation="horizontal"></div>
+  </div>
+
+  <p class="hint glass" id="hint"></p>
+  <div class="hud glass" id="hud" role="status" aria-live="polite"></div>
+
+  <section class="panel glass" id="qs-panel" role="dialog" aria-label="Quick settings" hidden></section>
+  <section class="panel glass" id="cal-panel" role="dialog" aria-label="Calendar" hidden></section>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="launcher glass" id="launcher" role="dialog" aria-modal="true" aria-label="Search apps and actions" hidden>
+    <div class="ln-field">
+      <span class="ln-icon" aria-hidden="true"></span>
+      <input id="ln-input" type="text" role="combobox" aria-expanded="true" aria-controls="ln-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search apps and actions">
+      <kbd class="ln-esc">esc</kbd>
+    </div>
+    <ul id="ln-list" role="listbox" aria-label="Results"></ul>
+    <p class="ln-empty" id="ln-empty" hidden>Nothing matches. Try “notes” or “layout”.</p>
+  </section>
+
+  <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-head">
+      <h2 id="sheet-title">Keyboard shortcuts</h2>
+      <button class="icon-btn" id="sheet-close" aria-label="Close shortcuts"></button>
+    </div>
+    <dl class="keys" id="sheet-keys"></dl>
+  </section>
+
+  <div id="tint" aria-hidden="true"><span class="dim"></span><span class="warm"></span></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

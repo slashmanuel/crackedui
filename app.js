@@ -1,0 +1,1171 @@
+'use strict';
+
+/* =========================================================
+   Tessera: a browser-simulated desktop shell.
+   Motion: every moving thing runs on an interruptible spring
+   that starts from its live value and can take a velocity.
+   ========================================================= */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
+const RM = () => mqReduce.matches;
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const ALT = isMac ? '⌥' : 'Alt';
+const CTRL = isMac ? '⌃' : 'Ctrl';
+// macOS keeps Ctrl+Space for switching input sources, so Mac shows Option+Space
+const LAUNCH = isMac ? ALT : CTRL;
+const TOPBAR_H = 40;      // 6px inset + 34px bar
+const DOCK_H = 76;        // 10px inset + 66px dock
+const ICON = 48;
+
+/* ---------- icons (drawn for this project) ---------- */
+const P = {
+  terminal: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m8 10 2.5 2L8 14M13 14h3"/>',
+  notes: '<path d="M7.5 4h6.5l4 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18.5v-13A1.5 1.5 0 0 1 7.5 4z"/><path d="M14 4v4h4M9 12.5h6M9 16h4"/>',
+  files: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  music: '<path d="M9 17.5v-11l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+  monitor: '<path d="M3 12h4l2.5-6 5 12 2.5-6H21"/>',
+  settings: '<path d="M4.5 7H14M18 7h1.5M4.5 17H6M10 17h9.5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  mark: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  wifi: '<path d="M4.5 10a11 11 0 0 1 15 0M7.5 13.2a6.5 6.5 0 0 1 9 0"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/>',
+  volume: '<path d="M4 10v4h3.5l4.5 4V6L7.5 10z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7.5a7 7 0 0 1 0 9"/>',
+  battery: '<rect x="3" y="8" width="16" height="8" rx="2.5"/><path d="M21 11v2"/><rect x="5" y="10" width="10" height="4" rx="1" fill="currentColor" stroke="none"/>',
+  bluetooth: '<path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>',
+  sun: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  sunset: '<path d="M4 18h16M7 14.5a5 5 0 0 1 10 0M12 4v4M5 9l1.5 1.5M19 9l-1.5 1.5M9.5 7 12 4.5 14.5 7"/>',
+  close: '<path d="M7 7l10 10M17 7 7 17"/>',
+  minus: '<path d="M6 12h12"/>',
+  float: '<rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M16 5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16"/>',
+  chevL: '<path d="m14.5 6-6 6 6 6"/>',
+  chevR: '<path d="m9.5 6 6 6-6 6"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  pause: '<rect x="7" y="5.5" width="3.5" height="13" rx="1"/><rect x="13.5" y="5.5" width="3.5" height="13" rx="1"/>',
+  prev: '<path d="M17 6.5v11L9.5 12zM7 6.5v11"/>',
+  next: '<path d="M7 6.5v11l7.5-5.5zM17 6.5v11"/>',
+  keyboard: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M7.5 14h9"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/>',
+  image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 2.5-2 4.5 3.5"/>',
+  doc: '<path d="M7.5 4h6.5l4 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18.5v-13A1.5 1.5 0 0 1 7.5 4z"/><path d="M14 4v4h4"/>',
+  home: '<path d="M4.5 11 12 4.5l7.5 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z"/>',
+  download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+  lay_dwindle: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M12 4.5v15M12 12h8.5M16.2 12v7.5"/>',
+  lay_columns: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.2 4.5v15M14.8 4.5v15"/>',
+  lay_monocle: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect x="6.5" y="7.5" width="11" height="9" rx="1"/>',
+  lay_float: '<rect x="3" y="6" width="11" height="9" rx="1.8"/><rect x="10" y="10" width="11" height="9" rx="1.8"/>',
+  workspace: '<rect x="3.5" y="5" width="7" height="6" rx="1.5"/><rect x="13.5" y="5" width="7" height="6" rx="1.5"/><rect x="3.5" y="13" width="7" height="6" rx="1.5"/><rect x="13.5" y="13" width="7" height="6" rx="1.5"/>',
+};
+const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
+
+/* ---------- apps ---------- */
+const APPS = [
+  { id: 'terminal', name: 'Terminal', size: [760, 460], bg: 'linear-gradient(160deg,#323947,#0d1015)', fg: '#7ff0d8' },
+  { id: 'notes', name: 'Notes', size: [620, 520], bg: 'linear-gradient(160deg,#ffd36e,#f0992b)', fg: '#3b2205' },
+  { id: 'files', name: 'Files', size: [720, 480], bg: 'linear-gradient(160deg,#6eacff,#2e5fe3)', fg: '#ffffff' },
+  { id: 'music', name: 'Music', size: [560, 240], bg: 'linear-gradient(160deg,#ff7d9f,#cf2e66)', fg: '#ffffff' },
+  { id: 'monitor', name: 'Monitor', size: [560, 420], bg: 'linear-gradient(160deg,#82e8a6,#1c965c)', fg: '#05301a' },
+  { id: 'settings', name: 'Settings', size: [640, 560], bg: 'linear-gradient(160deg,#b4bed0,#596476)', fg: '#0d1117' },
+];
+const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
+
+const WALLPAPERS = {
+  tide: { name: 'Tide', accent: '#5fe3cf', on: '#06211d', sw: 'linear-gradient(135deg,#145e6a,#23317a 60%,#0d7a69)' },
+  dusk: { name: 'Dusk', accent: '#ff9bbd', on: '#2b0716', sw: 'linear-gradient(135deg,#5a2a8a,#b8406a 60%,#2b1f6b)' },
+  moss: { name: 'Moss', accent: '#b2e872', on: '#142106', sw: 'linear-gradient(135deg,#1f5634,#5e7f22 60%,#0f4241)' },
+  graphite: { name: 'Graphite', accent: '#c6d0ff', on: '#10142b', sw: 'linear-gradient(135deg,#2c323e,#3a3550 60%,#1d2430)' },
+};
+const LAYOUTS = ['dwindle', 'columns', 'monocle', 'float'];
+const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle', float: 'Float' };
+
+/* ---------- state ---------- */
+const saved = (() => { try { return JSON.parse(localStorage.getItem('tessera') || '{}'); } catch { return {}; } })();
+const state = {
+  layout: LAYOUTS.includes(saved.layout) ? saved.layout : 'dwindle',
+  lastTiled: 'dwindle',
+  gap: Number.isFinite(saved.gap) ? saved.gap : 10,
+  wallpaper: WALLPAPERS[saved.wallpaper] ? saved.wallpaper : 'tide',
+  solid: !!saved.solid,
+  brightness: 100, volume: 60,
+  wifi: true, bluetooth: false, focusMode: false, night: false,
+  ws: 0,
+};
+const save = () => localStorage.setItem('tessera', JSON.stringify({ layout: state.layout, gap: state.gap, wallpaper: state.wallpaper, solid: state.solid }));
+
+/* =========================================================
+   Springs. response = seconds to reach target, damping 1 =
+   no overshoot. An "owner" has .springs and .render().
+   ========================================================= */
+const live = new Set();
+let raf = 0, last = 0;
+function wake(owner) {
+  live.add(owner);
+  if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+}
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 20);
+  last = now;
+  for (const o of live) {
+    for (let t = dt; t > 0; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (const s of o.springs) s.step(h); }
+    o.render();
+    if (o.springs.every((s) => s.rest)) { live.delete(o); o.settled?.(); }
+  }
+  raf = live.size ? requestAnimationFrame(tick) : 0;
+}
+class Spring {
+  constructor(owner, value, response = 0.42, damping = 1, eps = 0.05) {
+    Object.assign(this, { owner, value, target: value, vel: 0, eps, rest: true, r0: response, d0: damping });
+    this.tune(response, damping);
+  }
+  tune(r, d) { this.k = (2 * Math.PI / r) ** 2; this.c = (4 * Math.PI * d) / r; }
+  to(target, { velocity, r, d } = {}) {
+    this.target = target;
+    this.tune(r ?? this.r0, d ?? this.d0);
+    if (velocity != null) this.vel = velocity;
+    if (RM()) {
+      this.value = target; this.vel = 0; this.rest = true;
+      const o = this.owner;
+      o.render();
+      if (!o._q) { o._q = true; queueMicrotask(() => { o._q = false; if (o.springs.every((s) => s.rest)) o.settled?.(); }); }
+      return;
+    }
+    this.rest = false;
+    wake(this.owner);
+  }
+  jump(v) { this.value = this.target = v; this.vel = 0; this.rest = true; }
+  step(h) {
+    if (this.rest) return;
+    const a = -this.k * (this.value - this.target) - this.c * this.vel;
+    this.vel += a * h;
+    this.value += this.vel * h;
+    if (Math.abs(this.vel) < this.eps * 4 && Math.abs(this.value - this.target) < this.eps) {
+      this.value = this.target; this.vel = 0; this.rest = true;
+    }
+  }
+}
+// Apple's momentum projection (scroll-style deceleration)
+const project = (v, d = 0.998) => ((v / 1000) * d) / (1 - d);
+const rubber = (over, dim, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(over));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// CSS easing from the same spring maths, for popovers (damping 1, response 0.36)
+(function springEasing() {
+  const k = (2 * Math.PI / 0.36) ** 2, c = 4 * Math.PI / 0.36;
+  let x = 0, v = 0; const pts = []; const h = 1 / 240;
+  for (let t = 0; t <= 0.6; t += h) { const a = -k * (x - 1) - c * v; v += a * h; x += v * h; if (Math.round(t * 240) % 12 === 0) pts.push(x.toFixed(3)); }
+  pts.push('1');
+  if (!CSS.supports('transition-timing-function', 'linear(0, 1)')) return;
+  document.documentElement.style.setProperty('--ease-spring', `linear(0, ${pts.join(', ')})`);
+  document.documentElement.style.setProperty('--spring-dur', '600ms');
+})();
+
+/* =========================================================
+   Workspaces + windows
+   ========================================================= */
+const desktop = $('#desktop');
+class Layer {
+  constructor(i) {
+    this.i = i;
+    this.el = Object.assign(document.createElement('div'), { className: 'ws-layer' });
+    this.el.setAttribute('aria-label', `Workspace ${i + 1}`);
+    this.el.setAttribute('role', 'region');
+    this.springs = [this.x = new Spring(this, 0, 0.48, 1, 0.5)];
+    if (i !== 0) { this.el.hidden = true; this.el.inert = true; }
+    desktop.append(this.el);
+  }
+  render() { this.el.style.transform = this.x.value ? `translate3d(${Math.round(this.x.value)}px,0,0)` : ''; }
+  settled() { if (this.i !== state.ws) this.el.hidden = true; }
+}
+const workspaces = [0, 1, 2, 3].map((i) => ({ i, order: [], stack: [], focused: null, layer: new Layer(i) }));
+const cur = () => workspaces[state.ws];
+
+function area() {
+  const g = state.gap;
+  return { x: 8 + g, y: TOPBAR_H + g, w: innerWidth - 16 - 2 * g, h: innerHeight - TOPBAR_H - DOCK_H - 2 * g };
+}
+function dwindle(n, a, g) {
+  const out = []; let r = { ...a };
+  for (let i = 0; i < n; i++) {
+    if (i === n - 1) { out.push(r); break; }
+    if (i % 2 === 0 ? r.w >= r.h * 0.6 : r.w >= r.h * 1.6) { // alternate the split: classic dwindle spiral
+      const w1 = (r.w - g) / 2;
+      out.push({ x: r.x, y: r.y, w: w1, h: r.h });
+      r = { x: r.x + w1 + g, y: r.y, w: r.w - w1 - g, h: r.h };
+    } else {
+      const h1 = (r.h - g) / 2;
+      out.push({ x: r.x, y: r.y, w: r.w, h: h1 });
+      r = { x: r.x, y: r.y + h1 + g, w: r.w, h: r.h - h1 - g };
+    }
+  }
+  return out;
+}
+const isTiled = (w) => state.layout !== 'float' && !w.floating;
+function clampFree(f) {
+  const w = Math.min(f.w, area().w), h = Math.min(f.h, area().h);
+  const a = area();
+  return { x: clamp(f.x, a.x, Math.max(a.x, a.x + a.w - w)), y: clamp(f.y, a.y, Math.max(a.y, a.y + a.h - h)), w, h };
+}
+function computeRects(ws) {
+  const a = area(), g = state.gap, m = new Map();
+  const vis = ws.order.filter((w) => !w.minimized && !w.closing);
+  const tiled = vis.filter(isTiled);
+  let rects;
+  if (state.layout === 'columns') {
+    const cw = (a.w - g * (tiled.length - 1)) / tiled.length;
+    rects = tiled.map((_, i) => ({ x: a.x + i * (cw + g), y: a.y, w: cw, h: a.h }));
+  } else if (state.layout === 'monocle') rects = tiled.map(() => ({ ...a }));
+  else rects = dwindle(tiled.length, a, g);
+  tiled.forEach((w, i) => m.set(w, rects[i]));
+  for (const w of vis) if (!m.has(w)) m.set(w, clampFree(w.free));
+  return m;
+}
+function relayout(ws = cur(), velocities = new Map()) {
+  for (const [w, r] of computeRects(ws)) {
+    if (w.dragging) continue;
+    const v = velocities.get(w) || {};
+    w.moveTo(r, v);
+  }
+  applyZ(ws);
+}
+function applyZ(ws) {
+  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) ? 0 : 500); });
+}
+
+let uid = 0;
+class Win {
+  constructor(app, wsIndex) {
+    this.id = ++uid; this.app = app; this.ws = wsIndex;
+    this.floating = false; this.minimized = false; this.closing = false; this.dragging = false;
+    this.springs = [
+      this.x = new Spring(this, 0), this.y = new Spring(this, 0),
+      this.w = new Spring(this, app.size[0]), this.h = new Spring(this, app.size[1]),
+      this.s = new Spring(this, 1, 0.36, 1, 0.0005), this.o = new Spring(this, 1, 0.26, 1, 0.002),
+    ];
+    this.el = document.createElement('section');
+    this.el.className = 'win';
+    this.el.tabIndex = -1;
+    this.el.setAttribute('role', 'group');
+    this.el.setAttribute('aria-label', `${app.name} window`);
+    this.el.innerHTML = `
+      <header class="win-bar">
+        <span class="win-glyph" style="background:${app.bg};color:${app.fg}">${svg(app.id)}</span>
+        <span class="win-title">${app.name}</span>
+        <div class="win-actions">
+          <button class="wbtn" data-act="float" aria-pressed="false" aria-label="Float window" title="Float or tile (${ALT} F)">${svg('float')}</button>
+          <button class="wbtn" data-act="min" aria-label="Minimize" title="Minimize (${ALT} H)">${svg('minus')}</button>
+          <button class="wbtn" data-act="close" aria-label="Close" title="Close (${ALT} W)">${svg('close')}</button>
+        </div>
+      </header>
+      <div class="win-body"></div>`;
+    this.body = $('.win-body', this.el);
+    $('[data-act="float"]', this.el).disabled = state.layout === 'float';
+    this.el.addEventListener('pointerdown', () => focusWin(this), true);
+    this.el.addEventListener('focusin', () => { if (workspaces[this.ws].focused !== this) focusWin(this); });
+    $('.win-actions', this.el).addEventListener('click', (e) => {
+      const act = e.target.closest('[data-act]')?.dataset.act;
+      if (act === 'close') closeWin(this);
+      if (act === 'min') minimizeWin(this);
+      if (act === 'float') toggleFloat(this);
+    });
+    enableDrag(this);
+  }
+  render() {
+    const st = this.el.style;
+    st.transform = `translate3d(${Math.round(this.x.value)}px,${Math.round(this.y.value)}px,0) scale(${this.s.value.toFixed(4)})`;
+    st.width = `${Math.round(this.w.value)}px`;
+    st.height = `${Math.round(this.h.value)}px`;
+    st.opacity = this.o.value.toFixed(3);
+  }
+  settled() {
+    const done = () => {
+      if (this.closing) this.el.remove();
+      else if (this.minimized) this.el.hidden = true;
+    };
+    RM() ? setTimeout(done, 170) : done();
+  }
+  moveTo(r, { vx, vy, d } = {}) {
+    this.x.to(r.x, { velocity: vx, d }); this.y.to(r.y, { velocity: vy, d });
+    this.w.to(r.w); this.h.to(r.h);
+  }
+  rect() { return { x: this.x.target, y: this.y.target, w: this.w.target, h: this.h.target }; }
+  visible() { return !this.minimized && !this.closing && this.ws === state.ws; }
+}
+
+function iconCenter(appId) {
+  const tile = $(`.dock-btn[data-app="${appId}"]`);
+  if (!tile) return { x: innerWidth / 2, y: innerHeight - 40 };
+  const r = tile.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+function openApp(appId, wsIndex = state.ws) {
+  const app = APP[appId];
+  const ws = workspaces[wsIndex];
+  const win = new Win(app, wsIndex);
+  const a = area(), n = ws.order.length;
+  const w = Math.min(app.size[0], a.w * 0.7), h = Math.min(app.size[1], a.h * 0.75);
+  win.free = { x: a.x + (a.w - w) / 2 + ((n % 5) - 2) * 28, y: a.y + (a.h - h) / 2 + ((n % 5) - 2) * 22, w, h };
+  ws.layer.el.append(win.el);
+  ws.order.push(win);
+  win.cleanup = MOUNT[appId]?.(win, win.body);
+  const target = computeRects(ws).get(win);
+  // grow out of the dock icon: same path back when minimized
+  const ic = iconCenter(appId);
+  win.w.jump(target.w); win.h.jump(target.h);
+  win.x.jump(ic.x - target.w / 2); win.y.jump(ic.y - target.h / 2);
+  win.s.jump(Math.max(ICON / target.w, 0.06)); win.o.jump(RM() ? 0 : 0.2);
+  win.render();
+  focusWin(win);
+  relayout(ws);
+  win.s.to(1); win.o.to(1);
+  bounce(appId);
+  syncAll();
+  return win;
+}
+
+function focusWin(win, { kbd = false } = {}) {
+  const ws = workspaces[win.ws];
+  ws.stack = ws.stack.filter((w) => w !== win).concat(win);
+  ws.focused = win;
+  for (const w of ws.order) w.el.classList.toggle('focused', w === win);
+  applyZ(ws);
+  if (kbd) win.el.focus({ preventScroll: true });
+  syncTitle(); syncDock();
+}
+function refocus(ws) {
+  const next = [...ws.stack].reverse().find((w) => !w.minimized && !w.closing) || null;
+  ws.focused = null;
+  if (next) focusWin(next); else { for (const w of ws.order) w.el.classList.remove('focused'); syncTitle(); syncDock(); }
+}
+function closeWin(win) {
+  if (win.closing) return;
+  const ws = workspaces[win.ws];
+  win.closing = true;
+  win.el.inert = true;
+  win.cleanup?.();
+  ws.order = ws.order.filter((w) => w !== win);
+  ws.stack = ws.stack.filter((w) => w !== win);
+  win.s.to(0.9, { r: 0.28 }); win.o.to(0, { r: 0.2 });
+  refocus(ws);
+  relayout(ws);
+  syncAll();
+}
+function minimizeWin(win) {
+  if (win.minimized || win.closing) return;
+  const ws = workspaces[win.ws];
+  win.minimized = true;
+  win.el.inert = true;
+  const ic = iconCenter(win.app.id);
+  win.x.to(ic.x - win.w.target / 2); win.y.to(ic.y - win.h.target / 2);
+  win.s.to(Math.max(ICON / win.w.target, 0.06)); win.o.to(0, { r: 0.34 });
+  refocus(ws);
+  relayout(ws);
+  syncAll();
+}
+function restoreWin(win) {
+  win.minimized = false;
+  win.el.hidden = false;
+  win.el.inert = false;
+  win.s.to(1); win.o.to(1);
+  focusWin(win);
+  relayout(workspaces[win.ws]);
+  syncAll();
+}
+function toggleFloat(win) {
+  if (!win) return;
+  if (state.layout === 'float') { hud('Every window floats in Float layout'); return; }
+  win.floating = !win.floating;
+  if (win.floating) {
+    const r = win.rect();
+    const w = Math.max(360, r.w * 0.8), h = Math.max(220, r.h * 0.8);
+    win.free = { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
+  }
+  $('[data-act="float"]', win.el).setAttribute('aria-pressed', String(win.floating));
+  relayout(workspaces[win.ws]);
+  hud(win.floating ? `${win.app.name} floats` : `${win.app.name} tiles`);
+}
+
+/* ---------- drag: 1:1 with grab offset, swap on drop, throw when floating ---------- */
+function enableDrag(win) {
+  const bar = $('.win-bar', win.el);
+  let off, start, hist, target, moved;
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    try { bar.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    off = { x: e.clientX - win.x.value, y: e.clientY - win.y.value };
+    start = { x: e.clientX, y: e.clientY };
+    hist = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
+    moved = false; target = null;
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!hist) return;
+    if (!moved) {
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 4) return; // hysteresis
+      moved = true; win.dragging = true;
+      win.el.classList.add('dragging');
+      applyZ(workspaces[win.ws]);
+      if (!RM()) win.s.to(isTiled(win) ? 0.97 : 1.01, { r: 0.25 });
+    }
+    let x = e.clientX - off.x, y = e.clientY - off.y;
+    const minY = TOPBAR_H + 2;
+    if (y < minY) y = minY - rubber(minY - y, 180);
+    win.x.jump(x); win.y.jump(y); win.render();
+    hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    if (hist.length > 6) hist.shift();
+    if (isTiled(win)) {
+      const hit = workspaces[win.ws].order.find((w) => w !== win && isTiled(w) && !w.minimized && !w.closing && inside(e.clientX, e.clientY, w.rect()));
+      if (hit !== target) { target?.el.classList.remove('drop-target'); target = hit; target?.el.classList.add('drop-target'); }
+    }
+  });
+  const end = (e) => {
+    if (!hist) return;
+    const h0 = hist.find((p) => e.timeStamp - p.t < 90) || hist[0];
+    const dt = Math.max((e.timeStamp - h0.t) / 1000, 1 / 120);
+    const vx = moved ? (e.clientX - h0.x) / dt : 0, vy = moved ? (e.clientY - h0.y) / dt : 0;
+    hist = null;
+    if (!moved) return;
+    win.dragging = false;
+    win.el.classList.remove('dragging');
+    win.s.to(1);
+    const ws = workspaces[win.ws];
+    if (isTiled(win)) {
+      if (target) {
+        const i = ws.order.indexOf(win), j = ws.order.indexOf(target);
+        [ws.order[i], ws.order[j]] = [ws.order[j], ws.order[i]];
+        target.el.classList.remove('drop-target');
+      }
+      relayout(ws, new Map([[win, { vx, vy }]]));
+    } else {
+      // project momentum, then land with a little bounce: the flick earned it
+      const r = clampFree({ x: win.x.value + project(vx), y: win.y.value + project(vy), w: win.w.target, h: win.h.target });
+      win.free = r;
+      win.moveTo(r, { vx, vy, d: 0.8 });
+      applyZ(ws);
+    }
+    target = null;
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) toggleFloat(win); });
+}
+const inside = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+/* ---------- keyboard window ops ---------- */
+function neighbour(dir) {
+  const ws = cur(), f = ws.focused;
+  if (!f) return null;
+  const a = f.rect(), ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+  let best = null, bestScore = Infinity;
+  for (const w of ws.order) {
+    if (w === f || w.minimized || w.closing) continue;
+    const b = w.rect(), cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    const dx = cb.x - ca.x, dy = cb.y - ca.y;
+    const main = { ArrowLeft: -dx, ArrowRight: dx, ArrowUp: -dy, ArrowDown: dy }[dir];
+    const cross = dir === 'ArrowLeft' || dir === 'ArrowRight' ? Math.abs(dy) : Math.abs(dx);
+    if (main <= 8) continue;
+    const score = main + cross * 2;
+    if (score < bestScore) { bestScore = score; best = w; }
+  }
+  return best;
+}
+function swapWith(dir) {
+  const ws = cur(), f = ws.focused, n = neighbour(dir);
+  if (!f || !n || !isTiled(f) || !isTiled(n)) return;
+  const i = ws.order.indexOf(f), j = ws.order.indexOf(n);
+  [ws.order[i], ws.order[j]] = [ws.order[j], ws.order[i]];
+  relayout(ws);
+}
+function moveToWs(win, n) {
+  if (!win || n === win.ws) return;
+  const from = workspaces[win.ws], to = workspaces[n];
+  from.order = from.order.filter((w) => w !== win);
+  from.stack = from.stack.filter((w) => w !== win);
+  win.el.classList.remove('focused');
+  win.ws = n;
+  to.order.push(win); to.stack.push(win); to.focused = win;
+  to.layer.el.append(win.el);
+  win.el.classList.add('focused');
+  refocus(from);
+  relayout(from);
+  relayout(to);
+  syncAll();
+  hud(`${win.app.name} sent to workspace ${n + 1}`);
+}
+
+/* ---------- workspaces ---------- */
+const wsInd = { springs: [], render() { $('.ws-indicator').style.transform = `translate3d(${this.x.value.toFixed(2)}px,0,0)`; } };
+wsInd.springs = [wsInd.x = new Spring(wsInd, 0, 0.34, 0.86, 0.05)];
+function switchWs(n) {
+  if (n === state.ws || n < 0 || n > 3) return;
+  const dir = n > state.ws ? 1 : -1;
+  const from = workspaces[state.ws].layer, to = workspaces[n].layer;
+  state.ws = n;
+  from.el.inert = true;
+  to.el.hidden = false; to.el.inert = false;
+  to.x.jump(dir * innerWidth); to.render();
+  to.x.to(0);
+  from.x.to(-dir * innerWidth);
+  relayout(workspaces[n]);
+  wsInd.x.to(n * 28);
+  syncAll();
+  hud(`Workspace ${n + 1}`);
+}
+
+/* =========================================================
+   Dock: magnification on transforms only, bounce on launch
+   ========================================================= */
+const dockEl = $('#dock'), dockItemsEl = $('.dock-items'), plate = $('.dock-plate');
+const dock = { items: [], springs: [], baseW: 0 };
+function buildDock() {
+  const entries = [{ id: 'launcher', name: 'Search', bg: 'linear-gradient(160deg,#3a4150,#171b22)', fg: 'var(--accent)', icon: 'mark' }, 'sep', ...APPS];
+  for (const a of entries) {
+    if (a === 'sep') { const s = document.createElement('span'); s.className = 'dock-sep'; s.setAttribute('aria-hidden', 'true'); dockItemsEl.append(s); continue; }
+    const el = document.createElement('div');
+    el.className = 'dock-item';
+    el.innerHTML = `<button class="dock-btn" ${a.id === 'launcher' ? 'data-act="launcher"' : `data-app="${a.id}"`} aria-label="${a.name}" tabindex="-1">
+        <span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>
+      </button><span class="dock-label" aria-hidden="true">${a.name}</span><span class="dock-dot" aria-hidden="true"></span>`;
+    dockItemsEl.append(el);
+    const item = { id: a.id, el, btn: $('.dock-btn', el), tile: $('.tile', el), cx: 0 };
+    item.s = new Spring(dock, 1, 0.2, 1, 0.0005);
+    item.y = new Spring(dock, 0, 0.42, 0.5, 0.05);
+    dock.springs.push(item.s, item.y);
+    dock.items.push(item);
+  }
+  dock.items[0].btn.tabIndex = 0;
+  measureDock();
+}
+function measureDock() {
+  const r = dockItemsEl.getBoundingClientRect();
+  dock.baseW = r.width;
+  for (const it of dock.items) it.cx = r.left + it.el.offsetLeft + ICON / 2;
+  plate.style.width = `${dock.baseW}px`;
+}
+dock.render = function () {
+  const ex = dock.items.map((it) => ICON * (it.s.value - 1));
+  const E = ex.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  dock.items.forEach((it, i) => {
+    const shift = acc + ex[i] / 2 - E / 2;
+    acc += ex[i];
+    it.el.style.transform = `translate3d(${shift.toFixed(2)}px,${it.y.value.toFixed(2)}px,0)`;
+    it.tile.style.transform = `scale(${it.s.value.toFixed(4)})`;
+    it.el.style.setProperty('--lift', `${(ICON * it.s.value - it.y.value).toFixed(1)}px`);
+  });
+  // separators sit between items; nudge them with the item before
+  plate.style.width = `${(dock.baseW + E).toFixed(1)}px`;
+  $$('.dock-sep').forEach((s) => { s.style.transform = `translateX(${(ex[0] - E / 2).toFixed(2)}px)`; });
+};
+dockItemsEl.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' || RM()) return;
+  const R = 150, MAX = 1.34;
+  for (const it of dock.items) {
+    const t = Math.max(0, 1 - Math.abs(e.clientX - it.cx) / R);
+    it.s.to(1 + (MAX - 1) * t * t * (3 - 2 * t));
+  }
+});
+dockItemsEl.addEventListener('pointerleave', () => { for (const it of dock.items) it.s.to(1, { r: 0.3 }); });
+dockItemsEl.addEventListener('keydown', (e) => {
+  const btns = dock.items.map((i) => i.btn);
+  const i = btns.indexOf(document.activeElement);
+  if (i < 0) return;
+  let j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+  if (j == null) return;
+  e.preventDefault();
+  j = (j + btns.length) % btns.length;
+  btns[i].tabIndex = -1; btns[j].tabIndex = 0; btns[j].focus();
+});
+dockItemsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.dock-btn');
+  if (!btn) return;
+  if (btn.dataset.act === 'launcher') return toggleLauncher();
+  dockActivate(btn.dataset.app, e.shiftKey);
+});
+dockItemsEl.addEventListener('auxclick', (e) => {
+  const btn = e.target.closest('.dock-btn[data-app]');
+  if (btn && e.button === 1) { e.preventDefault(); openApp(btn.dataset.app); }
+});
+function dockActivate(appId, forceNew) {
+  const ws = cur();
+  const mine = ws.order.filter((w) => w.app.id === appId);
+  if (forceNew || !mine.length) return openApp(appId);
+  const top = [...ws.stack].reverse().find((w) => w.app.id === appId);
+  if (top.minimized) return restoreWin(top);
+  if (ws.focused === top) return minimizeWin(top);
+  focusWin(top, { kbd: true });
+}
+function bounce(appId) {
+  const it = dock.items.find((i) => i.id === appId);
+  if (it && !RM()) it.y.to(0, { velocity: -560 });
+}
+function syncDock() {
+  const ws = cur();
+  for (const it of dock.items) {
+    if (it.id === 'launcher') continue;
+    const mine = ws.order.filter((w) => w.app.id === it.id);
+    const active = ws.focused && ws.focused.app.id === it.id && !ws.focused.minimized;
+    it.el.classList.toggle('running', mine.length > 0);
+    it.el.classList.toggle('active', !!active);
+    const name = APP[it.id].name;
+    it.btn.setAttribute('aria-label', mine.length ? `${name}, ${mine.length} open${mine.some((w) => w.minimized) ? ', minimized' : ''}` : name);
+  }
+}
+
+/* =========================================================
+   Top bar
+   ========================================================= */
+$('#brand-btn').innerHTML = svg('mark');
+$('#status-btn').innerHTML = `${svg('wifi')}${svg('volume')}${svg('battery')}<span class="batt">82%</span>`;
+const wsNav = $('.ws-switch');
+for (let i = 0; i < 4; i++) {
+  const b = document.createElement('button');
+  b.className = 'ws-btn'; b.textContent = i + 1; b.dataset.ws = i;
+  b.setAttribute('aria-label', `Workspace ${i + 1}`);
+  b.title = `Workspace ${i + 1} (${ALT} ${i + 1})`;
+  wsNav.append(b);
+}
+wsNav.addEventListener('click', (e) => { const b = e.target.closest('.ws-btn'); if (b) switchWs(+b.dataset.ws); });
+$('#brand-btn').addEventListener('click', () => toggleLauncher());
+function syncTitle() {
+  const f = cur().focused;
+  $('#tb-title').innerHTML = f ? `${f.app.name}<span>${LAYOUT_NAME[state.layout]}</span>` : `Workspace ${state.ws + 1}<span>${LAYOUT_NAME[state.layout]}</span>`;
+}
+function syncWsButtons() {
+  $$('.ws-btn').forEach((b, i) => {
+    b.setAttribute('aria-current', String(i === state.ws));
+    b.classList.toggle('busy', workspaces[i].order.length > 0);
+  });
+}
+function syncAll() { syncTitle(); syncDock(); syncWsButtons(); }
+
+const clockEl = $('#clock');
+function tickClock() {
+  const d = new Date();
+  clockEl.dateTime = d.toISOString();
+  clockEl.textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
+}
+tickClock();
+
+/* HUD: one short line when the shell changes mode (also read by screen readers) */
+let hudTimer;
+function hud(text) {
+  const el = $('#hud');
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(hudTimer);
+  hudTimer = setTimeout(() => el.classList.remove('on'), 1300);
+}
+
+/* =========================================================
+   Shared controls (quick settings + Settings app)
+   ========================================================= */
+function controlsHTML(prefix) {
+  return `
+    <h3>Layout</h3>
+    <div class="seg" role="radiogroup" aria-label="Tiling layout">
+      ${LAYOUTS.map((l) => `<button role="radio" data-bind="layout" data-value="${l}" aria-checked="false" tabindex="-1">${svg('lay_' + l)}${LAYOUT_NAME[l]}</button>`).join('')}
+    </div>
+    <div class="slider-row">
+      ${svg('layers')}<label for="${prefix}-gap">Gaps</label>
+      <input id="${prefix}-gap" type="range" min="0" max="24" step="1" data-bind="gap">
+      <output data-out="gap"></output>
+    </div>
+    <h3>Wallpaper</h3>
+    <div class="swatches" role="radiogroup" aria-label="Wallpaper">
+      ${Object.entries(WALLPAPERS).map(([k, w]) => `<button class="swatch" role="radio" data-bind="wallpaper" data-value="${k}" aria-checked="false" aria-label="${w.name}" title="${w.name}" tabindex="-1" style="background:${w.sw}"></button>`).join('')}
+    </div>
+    <div class="switch-row"><span id="${prefix}-solid-l">Reduce transparency</span>
+      <button class="switch" role="switch" data-bind="solid" aria-checked="false" aria-labelledby="${prefix}-solid-l"></button>
+    </div>`;
+}
+function setWallpaper() {
+  const host = $('#wallpaper');
+  const old = $$('.wp-layer', host);
+  const layer = document.createElement('div');
+  layer.className = `wp-layer wp-${state.wallpaper}`;
+  host.append(layer);
+  requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('on')));
+  setTimeout(() => old.forEach((o) => o.remove()), 800);
+  const w = WALLPAPERS[state.wallpaper];
+  document.documentElement.style.setProperty('--accent', w.accent);
+  document.documentElement.style.setProperty('--on-accent', w.on);
+}
+function applyState() {
+  $$('[data-bind]').forEach((el) => {
+    const k = el.dataset.bind, v = state[k];
+    if (el.getAttribute('role') === 'radio') {
+      const on = el.dataset.value === String(v);
+      el.setAttribute('aria-checked', String(on)); el.tabIndex = on ? 0 : -1;
+    } else if (el.getAttribute('role') === 'switch') el.setAttribute('aria-checked', String(!!v));
+    else if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', String(!!v));
+    else if (el.type === 'range') { el.value = v; el.style.setProperty('--p', `${((v - el.min) / (el.max - el.min)) * 100}%`); }
+  });
+  $$('[data-out]').forEach((o) => { o.textContent = o.dataset.out === 'gap' ? `${state.gap}px` : `${state[o.dataset.out]}%`; });
+  document.documentElement.classList.toggle('solid', state.solid);
+  $('#tint .dim').style.opacity = ((100 - state.brightness) / 100 * 0.7).toFixed(2);
+  $('#tint .warm').style.opacity = state.night ? '0.14' : '0';
+  $$('.wbtn[data-act="float"]').forEach((b) => { b.disabled = state.layout === 'float'; });
+  syncTitle();
+  save();
+}
+function setState(key, value) {
+  if (state[key] === value) return;
+  if (key === 'layout' && state.layout !== 'monocle' && state.layout !== 'float') state.lastTiled = state.layout;
+  state[key] = value;
+  applyState();
+  if (key === 'layout') { workspaces.forEach((ws) => relayout(ws)); hud(`Layout: ${LAYOUT_NAME[value]}`); }
+  if (key === 'gap') workspaces.forEach((ws) => relayout(ws));
+  if (key === 'wallpaper') { setWallpaper(); hud(`Wallpaper: ${WALLPAPERS[value].name}`); }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-bind]');
+  if (!el || el.type === 'range') return;
+  const k = el.dataset.bind;
+  if (el.getAttribute('role') === 'radio') setState(k, el.dataset.value);
+  else setState(k, !state[k]);
+});
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('input[type=range][data-bind]');
+  if (el) setState(el.dataset.bind, +el.value);
+});
+// arrow keys inside any radio group move the choice (roving tabindex)
+document.addEventListener('keydown', (e) => {
+  const el = e.target.closest?.('[role=radio][data-bind]');
+  if (!el || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const group = $$('[role=radio]', el.closest('[role=radiogroup]'));
+  const i = group.indexOf(el), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+  const next = group[(i + d + group.length) % group.length];
+  setState(next.dataset.bind, next.dataset.value);
+  next.focus();
+}, true);
+
+/* =========================================================
+   Panels: quick settings + calendar (anchored, non-modal)
+   ========================================================= */
+const qs = $('#qs-panel'), cal = $('#cal-panel');
+qs.innerHTML = `
+  <div class="qs-tiles">
+    <button class="qs-tile" data-bind="wifi" aria-pressed="true"><span class="ic">${svg('wifi')}</span><span><b>Wi-Fi</b><small>Home</small></span></button>
+    <button class="qs-tile" data-bind="bluetooth" aria-pressed="false"><span class="ic">${svg('bluetooth')}</span><span><b>Bluetooth</b><small>No devices</small></span></button>
+    <button class="qs-tile" data-bind="focusMode" aria-pressed="false"><span class="ic">${svg('moon')}</span><span><b>Focus</b><small>Silence alerts</small></span></button>
+    <button class="qs-tile" data-bind="night" aria-pressed="false"><span class="ic">${svg('sunset')}</span><span><b>Warm light</b><small>Easier at night</small></span></button>
+  </div>
+  <div class="slider-row" style="margin-top:8px">${svg('sun')}<label for="qs-bright">Brightness</label><input id="qs-bright" type="range" min="30" max="100" data-bind="brightness"><output data-out="brightness"></output></div>
+  <div class="slider-row">${svg('volume')}<label for="qs-vol">Volume</label><input id="qs-vol" type="range" min="0" max="100" data-bind="volume"><output data-out="volume"></output></div>
+  ${controlsHTML('qs')}`;
+
+const panels = { qs: { el: qs, btn: $('#status-btn') }, cal: { el: cal, btn: $('#clock-btn') } };
+let openPanelName = null;
+function showEl(el) { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open'))); }
+function hideEl(el) {
+  el.classList.remove('open');
+  const done = () => { if (!el.classList.contains('open')) el.hidden = true; };
+  setTimeout(done, RM() ? 160 : 220);
+}
+function openPanel(name) {
+  if (openPanelName === name) return closePanel(true);
+  closePanel(false);
+  const p = panels[name];
+  if (name === 'cal') renderCal();
+  openPanelName = name;
+  p.btn.setAttribute('aria-expanded', 'true');
+  showEl(p.el);
+  ($('[tabindex="0"], button, input', p.el))?.focus({ preventScroll: true });
+}
+function closePanel(returnFocus) {
+  if (!openPanelName) return;
+  const p = panels[openPanelName];
+  openPanelName = null;
+  p.btn.setAttribute('aria-expanded', 'false');
+  hideEl(p.el);
+  if (returnFocus) p.btn.focus({ preventScroll: true });
+}
+$('#status-btn').addEventListener('click', () => openPanel('qs'));
+$('#clock-btn').addEventListener('click', () => openPanel('cal'));
+document.addEventListener('pointerdown', (e) => {
+  if (!openPanelName) return;
+  const p = panels[openPanelName];
+  if (!p.el.contains(e.target) && !p.btn.contains(e.target)) closePanel(false);
+});
+
+let calOffset = 0;
+function renderCal() {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() + calOffset, 1);
+  const startDow = (first.getDay() + 6) % 7; // Monday first
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const prevDays = new Date(first.getFullYear(), first.getMonth(), 0).getDate();
+  const cells = [];
+  for (let i = startDow - 1; i >= 0; i--) cells.push(`<span class="out">${prevDays - i}</span>`);
+  for (let d = 1; d <= days; d++) {
+    const today = calOffset === 0 && d === now.getDate();
+    cells.push(`<span${today ? ' class="today" aria-current="date"' : ''}>${d}</span>`);
+  }
+  while (cells.length % 7) cells.push(`<span class="out">${cells.length - startDow - days + 1}</span>`);
+  const dow = [1, 2, 3, 4, 5, 6, 0].map((i) => new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
+  cal.innerHTML = `
+    <div class="cal-head"><strong>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</strong>
+      <div><button class="icon-btn" data-cal="-1" aria-label="Previous month">${svg('chevL')}</button><button class="icon-btn" data-cal="1" aria-label="Next month">${svg('chevR')}</button></div></div>
+    <div class="cal-grid">${dow.map((d) => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div>`;
+}
+cal.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cal]');
+  if (!b) return;
+  calOffset += +b.dataset.cal;
+  renderCal();
+  $(`[data-cal="${b.dataset.cal}"]`, cal).focus();
+});
+
+/* =========================================================
+   Launcher (modal, keyboard first)
+   ========================================================= */
+const launcher = $('#launcher'), lnInput = $('#ln-input'), lnList = $('#ln-list'), scrim = $('#scrim');
+$('.ln-icon').innerHTML = svg('search');
+let lnOpen = false, lnItems = [], lnSel = 0, lnReturn = null;
+function commands() {
+  const f = cur().focused;
+  const list = APPS.map((a) => ({ group: 'Apps', label: a.name, tile: a, run: () => openApp(a.id) }));
+  list.push(
+    ...LAYOUTS.map((l) => ({ group: 'Actions', label: `Layout: ${LAYOUT_NAME[l]}`, icon: 'lay_' + l, run: () => setState('layout', l) })),
+    ...[0, 1, 2, 3].map((i) => ({ group: 'Actions', label: `Go to workspace ${i + 1}`, icon: 'workspace', keys: [ALT, String(i + 1)], run: () => switchWs(i) })),
+    ...Object.entries(WALLPAPERS).map(([k, w]) => ({ group: 'Actions', label: `Wallpaper: ${w.name}`, icon: 'image', run: () => setState('wallpaper', k) })),
+    { group: 'Actions', label: 'Quick settings', icon: 'settings', run: () => openPanel('qs') },
+    { group: 'Actions', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => openSheet() },
+    { group: 'Actions', label: state.solid ? 'Use translucent glass' : 'Reduce transparency', icon: 'layers', run: () => setState('solid', !state.solid) },
+  );
+  if (f) list.push(
+    { group: 'Window', label: `Close ${f.app.name}`, icon: 'close', keys: [ALT, 'W'], run: () => closeWin(f) },
+    { group: 'Window', label: `Minimize ${f.app.name}`, icon: 'minus', keys: [ALT, 'H'], run: () => minimizeWin(f) },
+    { group: 'Window', label: `${f.floating ? 'Tile' : 'Float'} ${f.app.name}`, icon: 'float', keys: [ALT, 'F'], run: () => toggleFloat(f) },
+  );
+  for (const w of cur().order.filter((x) => x.minimized)) list.unshift({ group: 'Minimized', label: `Restore ${w.app.name}`, tile: w.app, run: () => restoreWin(w) });
+  return list;
+}
+function fuzzy(q, s) {
+  q = q.toLowerCase().trim(); s = s.toLowerCase();
+  if (!q) return 1;
+  let i = 0, score = 0, prev = -2;
+  for (let j = 0; j < s.length && i < q.length; j++) {
+    if (s[j] !== q[i]) continue;
+    score += (j === prev + 1 ? 3 : 1) + (j === 0 || ' :'.includes(s[j - 1]) ? 4 : 0);
+    prev = j; i++;
+  }
+  return i === q.length ? score - s.length * 0.01 : 0;
+}
+function renderLauncher() {
+  const q = lnInput.value;
+  lnItems = commands().map((c) => ({ ...c, score: fuzzy(q, c.label) })).filter((c) => c.score > 0);
+  if (q.trim()) lnItems.sort((a, b) => b.score - a.score);
+  lnSel = Math.min(lnSel, Math.max(0, lnItems.length - 1));
+  let html = '', lastGroup = null;
+  lnItems.forEach((c, i) => {
+    if (!q.trim() && c.group !== lastGroup) { html += `<li class="ln-group" role="presentation">${c.group}</li>`; lastGroup = c.group; }
+    const tile = c.tile ? `<span class="tile-s" style="background:${c.tile.bg};color:${c.tile.fg}">${svg(c.tile.id)}</span>` : `<span class="tile-s">${svg(c.icon)}</span>`;
+    const keys = c.keys ? `<span class="keys">${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>` : '';
+    html += `<li class="ln-opt" role="option" id="ln-${i}" data-i="${i}" aria-selected="${i === lnSel}">${tile}<span class="lbl">${c.label}${q.trim() ? `<small>${c.group}</small>` : ''}</span>${keys}</li>`;
+  });
+  lnList.innerHTML = html;
+  $('#ln-empty').hidden = lnItems.length > 0;
+  lnList.hidden = lnItems.length === 0;
+  if (lnItems.length) lnInput.setAttribute('aria-activedescendant', `ln-${lnSel}`); else lnInput.removeAttribute('aria-activedescendant');
+  $(`#ln-${lnSel}`)?.scrollIntoView({ block: 'nearest' });
+}
+function moveSel(d) {
+  if (!lnItems.length) return;
+  lnSel = (lnSel + d + lnItems.length) % lnItems.length;
+  $$('.ln-opt', lnList).forEach((o) => o.setAttribute('aria-selected', String(+o.dataset.i === lnSel)));
+  lnInput.setAttribute('aria-activedescendant', `ln-${lnSel}`);
+  $(`#ln-${lnSel}`)?.scrollIntoView({ block: 'nearest' });
+}
+function openLauncher() {
+  if (lnOpen) return;
+  closePanel(false);
+  closeSheet(false);
+  lnOpen = true; lnReturn = document.activeElement;
+  lnInput.value = ''; lnSel = 0;
+  renderLauncher();
+  showEl(scrim); showEl(launcher);
+  lnInput.focus();
+  $('#hint').classList.add('gone');
+  localStorage.setItem('tessera-hinted', '1');
+}
+function closeLauncher(restore = true) {
+  if (!lnOpen) return;
+  lnOpen = false;
+  hideEl(launcher); hideEl(scrim);
+  if (restore && lnReturn?.isConnected) lnReturn.focus({ preventScroll: true });
+}
+function toggleLauncher() { lnOpen ? closeLauncher() : openLauncher(); }
+function runSel(i = lnSel) {
+  const c = lnItems[i];
+  if (!c) return;
+  closeLauncher(false);
+  c.run();
+}
+lnInput.addEventListener('input', () => { lnSel = 0; renderLauncher(); });
+lnInput.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); moveSel(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); moveSel(-1); }
+  else if (e.key === 'Enter') { e.preventDefault(); runSel(); }
+  else if (e.key === 'Tab') { e.preventDefault(); moveSel(e.shiftKey ? -1 : 1); }
+});
+lnList.addEventListener('pointermove', (e) => {
+  const o = e.target.closest('.ln-opt');
+  if (o && +o.dataset.i !== lnSel) { lnSel = +o.dataset.i; moveSel(0); }
+});
+lnList.addEventListener('click', (e) => { const o = e.target.closest('.ln-opt'); if (o) runSel(+o.dataset.i); });
+scrim.addEventListener('click', () => { closeLauncher(); closeSheet(); });
+
+/* ---------- shortcut sheet ---------- */
+const SHORTCUTS = [
+  [[LAUNCH, 'Space'], 'Search apps and actions'],
+  [[ALT, 'Enter'], 'New terminal'],
+  [[ALT, 'W'], 'Close window'],
+  [[ALT, 'H'], 'Minimize window'],
+  [[ALT, 'F'], 'Float or tile window'],
+  [[ALT, 'M'], 'Monocle on or off'],
+  [[ALT, 'L'], 'Next layout'],
+  [[ALT, '← ↑ → ↓'], 'Move focus'],
+  [[ALT, '⇧', '← ↑ → ↓'], 'Swap with neighbour'],
+  [[ALT, '1–4'], 'Go to workspace'],
+  [[ALT, '⇧', '1–4'], 'Send window to workspace'],
+  [['?'], 'Show this list'],
+  [['Esc'], 'Close panel or search'],
+];
+const keysHTML = () => SHORTCUTS.map(([k, d]) => `<dt>${k.map((x) => `<kbd>${x}</kbd>`).join('')}</dt><dd>${d}</dd>`).join('');
+const sheet = $('#sheet');
+$('#sheet-keys').innerHTML = keysHTML();
+$('#sheet-close').innerHTML = svg('close');
+let sheetOpen = false, sheetReturn = null;
+function openSheet() {
+  closePanel(false);
+  sheetOpen = true; sheetReturn = document.activeElement;
+  showEl(scrim); showEl(sheet);
+  $('#sheet-close').focus();
+}
+function closeSheet(restore = true) {
+  if (!sheetOpen) return;
+  sheetOpen = false;
+  hideEl(sheet); if (!lnOpen) hideEl(scrim);
+  if (restore && sheetReturn?.isConnected) sheetReturn.focus({ preventScroll: true });
+}
+$('#sheet-close').addEventListener('click', () => closeSheet());
+sheet.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); $('#sheet-close').focus(); } });
+
+/* =========================================================
+   Global keyboard
+   ========================================================= */
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.altKey) && e.code === 'Space') { e.preventDefault(); toggleLauncher(); return; }
+  if (e.key === 'Escape') {
+    if (lnOpen) closeLauncher(); else if (sheetOpen) closeSheet(); else if (openPanelName) closePanel(true);
+    return;
+  }
+  if (lnOpen || sheetOpen) return;
+  const typing = e.target.matches?.('input:not([type=range]), textarea, [contenteditable="true"]');
+  if ((e.key === '?' || (e.code === 'Slash' && e.shiftKey)) && !typing && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openSheet(); return; }
+  if (!e.altKey || e.metaKey || e.ctrlKey) return;
+  const f = cur().focused;
+  const digit = /^Digit([1-4])$/.exec(e.code);
+  let handled = true;
+  if (digit) e.shiftKey ? moveToWs(f, +digit[1] - 1) : switchWs(+digit[1] - 1);
+  else if (e.code === 'Enter') openApp('terminal');
+  else if (e.code === 'KeyW') f && closeWin(f);
+  else if (e.code === 'KeyH') f && minimizeWin(f);
+  else if (e.code === 'KeyF') toggleFloat(f);
+  else if (e.code === 'KeyM') setState('layout', state.layout === 'monocle' ? state.lastTiled : 'monocle');
+  else if (e.code === 'KeyL') setState('layout', LAYOUTS[(LAYOUTS.indexOf(state.layout) + 1) % LAYOUTS.length]);
+  else if (e.key.startsWith('Arrow')) {
+    if (e.shiftKey) swapWith(e.key);
+    else { const n = neighbour(e.key); if (n) focusWin(n, { kbd: true }); }
+  } else handled = false;
+  if (handled) e.preventDefault();
+});
+
+let resizeRaf = 0;
+addEventListener('resize', () => {
+  cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(() => { measureDock(); dock.render(); workspaces.forEach((ws) => relayout(ws)); });
+});
+
+/* =========================================================
+   App contents (simulated)
+   ========================================================= */
+const MOUNT = {
+  terminal(win, body) {
+    body.innerHTML = `<div class="term" role="log" aria-label="Terminal output"></div>`;
+    const term = $('.term', body);
+    const out = (html, cls = '') => { const d = document.createElement('div'); d.className = `ln ${cls}`; d.innerHTML = html; term.insertBefore(d, inLine); };
+    const inLine = document.createElement('div');
+    inLine.className = 'term-in';
+    inLine.innerHTML = `<span class="acc">guest@tessera ~ %</span><input aria-label="Command" autocomplete="off" spellcheck="false">`;
+    term.append(inLine);
+    const input = $('input', inLine);
+    out(`<span class="acc">Tessera shell</span> <span class="dim">· type <b>help</b> to see commands</span>`);
+    const hist = []; let hi = 0;
+    const cmds = {
+      help: () => out('help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · wallpaper &lt;tide|dusk|moss|graphite&gt; · date · whoami · clear', 'dim'),
+      ls: () => out('Documents  Downloads  Pictures  notes.txt  todo.md'),
+      date: () => out(new Date().toString()),
+      whoami: () => out('guest'),
+      clear: () => { $$('.ln', term).forEach((l) => l.remove()); },
+      open: (a) => APP[a] ? openApp(a) : out(`open: no app called "${a || ''}". Apps: ${APPS.map((x) => x.id).join(', ')}`, 'dim'),
+      layout: (l) => LAYOUTS.includes(l) ? setState('layout', l) : out(`layout: pick one of ${LAYOUTS.join(', ')}`, 'dim'),
+      ws: (n) => (+n >= 1 && +n <= 4) ? switchWs(+n - 1) : out('ws: pick 1 to 4', 'dim'),
+      wallpaper: (w) => WALLPAPERS[w] ? setState('wallpaper', w) : out(`wallpaper: pick one of ${Object.keys(WALLPAPERS).join(', ')}`, 'dim'),
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' && hist.length) { e.preventDefault(); hi = Math.max(0, hi - 1); input.value = hist[hi]; }
+      if (e.key === 'ArrowDown' && hist.length) { e.preventDefault(); hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ''; }
+      if (e.key !== 'Enter') return;
+      const line = input.value.trim();
+      input.value = '';
+      const esc = line.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      out(`<span class="acc">%</span> ${esc}`);
+      if (!line) return;
+      hist.push(line); hi = hist.length;
+      const [c, ...args] = line.split(/\s+/);
+      (cmds[c] || (() => out(`${esc.split(' ')[0]}: command not found`, 'dim')))(args[0]);
+      term.scrollTop = term.scrollHeight;
+    });
+    term.addEventListener('click', () => { if (!getSelection().toString()) input.focus(); });
+  },
+  notes(win, body) {
+    body.innerHTML = `<textarea class="notes" aria-label="Note" placeholder="Write something. It stays on this device."></textarea>`;
+    const ta = $('textarea', body);
+    ta.value = localStorage.getItem('tessera-note') ?? `Ideas\n\n· Drag a window by its title bar onto another to swap them.\n· Double-click a title bar to float it, then throw it.\n· ${isMac ? 'Option' : 'Ctrl'} Space opens search. ? lists every shortcut.`;
+    ta.addEventListener('input', () => localStorage.setItem('tessera-note', ta.value));
+  },
+  files(win, body) {
+    const DIRS = {
+      Home: [['Documents', 'files', '12 items'], ['Downloads', 'download', '4 items'], ['Pictures', 'image', '38 items'], ['notes.txt', 'doc', '2 KB'], ['todo.md', 'doc', '1 KB']],
+      Documents: [['Budget 2027.xlsx', 'doc', '48 KB'], ['Pitch outline.md', 'doc', '6 KB'], ['Lease.pdf', 'doc', '1.2 MB']],
+      Downloads: [['tessera-wallpapers.zip', 'download', '14 MB'], ['receipt.pdf', 'doc', '88 KB']],
+      Pictures: [['harbour.jpg', 'image', '3.1 MB'], ['moss-macro.jpg', 'image', '2.4 MB'], ['dusk-roofs.jpg', 'image', '4.0 MB']],
+    };
+    const ICON_FOR = { Home: 'home', Documents: 'files', Downloads: 'download', Pictures: 'image' };
+    body.innerHTML = `<div class="files"><nav aria-label="Places">${Object.keys(DIRS).map((d, i) => `<button data-dir="${d}" aria-current="${i === 0}">${svg(ICON_FOR[d])}${d}</button>`).join('')}</nav><ul aria-label="Files"></ul></div>`;
+    const ul = $('ul', body);
+    const show = (d) => {
+      ul.innerHTML = DIRS[d].map(([n, ic, meta]) => `<li><button aria-pressed="false">${svg(ic)}${n}<span class="meta">${meta}</span></button></li>`).join('');
+      $$('nav button', body).forEach((b) => b.setAttribute('aria-current', String(b.dataset.dir === d)));
+    };
+    show('Home');
+    $('nav', body).addEventListener('click', (e) => { const b = e.target.closest('[data-dir]'); if (b) show(b.dataset.dir); });
+    ul.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      $$('button', ul).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      const name = b.firstChild.nextSibling.textContent;
+      if (DIRS[name]) show(name);
+    });
+  },
+  music(win, body) {
+    const TRACKS = [
+      { t: 'Low Tide', a: 'Harbour Lights', len: 214, art: 'linear-gradient(135deg,#145e6a,#5fe3cf 70%,#e7fff9)' },
+      { t: 'Paper Lanterns', a: 'Night Ferry', len: 187, art: 'linear-gradient(135deg,#5a2a8a,#ff9bbd 70%,#fff0f5)' },
+      { t: 'Undergrowth', a: 'Field Notes', len: 241, art: 'linear-gradient(135deg,#1f5634,#b2e872 70%,#f5ffe6)' },
+    ];
+    let i = 0, pos = 0, playing = false, rafId = 0, lastT = 0;
+    body.innerHTML = `<div class="music"><div class="art" aria-hidden="true"></div><div class="meta">
+      <h4></h4><p></p>
+      <input type="range" min="0" max="100" step="0.1" value="0" aria-label="Position">
+      <div class="times"><span class="t0">0:00</span><span class="t1"></span></div>
+      <div class="ctl"><button class="icon-btn" data-m="prev" aria-label="Previous track">${svg('prev')}</button>
+      <button class="play" data-m="play" aria-label="Play">${svg('play')}</button>
+      <button class="icon-btn" data-m="next" aria-label="Next track">${svg('next')}</button></div></div></div>`;
+    const root = $('.music', body), range = $('input', body), playBtn = $('.play', body);
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const paint = () => {
+      const tr = TRACKS[i];
+      range.value = (pos / tr.len) * 100;
+      range.style.setProperty('--p', `${range.value}%`);
+      $('.t0', body).textContent = fmt(pos);
+    };
+    const load = () => {
+      const tr = TRACKS[i];
+      $('.art', body).style.background = tr.art;
+      $('h4', body).textContent = tr.t; $('p', body).textContent = tr.a;
+      $('.t1', body).textContent = fmt(tr.len);
+      pos = 0; paint();
+    };
+    const loop = (t) => {
+      if (!playing) return;
+      const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
+      if (win.visible()) { pos += dt; if (pos >= TRACKS[i].len) { i = (i + 1) % TRACKS.length; load(); } paint(); }
+      rafId = requestAnimationFrame(loop);
+    };
+    const setPlaying = (p) => {
+      playing = p; root.classList.toggle('playing', p);
+      playBtn.innerHTML = svg(p ? 'pause' : 'play');
+      playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
+      cancelAnimationFrame(rafId); lastT = 0;
+      if (p) rafId = requestAnimationFrame(loop);
+    };
+    body.addEventListener('click', (e) => {
+      const m = e.target.closest('[data-m]')?.dataset.m;
+      if (m === 'play') setPlaying(!playing);
+      if (m === 'next') { i = (i + 1) % TRACKS.length; load(); }
+      if (m === 'prev') { if (pos > 3) pos = 0; else i = (i + TRACKS.length - 1) % TRACKS.length; load(); }
+    });
+    range.addEventListener('input', () => { pos = (range.value / 100) * TRACKS[i].len; paint(); });
+    load();
+    return () => { playing = false; cancelAnimationFrame(rafId); };
+  },
+  monitor(win, body) {
+    body.innerHTML = `<div class="monitor">
+      <div class="mon-card"><header><b>CPU</b><span data-v="cpu">–</span></header><canvas data-c="cpu" aria-hidden="true"></canvas></div>
+      <div class="mon-card"><header><b>Memory</b><span data-v="mem">–</span></header><canvas data-c="mem" aria-hidden="true"></canvas></div></div>`;
+    const series = { cpu: Array(60).fill(18), mem: Array(60).fill(52) };
+    const draw = (k) => {
+      const c = $(`[data-c="${k}"]`, body), dpr = devicePixelRatio || 1;
+      const w = c.clientWidth, h = c.clientHeight;
+      if (!w || !h) return;
+      if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+      const g = c.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      const pts = series[k].map((v, i) => [(i / 59) * w, h - 8 - (v / 100) * (h - 44)]);
+      const accent = WALLPAPERS[state.wallpaper].accent;
+      g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.lineWidth = 2; g.strokeStyle = accent; g.lineJoin = 'round'; g.stroke();
+      g.lineTo(w, h); g.lineTo(0, h); g.closePath();
+      const grad = g.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, accent + '40'); grad.addColorStop(1, accent + '00');
+      g.fillStyle = grad; g.fill();
+      $(`[data-v="${k}"]`, body).textContent = `${Math.round(series[k][59])}%`;
+    };
+    const step = () => {
+      if (!win.visible()) return; // no work while hidden
+      const walk = (a, lo, hi, j) => { a.shift(); a.push(clamp(a[a.length - 1] + (Math.random() - 0.5) * j, lo, hi)); };
+      walk(series.cpu, 3, 96, 18); walk(series.mem, 35, 80, 4);
+      draw('cpu'); draw('mem');
+    };
+    const id = setInterval(step, 1000);
+    const ro = new ResizeObserver(() => { draw('cpu'); draw('mem'); });
+    ro.observe(body);
+    return () => { clearInterval(id); ro.disconnect(); };
+  },
+  settings(win, body) {
+    body.innerHTML = `<div class="settings"><h2>Settings</h2><p>Changes apply at once and stay on this device.</p>
+      ${controlsHTML('st' + win.id)}
+      <h3>Keyboard</h3><dl class="keys">${keysHTML()}</dl></div>`;
+    applyState();
+  },
+};
+
+/* =========================================================
+   Boot
+   ========================================================= */
+buildDock();
+syncAll();
+applyState();
+setWallpaper();
+wsInd.render();
+$('#hint').innerHTML = `Press <kbd>${LAUNCH}</kbd><kbd>Space</kbd> to search · <kbd>?</kbd> for shortcuts`;
+if (localStorage.getItem('tessera-hinted')) $('#hint').classList.add('gone');
+setTimeout(() => openApp('terminal'), 250);
+setTimeout(() => openApp('notes'), 420);
+setTimeout(() => openApp('music'), 590);
