@@ -1,7 +1,7 @@
 'use strict';
 
 /* ---- change these two when the name and the invite are final ---- */
-const BRAND = ''; // the product name; empty = an open slot is shown wherever the name goes
+const BRAND = 'CrackedUI'; // the product name; empty = an open slot is shown wherever the name goes
 const DISCORD_URL = ''; // e.g. https://discord.gg/xxxx ; empty = buttons say the invite is coming
 
 const $ = (s, r = document) => r.querySelector(s);

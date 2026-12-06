@@ -1,4 +1,4 @@
-# Tessera
+# CrackedUI
 
 A desktop shell prototype that runs in one browser tab: top bar, dock, tiling windows, a launcher, quick settings, and an AI that builds the desktop from a prompt. Built after a teardown of Seelen UI (`seelen-ui-teardown.md`); no Seelen code or assets are used.
 

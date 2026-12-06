@@ -6,7 +6,7 @@
    that starts from its live value and can take a velocity.
    ========================================================= */
 
-const BRAND = ''; // product name, not decided yet; empty = neutral labels
+const BRAND = 'CrackedUI'; // product name; empty = neutral labels
 const AI_NAME = BRAND ? `${BRAND} AI` : 'AI';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
