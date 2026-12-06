@@ -74,11 +74,12 @@ const APPS = [
 ];
 const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
+// templates are whole setups (wallpaper art, layout, apps up front), the same four the landing page shows
 const WALLPAPERS = {
-  tide: { name: 'Tide', accent: '#5fe3cf', on: '#06211d', sw: 'linear-gradient(135deg,#145e6a,#23317a 60%,#0d7a69)' },
-  dusk: { name: 'Dusk', accent: '#ff9bbd', on: '#2b0716', sw: 'linear-gradient(135deg,#5a2a8a,#b8406a 60%,#2b1f6b)' },
-  moss: { name: 'Moss', accent: '#b2e872', on: '#142106', sw: 'linear-gradient(135deg,#1f5634,#5e7f22 60%,#0f4241)' },
-  graphite: { name: 'Graphite', accent: '#c6d0ff', on: '#10142b', sw: 'linear-gradient(135deg,#2c323e,#3a3550 60%,#1d2430)' },
+  tide: { name: 'Tide', use: 'For coding', layout: 'dwindle', order: ['terminal', 'notes', 'music'], accent: '#5fe3cf', on: '#06211d', sw: 'linear-gradient(135deg,#145e6a,#23317a 60%,#0d7a69)' },
+  dusk: { name: 'Dusk', use: 'For writing', layout: 'monocle', order: ['notes', 'music', 'terminal'], accent: '#ff9bbd', on: '#2b0716', sw: 'linear-gradient(135deg,#5a2a8a,#b8406a 60%,#2b1f6b)' },
+  moss: { name: 'Moss', use: 'For music and chill', layout: 'float', order: ['music', 'notes', 'terminal'], accent: '#b2e872', on: '#142106', sw: 'linear-gradient(135deg,#1f5634,#5e7f22 60%,#0f4241)' },
+  graphite: { name: 'Graphite', use: 'For deep focus', layout: 'columns', order: ['notes', 'terminal', 'music'], accent: '#c6d0ff', on: '#10142b', sw: 'linear-gradient(135deg,#2c323e,#3a3550 60%,#1d2430)' },
 };
 const LAYOUTS = ['dwindle', 'columns', 'monocle', 'float'];
 const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle', float: 'Float' };
@@ -607,13 +608,13 @@ function switchWs(n) {
 const dockEl = $('#dock'), dockItemsEl = $('.dock-items'), plate = $('.dock-plate');
 const dock = { items: [], springs: [], baseW: 0 };
 function buildDock() {
-  const entries = [{ id: 'launcher', name: 'Search', bg: 'linear-gradient(160deg,#3a4150,#171b22)', fg: 'var(--accent)', icon: 'mark' }, 'sep', ...APPS];
+  const entries = [{ id: 'launcher', name: 'Search', img: '/assets/crackedui-icon.svg' }, 'sep', ...APPS];
   for (const a of entries) {
     if (a === 'sep') { const s = document.createElement('span'); s.className = 'dock-sep'; s.setAttribute('aria-hidden', 'true'); dockItemsEl.append(s); continue; }
     const el = document.createElement('div');
     el.className = 'dock-item';
     el.innerHTML = `<button class="dock-btn" ${a.id === 'launcher' ? 'data-act="launcher"' : `data-app="${a.id}"`} aria-label="${a.name}" tabindex="-1">
-        <span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>
+        ${a.img ? `<span class="tile tile-img"><img src="${a.img}" alt="" draggable="false"></span>` : `<span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>`}
       </button><span class="dock-label" aria-hidden="true">${a.name}</span><span class="dock-dot" aria-hidden="true"></span>`;
     dockItemsEl.append(el);
     const item = { id: a.id, el, btn: $('.dock-btn', el), tile: $('.tile', el), cx: 0 };
@@ -704,7 +705,7 @@ function syncDock() {
 /* =========================================================
    Top bar
    ========================================================= */
-$('#brand-btn').innerHTML = svg('mark');
+$('#brand-btn').innerHTML = '<img src="/assets/crackedui-icon.svg" alt="" width="18" height="18" draggable="false">';
 $('#status-btn').innerHTML = `${svg('wifi')}${svg('volume')}${svg('battery')}<span class="batt">82%</span>`;
 const wsNav = $('.ws-switch');
 for (let i = 0; i < 4; i++) {
@@ -763,14 +764,36 @@ function controlsHTML(prefix) {
       <input id="${prefix}-gap" type="range" min="0" max="24" step="1" data-bind="gap">
       <output data-out="gap"></output>
     </div>
-    <h3>Wallpaper</h3>
-    <div class="swatches" role="radiogroup" aria-label="Wallpaper">
-      ${Object.entries(WALLPAPERS).map(([k, w]) => `<button class="swatch" role="radio" data-bind="wallpaper" data-value="${k}" aria-checked="false" aria-label="${w.name}" title="${w.name}" tabindex="-1" style="background:${w.sw}"></button>`).join('')}
+    <h3>Template</h3>
+    <div class="swatches" role="radiogroup" aria-label="Template">
+      ${Object.entries(WALLPAPERS).map(([k, w]) => `<button class="swatch" role="radio" data-bind="wallpaper" data-value="${k}" aria-checked="false" aria-label="${w.name}, ${w.use.toLowerCase()}" title="${w.name} · ${w.use}" tabindex="-1" style="background:${w.sw}"></button>`).join('')}
       <button class="swatch swatch-ai" role="radio" data-bind="wallpaper" data-value="custom" aria-checked="false" aria-label="AI theme" title="AI theme" tabindex="-1" hidden>${svg('sparkle')}</button>
     </div>
     <div class="switch-row"><span id="${prefix}-solid-l">Reduce transparency</span>
       <button class="switch" role="switch" data-bind="solid" aria-checked="false" aria-labelledby="${prefix}-solid-l"></button>
     </div>`;
+}
+// a template: its wallpaper and accent, its layout, and its apps open in its order (first one in front)
+function applyTemplate(id) {
+  const t = WALLPAPERS[id];
+  if (!t) return;
+  const ws = cur();
+  setState('wallpaper', id);
+  setState('layout', t.layout);
+  const rank = (w) => { const i = t.order.indexOf(w.app.id); return i < 0 ? 99 : i; };
+  const arrange = () => {
+    for (const a of t.order) { const w = ws.order.find((x) => x.app.id === a && !x.closing); if (w?.minimized) restoreWin(w); }
+    ws.order.sort((a, b) => rank(a) - rank(b));
+    const first = ws.order.find((w) => w.app.id === t.order[0] && !w.closing);
+    relayout(ws);
+    if (first) focusWin(first);
+    syncAll();
+  };
+  const missing = t.order.filter((a) => !ws.order.some((w) => w.app.id === a && !w.closing));
+  missing.forEach((a, i) => setTimeout(() => { if (cur() === ws) openApp(a); }, RM() ? 0 : i * 140));
+  setTimeout(arrange, RM() ? 0 : missing.length * 140 + 20);
+  arrange();
+  hud(`${t.name} · ${t.use}`);
 }
 function setWallpaper() {
   const host = $('#wallpaper');
@@ -818,11 +841,12 @@ function setState(key, value) {
   if (key === 'gap') workspaces.forEach((ws) => relayout(ws));
   if (key === 'wallpaper') { setWallpaper(); hud(`Theme: ${themeName()}`); }
 }
+const choose = (k, v) => (k === 'wallpaper' && WALLPAPERS[v] ? applyTemplate(v) : setState(k, v));
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-bind]');
   if (!el || el.type === 'range') return;
   const k = el.dataset.bind;
-  if (el.getAttribute('role') === 'radio') setState(k, el.dataset.value);
+  if (el.getAttribute('role') === 'radio') choose(k, el.dataset.value);
   else setState(k, !state[k]);
 });
 document.addEventListener('input', (e) => {
@@ -838,7 +862,7 @@ document.addEventListener('keydown', (e) => {
   const group = $$('[role=radio]', el.closest('[role=radiogroup]'));
   const i = group.indexOf(el), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
   const next = group[(i + d + group.length) % group.length];
-  setState(next.dataset.bind, next.dataset.value);
+  choose(next.dataset.bind, next.dataset.value);
   next.focus();
 }, true);
 
@@ -931,7 +955,7 @@ function commands() {
   list.push(
     ...LAYOUTS.map((l) => ({ group: 'Actions', label: `Layout: ${LAYOUT_NAME[l]}`, icon: 'lay_' + l, run: () => setState('layout', l) })),
     ...[0, 1, 2, 3].map((i) => ({ group: 'Actions', label: `Go to workspace ${i + 1}`, icon: 'workspace', keys: [ALT, String(i + 1)], run: () => switchWs(i) })),
-    ...Object.entries(WALLPAPERS).map(([k, w]) => ({ group: 'Actions', label: `Wallpaper: ${w.name}`, icon: 'image', run: () => setState('wallpaper', k) })),
+    ...Object.entries(WALLPAPERS).map(([k, w]) => ({ group: 'Templates', label: `${w.name}: ${w.use.toLowerCase()}`, icon: 'image', run: () => applyTemplate(k) })),
     { group: 'Actions', label: 'Quick settings', icon: 'settings', run: () => openPanel('qs') },
     { group: 'Actions', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => openSheet() },
     { group: 'Actions', label: state.solid ? 'Use translucent glass' : 'Reduce transparency', icon: 'layers', run: () => setState('solid', !state.solid) },
@@ -1120,7 +1144,7 @@ const MOUNT = {
     const hist = []; let hi = 0;
     const cmds = {
       ask: (q) => (q ? askAI(q) : out('ask: describe what you want, for example: ask a cozy rainy night desktop with notes open', 'dim')),
-      help: () => out('ask &lt;anything&gt; · help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · wallpaper &lt;tide|dusk|moss|graphite&gt; · date · whoami · clear', 'dim'),
+      help: () => out('ask &lt;anything&gt; · help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · template &lt;tide|dusk|moss|graphite&gt; · date · whoami · clear', 'dim'),
       ls: () => out('Documents  Downloads  Pictures  notes.txt  todo.md'),
       date: () => out(new Date().toString()),
       whoami: () => out('guest'),
@@ -1129,6 +1153,7 @@ const MOUNT = {
       layout: (l) => LAYOUTS.includes(l) ? setState('layout', l) : out(`layout: pick one of ${LAYOUTS.join(', ')}`, 'dim'),
       ws: (n) => (+n >= 1 && +n <= 4) ? switchWs(+n - 1) : out('ws: pick 1 to 4', 'dim'),
       wallpaper: (w) => WALLPAPERS[w] ? setState('wallpaper', w) : out(`wallpaper: pick one of ${Object.keys(WALLPAPERS).join(', ')}`, 'dim'),
+      template: (w) => WALLPAPERS[w] ? applyTemplate(w) : out(`template: pick one of ${Object.keys(WALLPAPERS).join(', ')}`, 'dim'),
     };
     input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowUp' && hist.length) { e.preventDefault(); hi = Math.max(0, hi - 1); input.value = hist[hi]; }

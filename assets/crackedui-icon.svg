@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0.2" y1="1" x2="0.8" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset="1" stop-color="#7AD7FF"/></linearGradient>
+<radialGradient id="spot" cx="0.78" cy="0.18" r="0.6"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="body" x1="0.2" y1="0.1" x2="0.85" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BBD2FF"/></linearGradient>
+<mask id="eyes"><rect width="1024" height="1024" fill="white"/>
+  <rect x="432" y="510" width="48" height="112" rx="24" fill="black"/><rect x="546" y="510" width="48" height="112" rx="24" fill="black"/></mask>
+<filter id="glass" x="-20%" y="-20%" width="140%" height="140%">
+  <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+  <feGaussianBlur in="inv" stdDeviation="20" result="invb"/>
+  <feOffset in="invb" dx="-16" dy="-22" result="sh"/><feComposite in="sh" in2="SourceAlpha" operator="in" result="shIn"/>
+  <feFlood flood-color="#1650BF" flood-opacity="0.42"/><feComposite in2="shIn" operator="in" result="shade"/>
+  <feOffset in="invb" dx="12" dy="16" result="hl"/><feComposite in="hl" in2="SourceAlpha" operator="in" result="hlIn"/>
+  <feFlood flood-color="#FFFFFF" flood-opacity="0.95"/><feComposite in2="hlIn" operator="in" result="hilite"/>
+  <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="hilite"/></feMerge>
+</filter>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="28"/></filter>
+<clipPath id="t"><rect width="1024" height="1024" rx="230"/></clipPath>
+</defs>
+<g clip-path="url(#t)">
+<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#spot)"/>
+<g fill="#FFFFFF" opacity="0.38" filter="url(#glow)"><rect x="262" y="520" width="500" height="250" rx="125"/>
+<circle cx="382" cy="530" r="132"/><circle cx="522" cy="452" r="170"/><circle cx="664" cy="530" r="134"/>
+<circle cx="304" cy="640" r="112"/><circle cx="728" cy="644" r="108"/></g>
+<g opacity="0.9"><g filter="url(#glass)"><g mask="url(#eyes)" fill="url(#body)"><rect x="262" y="520" width="500" height="250" rx="125"/>
+<circle cx="382" cy="530" r="132"/><circle cx="522" cy="452" r="170"/><circle cx="664" cy="530" r="134"/>
+<circle cx="304" cy="640" r="112"/><circle cx="728" cy="644" r="108"/></g></g></g>
+</g></svg>
