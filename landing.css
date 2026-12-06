@@ -477,3 +477,44 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 .sw .wg-music .bars b:nth-child(2n) { height: 90%; } .sw .wg-music .bars b:nth-child(3n) { height: 65%; }
 .sw .wg-stats { right: 4%; top: 13%; padding: 1cqw 2cqw; border-radius: 999px; font: 600 2.4cqw/1 var(--mono); color: #cfe9ff; background: rgba(8, 14, 28, 0.65); border: 1px solid rgba(92, 210, 255, 0.4); z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .w-music .bars i { animation: none; } }
+
+/* ---------- phones: compact pinned preview, 44px tap targets, stacked cells ---------- */
+@media (max-width: 960px) {
+  .hero { padding: 96px 20px 120px; gap: 8px; }
+  .hero-cloud { margin: 0 auto; width: min(320px, 82vw); aspect-ratio: 1.15; }
+  .cloud-hero { width: 100%; }
+  .chip-float { font-size: 13px; padding: 8px 12px; }
+  .chip-float.c1 { left: -2%; top: 10%; }
+  .chip-float.c3 { right: -2%; bottom: 10%; }
+  .hero h1 { font-size: clamp(36px, 10.5vw, 48px); max-width: none; }
+  .lede { font-size: 17px; }
+  .cloud-bank { height: 110px; }
+  .section { padding-top: 84px; }
+  /* the pinned preview stays small so the steps keep most of the screen */
+  .stage { top: 72px; padding: 8px 0 10px; margin: 0 -20px; padding-inline: 20px; }
+  .stage .preview { width: min(100%, 300px); margin: 0 auto; border-radius: 14px; }
+  .stage-progress { height: 3px; margin: 0 auto 8px; max-width: 300px; }
+  .stage-steps { display: none; }
+  .step { padding: 28px 0 36px; }
+  .themes { max-width: none; gap: 10px; }
+  .theme .meta { padding: 10px 10px 12px; }
+  .theme .nm { font-size: 14px; }
+  .theme .nm em { font-size: 12px; }
+  .chat { height: 420px; }
+  .c-dock { flex-direction: column; align-items: flex-start; }
+  .c-dock img { width: 100% !important; }
+  .cell { padding: 22px 22px 0; }
+}
+@media (max-width: 960px) and (pointer: coarse), (max-width: 480px) {
+  .btn-sm { height: 44px; }
+  .brand { min-height: 44px; }
+  .text-link { display: inline-flex; align-items: center; min-height: 46px; margin-top: 8px; }
+  .chips button { height: 44px; padding: 0 14px; }
+  .foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+  .nav { height: 58px; }
+}
+@media (max-width: 400px) {
+  .nav .btn-sm { padding: 0 14px; }
+  .brand { margin-right: 4px; }
+  .theme .meta small { display: none; }        /* the Free pill repeats the heading; name and use need the room */
+}
