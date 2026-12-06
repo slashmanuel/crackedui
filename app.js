@@ -74,13 +74,31 @@ const APPS = [
 ];
 const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
-// templates are whole setups (wallpaper art, layout, apps up front), the same four the landing page shows
+// the four free templates, the same ones the landing page shows: a wallpaper, a bar style, a widget, a window layout and a glass theme
 const WALLPAPERS = {
-  tide: { name: 'Tide', use: 'For coding', layout: 'dwindle', order: ['terminal', 'notes', 'music'], accent: '#5fe3cf', on: '#06211d', sw: 'linear-gradient(135deg,#145e6a,#23317a 60%,#0d7a69)' },
-  dusk: { name: 'Dusk', use: 'For writing', layout: 'monocle', order: ['notes', 'music', 'terminal'], accent: '#ff9bbd', on: '#2b0716', sw: 'linear-gradient(135deg,#5a2a8a,#b8406a 60%,#2b1f6b)' },
-  moss: { name: 'Moss', use: 'For music and chill', layout: 'float', order: ['music', 'notes', 'terminal'], accent: '#b2e872', on: '#142106', sw: 'linear-gradient(135deg,#1f5634,#5e7f22 60%,#0f4241)' },
-  graphite: { name: 'Graphite', use: 'For deep focus', layout: 'columns', order: ['notes', 'terminal', 'music'], accent: '#c6d0ff', on: '#10142b', sw: 'linear-gradient(135deg,#2c323e,#3a3550 60%,#1d2430)' },
+  midnight: {
+    name: 'Midnight City', use: 'For coding', img: '/assets/tpl-midnight-city.svg', base: '#070b14',
+    bar: 'pill', widget: 'sys', layout: 'dwindle', ratio: 0.6, only: true, order: ['terminal', 'notes'],
+    theme: { scheme: 'dark', accent: '#5cd2ff', glass_tint: '#0b111d', glass_opacity: 0.6, blur: 26, radius: 14, window_bg: '#0b111d', font: 'system' },
+  },
+  cloud: {
+    name: 'Cloud Nine', use: 'For writing', img: '/assets/tpl-cloud-nine.svg', base: '#f6eaf3',
+    bar: 'pill', widget: 'clock', layout: 'float', only: true, order: ['notes'], free: { notes: [0.22, 0.32, 0.56, 0.64] },
+    theme: { scheme: 'light', accent: '#ff6fb5', ink: '#3a2546', glass_tint: '#fff7fb', glass_opacity: 0.62, blur: 28, radius: 20, window_bg: '#fff7fb', font: 'rounded' },
+  },
+  lofi: {
+    name: 'Lo-fi Room', use: 'For music and chill', img: '/assets/tpl-lofi-room.svg', base: '#1a100b',
+    bar: 'full', widget: 'nowplaying', layout: 'float', order: ['music', 'notes', 'terminal'],
+    free: { music: [0.36, 0.26, 0.34, 0.36], notes: [0.66, 0.05, 0.32, 0.5], terminal: [0.03, 0.04, 0.42, 0.5] },
+    theme: { scheme: 'dark', accent: '#ffb35c', glass_tint: '#1f140d', glass_opacity: 0.6, blur: 24, radius: 16, window_bg: '#1f140d', font: 'system' },
+  },
+  ink: {
+    name: 'Ink & Paper', use: 'For deep focus', img: '/assets/tpl-ink-paper.svg', base: '#f3f1ec',
+    bar: 'minimal', widget: 'bigclock', layout: 'float', only: true, order: ['notes'], free: { notes: [0, 0, 0.5, 1] },
+    theme: { scheme: 'light', accent: '#d9473a', ink: '#1c1c1e', glass_tint: '#fbfaf7', glass_opacity: 0.55, blur: 20, radius: 10, window_bg: '#fbfaf7', font: 'serif' },
+  },
 };
+for (const w of Object.values(WALLPAPERS)) { w.accent = w.theme.accent; w.sw = `url(${w.img}) center / cover, ${w.base}`; }
 const LAYOUTS = ['dwindle', 'columns', 'monocle', 'float'];
 const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle', float: 'Float' };
 
@@ -93,9 +111,10 @@ const saved = (() => { try { return JSON.parse(store.get('tessera') || '{}'); } 
 const state = {
   layout: LAYOUTS.includes(saved.layout) ? saved.layout : 'dwindle',
   lastTiled: 'dwindle',
+  ratio: 0.5, // first dwindle split; Midnight City makes the terminal the bigger side
   gap: Number.isFinite(saved.gap) ? saved.gap : 10,
   custom: null,
-  wallpaper: WALLPAPERS[saved.wallpaper] || saved.wallpaper === 'custom' ? saved.wallpaper : 'tide',
+  wallpaper: WALLPAPERS[saved.wallpaper] || saved.wallpaper === 'custom' ? saved.wallpaper : 'midnight',
   solid: !!saved.solid,
   brightness: 100, volume: 60,
   wifi: true, bluetooth: false, focusMode: false, night: false,
@@ -155,9 +174,10 @@ function applyThemeVars() {
   const st = document.documentElement.style;
   THEME_VARS.forEach((v) => st.removeProperty(v));
   st.colorScheme = '';
-  if (!isCustom()) return;
-  const t = state.custom, dark = t.scheme === 'dark';
-  const ink = dark ? '238, 241, 246' : '20, 23, 28', shade = dark ? '255, 255, 255' : '0, 0, 0';
+  const t = isCustom() ? state.custom : WALLPAPERS[state.wallpaper]?.theme;
+  if (!t) return;
+  const dark = t.scheme === 'dark';
+  const ink = t.ink && HEX.test(t.ink) ? rgbOf(t.ink).join(', ') : dark ? '238, 241, 246' : '20, 23, 28', shade = dark ? '255, 255, 255' : '0, 0, 0';
   const bg = fitLum(t.window_bg, t.scheme), [r, g, b] = rgbOf(fitLum(t.glass_tint, t.scheme));
   const vars = {
     '--text': `rgb(${ink})`, '--text-2': `rgba(${ink}, 0.7)`, '--text-3': `rgba(${ink}, 0.58)`,
@@ -172,7 +192,7 @@ function applyThemeVars() {
   st.colorScheme = t.scheme;
 }
 try { state.custom = sanitizeTheme(JSON.parse(store.get('tessera-theme') || 'null')); } catch { state.custom = null; }
-if (state.wallpaper === 'custom' && !state.custom) state.wallpaper = 'tide';
+if (state.wallpaper === 'custom' && !state.custom) state.wallpaper = 'midnight';
 
 const save = () => store.set('tessera', JSON.stringify({ layout: state.layout, gap: state.gap, wallpaper: state.wallpaper, solid: state.solid }));
 
@@ -272,11 +292,11 @@ function dwindle(n, a, g) {
   for (let i = 0; i < n; i++) {
     if (i === n - 1) { out.push(r); break; }
     if (i % 2 === 0 ? r.w >= r.h * 0.6 : r.w >= r.h * 1.6) { // alternate the split: classic dwindle spiral
-      const w1 = (r.w - g) / 2;
+      const w1 = (r.w - g) * (i === 0 ? state.ratio : 0.5);
       out.push({ x: r.x, y: r.y, w: w1, h: r.h });
       r = { x: r.x + w1 + g, y: r.y, w: r.w - w1 - g, h: r.h };
     } else {
-      const h1 = (r.h - g) / 2;
+      const h1 = (r.h - g) * (i === 0 ? state.ratio : 0.5);
       out.push({ x: r.x, y: r.y, w: r.w, h: h1 });
       r = { x: r.x, y: r.y + h1 + g, w: r.w, h: r.h - h1 - g };
     }
@@ -734,6 +754,7 @@ function tickClock() {
   const d = new Date();
   clockEl.dateTime = d.toISOString();
   clockEl.textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  updateWidgetTime();
   $('#clock-btn').setAttribute('aria-label', `${clockEl.textContent.replace(/\s+/g, ' ')}, open calendar`);
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
 }
@@ -778,11 +799,23 @@ function applyTemplate(id) {
   const t = WALLPAPERS[id];
   if (!t) return;
   const ws = cur();
+  state.ratio = t.ratio || 0.5;
   setState('wallpaper', id);
   setState('layout', t.layout);
   const rank = (w) => { const i = t.order.indexOf(w.app.id); return i < 0 ? 99 : i; };
   const arrange = () => {
-    for (const a of t.order) { const w = ws.order.find((x) => x.app.id === a && !x.closing); if (w?.minimized) restoreWin(w); }
+    const a = area();
+    for (const w of [...ws.order]) {
+      if (w.closing) continue;
+      const inTpl = t.order.includes(w.app.id);
+      if (inTpl && w.minimized) restoreWin(w);
+      else if (!inTpl && t.only && !w.minimized) minimizeWin(w); // focus templates keep one or two apps; the rest wait in the dock
+      if (!inTpl) continue;
+      w.floating = false;
+      $('[data-act="float"]', w.el).setAttribute('aria-pressed', 'false');
+      const f = t.free?.[w.app.id];
+      if (f) w.free = { x: a.x + f[0] * a.w, y: a.y + f[1] * a.h, w: f[2] * a.w, h: f[3] * a.h };
+    }
     ws.order.sort((a, b) => rank(a) - rank(b));
     const first = ws.order.find((w) => w.app.id === t.order[0] && !w.closing);
     relayout(ws);
@@ -799,16 +832,58 @@ function setWallpaper() {
   const host = $('#wallpaper');
   const old = $$('.wp-layer', host);
   const layer = document.createElement('div');
-  layer.className = `wp-layer wp-${state.wallpaper}`;
+  const tpl = WALLPAPERS[state.wallpaper];
+  layer.className = 'wp-layer';
   if (isCustom()) layer.style.background = customBackground(state.custom);
+  else if (tpl) layer.style.background = `url(${tpl.img}) center / cover no-repeat, ${tpl.base}`;
+  if (!tpl) state.ratio = 0.5;
+  document.documentElement.dataset.bar = tpl?.bar || 'pill';
+  document.documentElement.classList.toggle('tpl-glass', !!tpl);
+  renderWidget(tpl?.widget);
   host.append(layer);
   void layer.offsetWidth;
   layer.classList.add('on');
   setTimeout(() => old.forEach((o) => o.remove()), 800);
   const accent = accentOf();
   document.documentElement.style.setProperty('--accent', accent);
-  document.documentElement.style.setProperty('--on-accent', isCustom() ? onAccentFor(accent) : WALLPAPERS[state.wallpaper].on);
+  document.documentElement.style.setProperty('--on-accent', onAccentFor(accent));
   applyThemeVars();
+}
+
+/* ---------- desktop widget: each template has one ---------- */
+let sysTimer = 0;
+const np = { t: 'Low Tide', a: 'Harbour Lights', playing: false };
+function renderWidget(kind) {
+  const el = $('#widget');
+  clearInterval(sysTimer);
+  el.className = kind ? `w-${kind}` : '';
+  el.innerHTML = {
+    sys: `<span>CPU <b data-w="cpu">14%</b></span><span>RAM <b data-w="ram">48%</b></span><span>${svg('sun')}<b>18°</b></span>`,
+    clock: '<b data-w="time"></b><span data-w="date"></span>',
+    bigclock: '<b data-w="time"></b><span data-w="date"></span>',
+    nowplaying: `<span class="np-art"></span><span class="np-meta"><b data-w="np-t">${esc(np.t)}</b><span data-w="np-a">${esc(np.a)}</span></span><span class="viz"><i></i><i></i><i></i><i></i><i></i></span>`,
+  }[kind] || '';
+  updateWidgetTime();
+  if (kind === 'sys') {
+    let cpu = 14, ram = 48;
+    sysTimer = setInterval(() => {
+      if (document.hidden) return; // no work while the tab is hidden
+      cpu = clamp(cpu + (Math.random() - 0.5) * 12, 3, 92); ram = clamp(ram + (Math.random() - 0.5) * 3, 30, 85);
+      const c = $('#widget [data-w="cpu"]'), r = $('#widget [data-w="ram"]');
+      if (c && r) { c.textContent = `${Math.round(cpu)}%`; r.textContent = `${Math.round(ram)}%`; }
+    }, 3000);
+  }
+}
+function updateWidgetTime() {
+  const d = new Date(), t = $('#widget [data-w="time"]'), dt = $('#widget [data-w="date"]');
+  if (t) t.textContent = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  if (dt) dt.textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function nowPlaying(title, artist, playing) {
+  Object.assign(np, { t: title, a: artist, playing });
+  const t = $('#widget [data-w="np-t"]');
+  if (t) { t.textContent = title; $('#widget [data-w="np-a"]').textContent = artist; }
+  document.documentElement.dataset.playing = playing ? '1' : '';
 }
 function applyState() {
   $$('[data-bind]').forEach((el) => {
@@ -1144,7 +1219,7 @@ const MOUNT = {
     const hist = []; let hi = 0;
     const cmds = {
       ask: (q) => (q ? askAI(q) : out('ask: describe what you want, for example: ask a cozy rainy night desktop with notes open', 'dim')),
-      help: () => out('ask &lt;anything&gt; · help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · template &lt;tide|dusk|moss|graphite&gt; · date · whoami · clear', 'dim'),
+      help: () => out('ask &lt;anything&gt; · help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · template &lt;midnight|cloud|lofi|ink&gt; · date · whoami · clear', 'dim'),
       ls: () => out('Documents  Downloads  Pictures  notes.txt  todo.md'),
       date: () => out(new Date().toString()),
       whoami: () => out('guest'),
@@ -1228,6 +1303,7 @@ const MOUNT = {
       const tr = TRACKS[i];
       $('.art', body).style.background = tr.art;
       $('h4', body).textContent = tr.t; $('p', body).textContent = tr.a;
+      nowPlaying(tr.t, tr.a, playing);
       $('.t1', body).textContent = fmt(tr.len);
       pos = 0; paint();
     };
@@ -1239,6 +1315,7 @@ const MOUNT = {
     };
     const setPlaying = (p) => {
       playing = p; root.classList.toggle('playing', p);
+      nowPlaying(TRACKS[i].t, TRACKS[i].a, p);
       playBtn.innerHTML = svg(p ? 'pause' : 'play');
       playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
       clearInterval(timer);
@@ -1252,7 +1329,7 @@ const MOUNT = {
     });
     range.addEventListener('input', () => { pos = (range.value / 100) * TRACKS[i].len; paint(); });
     load();
-    return () => { playing = false; clearInterval(timer); };
+    return () => { playing = false; clearInterval(timer); nowPlaying(TRACKS[i].t, TRACKS[i].a, false); };
   },
   monitor(win, body) {
     body.innerHTML = `<div class="monitor">
@@ -1306,9 +1383,8 @@ setWallpaper();
 wsInd.render();
 $('#hint').innerHTML = `<kbd>${LAUNCH}</kbd><kbd>Space</kbd> then describe a desktop, like “cozy rainy night” · <kbd>?</kbd> shortcuts`;
 if (store.get('tessera-hinted')) $('#hint').classList.add('gone');
-setTimeout(() => openApp('terminal'), 250);
-setTimeout(() => openApp('notes'), 420);
-setTimeout(() => openApp('music'), 590);
+if (WALLPAPERS[state.wallpaper]) setTimeout(() => applyTemplate(state.wallpaper), 250);
+else { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); }
 }
 document.addEventListener('DOMContentLoaded', boot);
 document.title = BRAND || 'Desktop';

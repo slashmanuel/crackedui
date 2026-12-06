@@ -77,49 +77,41 @@ kbd {
 #wallpaper { position: fixed; inset: 0; z-index: 0; }
 .wp-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms var(--ease); }
 .wp-layer.on { opacity: 1; }
-/* each template's own scene, drawn over its colour field */
-.wp-layer::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-.wp-tide::after { background:
-  radial-gradient(120% 55% at 30% 118%, rgba(95, 227, 207, 0.22) 0 46%, transparent 46.4%),
-  radial-gradient(140% 55% at 80% 132%, rgba(95, 227, 207, 0.15) 0 52%, transparent 52.4%),
-  radial-gradient(150% 60% at 40% 150%, rgba(95, 227, 207, 0.10) 0 58%, transparent 58.4%); }
-.wp-dusk::after { background:
-  radial-gradient(circle at 72% 56%, #ffd8b0 0 5.5vmin, rgba(255, 179, 138, 0.55) 5.8vmin 8.5vmin, transparent 8.8vmin),
-  linear-gradient(180deg, transparent 64%, rgba(43, 15, 58, 0.82) 64.2%); }
-.wp-moss::after { background:
-  radial-gradient(70% 38% at 18% 108%, #12402a 0 70%, transparent 70.3%),
-  radial-gradient(80% 44% at 78% 114%, #1b5a35 0 70%, transparent 70.3%),
-  radial-gradient(60% 30% at 50% 120%, #0b2a1c 0 70%, transparent 70.3%); }
-.wp-graphite::after { background: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.6px) 0 0 / 24px 24px; }
-.wp-tide {
-  background:
-    radial-gradient(60% 70% at 18% 22%, #145e6a 0%, transparent 60%),
-    radial-gradient(50% 60% at 85% 18%, #23317a 0%, transparent 62%),
-    radial-gradient(70% 60% at 55% 105%, #0d7a69 0%, transparent 60%),
-    radial-gradient(40% 40% at 70% 60%, #102a44 0%, transparent 70%),
-    #050d12;
-}
-.wp-dusk {
-  background:
-    radial-gradient(60% 70% at 20% 25%, #5a2a8a 0%, transparent 60%),
-    radial-gradient(55% 60% at 85% 30%, #b8406a 0%, transparent 62%),
-    radial-gradient(70% 60% at 50% 110%, #2b1f6b 0%, transparent 60%),
-    #0f0816;
-}
-.wp-moss {
-  background:
-    radial-gradient(60% 70% at 15% 30%, #1f5634 0%, transparent 60%),
-    radial-gradient(55% 60% at 80% 20%, #5e7f22 0%, transparent 60%),
-    radial-gradient(70% 60% at 60% 110%, #0f4241 0%, transparent 62%),
-    #060d09;
-}
-.wp-graphite {
-  background:
-    radial-gradient(60% 70% at 20% 20%, #2c323e 0%, transparent 60%),
-    radial-gradient(55% 60% at 85% 35%, #3a3550 0%, transparent 62%),
-    radial-gradient(70% 60% at 50% 110%, #1d2430 0%, transparent 60%),
-    #0a0b0e;
-}
+
+/* ---------- templates: bar style, glass windows, widgets ---------- */
+[data-bar="full"] .topbar { top: 0; left: 0; right: 0; height: 36px; border-radius: 0; border-width: 0 0 1px; }
+[data-bar="minimal"] .topbar { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tpl-glass .win { background: color-mix(in srgb, var(--win-bg) 76%, transparent); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
+.tpl-glass .win-bar { background: color-mix(in srgb, var(--win-bar) 55%, transparent); }
+.tpl-glass .notes, .tpl-glass .music, .tpl-glass .settings { background: transparent; }
+.tpl-glass .files nav, .tpl-glass .monitor { background: color-mix(in srgb, var(--win-sunk) 45%, transparent); }
+.tpl-glass .term { background: rgba(6, 9, 14, 0.62); }
+.solid.tpl-glass .win { background: var(--win-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { .tpl-glass .win { background: var(--win-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+#widget { position: fixed; z-index: 1; pointer-events: none; color: var(--text); }
+#widget.w-sys { top: 10px; right: 236px; z-index: 55; display: flex; gap: 6px; } /* tiled windows cover the desktop, so the pills sit in the top bar */
+.w-sys span { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-radius: 999px; font-size: 12px; color: var(--text-2);
+  background: var(--glass); -webkit-backdrop-filter: blur(var(--blur, 24px)); backdrop-filter: blur(var(--blur, 24px)); border: 1px solid var(--hair); }
+.w-sys b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.w-sys svg { width: 14px; height: 14px; }
+.w-clock { top: 9vh; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.w-clock b { font-size: clamp(56px, 9vw, 104px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.w-clock span { margin-top: 8px; font-size: 17px; color: var(--text-2); }
+.w-bigclock { top: 60px; right: 36px; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.w-bigclock b { font-size: clamp(80px, 13vw, 168px); font-weight: 100; letter-spacing: -0.05em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.w-bigclock span { margin-top: 4px; font-size: 16px; color: var(--text-2); letter-spacing: 0.02em; }
+.w-nowplaying { left: 20px; bottom: 96px; min-width: 270px; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 18px;
+  background: var(--glass); -webkit-backdrop-filter: blur(var(--blur, 24px)); backdrop-filter: blur(var(--blur, 24px)); border: 1px solid var(--hair); box-shadow: var(--shadow-1); }
+.np-art { width: 48px; height: 48px; flex: none; border-radius: 12px; background: linear-gradient(135deg, var(--accent), #6b3a1f); }
+.np-meta b { display: block; font-size: 14px; }
+.np-meta span { font-size: 12.5px; color: var(--text-2); }
+.viz { margin-left: auto; display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+.viz i { width: 3px; height: 30%; border-radius: 2px; background: var(--accent); }
+[data-playing="1"] .viz i { animation: viz 900ms ease-in-out infinite alternate; }
+.viz i:nth-child(2) { animation-delay: -0.3s; } .viz i:nth-child(3) { animation-delay: -0.6s; } .viz i:nth-child(4) { animation-delay: -0.15s; } .viz i:nth-child(5) { animation-delay: -0.45s; }
+@keyframes viz { to { height: 100%; } }
+@media (prefers-reduced-motion: reduce) { .viz i { animation: none !important; height: 60%; } }
 
 /* ---------- top bar ---------- */
 .topbar {

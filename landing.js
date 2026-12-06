@@ -109,11 +109,11 @@ $$('.cloud[data-cloud]').forEach((el) => { el.innerHTML = cloudSVG(el.dataset.cl
 
 /* ---------- themes (free templates) ---------- */
 const THEMES = {
-  // each template is a whole setup: colours, wallpaper art, layout and the app up front
-  tide: { name: 'Tide', use: 'For coding', art: 'waves', layout: 'dwindle', order: ['terminal', 'notes', 'music'], accent: '#5fe3cf', on: '#06211d', g: ['#145e6a', '#23317a', '#0d7a69'], base: '#050d12', win: '#0f131a', text: '#eef1f6' },
-  dusk: { name: 'Dusk', use: 'For writing', art: 'sun', layout: 'monocle', order: ['notes', 'music', 'terminal'], accent: '#ff9bbd', on: '#2b0716', g: ['#5a2a8a', '#b8406a', '#2b1f6b'], base: '#0f0816', win: '#120d17', text: '#eef1f6' },
-  moss: { name: 'Moss', use: 'For music and chill', art: 'hills', layout: 'float', order: ['music', 'notes', 'terminal'], accent: '#b2e872', on: '#142106', g: ['#1f5634', '#5e7f22', '#0f4241'], base: '#060d09', win: '#0c120e', text: '#eef1f6' },
-  graphite: { name: 'Graphite', use: 'For deep focus', art: 'grid', layout: 'columns', order: ['notes', 'terminal', 'music'], accent: '#c6d0ff', on: '#10142b', g: ['#2c323e', '#3a3550', '#1d2430'], base: '#0a0b0e', win: '#111318', text: '#eef1f6' },
+  // each free template is a whole riced desktop: its own wallpaper, bar, widget, layout and app up front
+  city: { name: 'Midnight City', use: 'For coding', wall: '/assets/tpl-midnight-city.svg', bar: 'pill', widget: 'stats', layout: 'code', order: ['terminal', 'notes', 'music'], accent: '#5cd2ff', on: '#04202e', g: ['#0b2a4a', '#1a2f6b', '#0a3a52'], base: '#060a14', win: '#0b111d', text: '#e6efff' },
+  cloud: { name: 'Cloud Nine', use: 'For writing', wall: '/assets/tpl-cloud-nine.svg', bar: 'pill', widget: 'clock', layout: 'center', order: ['notes', 'music', 'terminal'], accent: '#ff6fb5', on: '#3a0d26', g: ['#e9c7ff', '#ffc9e0', '#cdb8ff'], base: '#f4dcef', win: '#fff7fb', text: '#3a2546', light: true },
+  lofi: { name: 'Lo-fi Room', use: 'For music and chill', wall: '/assets/tpl-lofi-room.svg', bar: 'full', widget: 'music', layout: 'float', order: ['music', 'notes', 'terminal'], accent: '#ffb35c', on: '#2b1500', g: ['#7a3a12', '#c26a1f', '#4a220c'], base: '#2a1408', win: '#1f140d', text: '#ffeedd' },
+  ink: { name: 'Ink & Paper', use: 'For deep focus', wall: '/assets/tpl-ink-paper.svg', bar: 'minimal', widget: 'thin', layout: 'half', order: ['notes', 'terminal', 'music'], accent: '#d9473a', on: '#ffffff', g: ['#f5f2ec', '#e8e4dc', '#ddd8cf'], base: '#f3f0ea', win: '#fbfaf7', text: '#1c1c1e', light: true },
 };
 const PAPER = { name: 'Paper', accent: '#2f6bff', on: '#ffffff', g: ['#ffffff', '#dde5f0', '#d6e0ee'], base: '#e9ecef', win: '#fbfbfc', text: '#14171c', light: true };
 const STOCK = { name: 'Stock', accent: '#8a93a6', on: '#0b0d10', g: ['#262a33', '#24282f', '#1b1f26'], base: '#0b0c0f', win: '#14161b', text: '#e6e8ec' };
@@ -121,6 +121,9 @@ const STOCK = { name: 'Stock', accent: '#8a93a6', on: '#0b0d10', g: ['#262a33', 
 const THUMB_RECTS = { // x, y, w, h in percent of the thumbnail, in the template's app order
   dwindle: [[4, 15, 54, 64], [60, 15, 36, 31], [60, 48, 36, 31]],
   monocle: [[16, 15, 68, 64]],
+  center: [[26, 40, 48, 42]],
+  code: [[4, 30, 54, 50], [61, 46, 35, 34]],
+  half: [[4, 15, 44, 64]],
   float: [[8, 22, 50, 48], [46, 14, 42, 36], [34, 48, 38, 30]],
   columns: [[4, 15, 29.3, 64], [35.3, 15, 29.3, 64], [66.7, 15, 29.3, 64]],
 };
@@ -133,15 +136,17 @@ const thumb = (t) => {
   const rects = THUMB_RECTS[t.layout] || THUMB_RECTS.dwindle;
   const wins = rects.map((r, i) => { const app = (t.order || ['terminal', 'notes', 'music'])[i];
     return `<span class="w app-${app}${i === 0 ? ' w1' : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">${APP_BODY[app]}</span>`; }).join('');
-  return `<span class="sw" data-art="${t.art || ''}" style="background:${swatch(t)};--win:${t.win};--acc:${t.accent};--txt:${t.text}">
-  <span class="art" aria-hidden="true"></span>
-  <span class="tb"><b></b><b></b><b></b></span>${wins}
+  const bg = t.wall ? `url(${t.wall}) center / cover` : swatch(t);
+  const widget = { clock: '<span class="wg wg-clock">21:40<small>Sunday 6 December</small></span>', thin: '<span class="wg wg-thin">21:40</span>',
+    music: '<span class="wg wg-music"><span class="art-sq"></span><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b></span></span>', stats: '<span class="wg wg-stats">cpu 12% · rain 14°</span>' }[t.widget] || '';
+  return `<span class="sw${t.light ? ' light' : ''}" data-bar="${t.bar || 'full'}" style="background:${bg};--win:${t.win};--acc:${t.accent};--txt:${t.text}">
+  <span class="tb"><b></b><b></b><b></b></span>${widget}${wins}
   <span class="dk"><b></b><b></b><b></b><b></b><b></b></span></span>`;
 };
 const swatch = (t) => `radial-gradient(60% 80% at 20% 20%, ${t.g[0]}, transparent 65%), radial-gradient(60% 80% at 85% 30%, ${t.g[1]}, transparent 65%), radial-gradient(70% 70% at 50% 110%, ${t.g[2]}, transparent 60%), ${t.base}`;
 
 const preview = $('#preview');
-let current = 'tide';
+let current = 'city';
 function applyTheme(t, label) { // theme colours live on the preview only; the page keeps its own palette
   const s = preview.style;
   s.setProperty('--accent', t.accent); s.setProperty('--on-accent', t.on);
@@ -149,6 +154,14 @@ function applyTheme(t, label) { // theme colours live on the preview only; the p
   s.setProperty('--base', t.base); s.setProperty('--pv-win', t.win); s.setProperty('--pv-text', t.text);
   preview.classList.toggle('light', !!t.light);
   preview.dataset.art = t.art || '';
+  preview.dataset.bar = t.bar || 'full';
+  preview.style.setProperty('--wall', t.wall ? `url(${t.wall})` : 'none');
+  const wg = $('.pv-widgets'), time = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const day = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  wg.dataset.kind = t.widget || '';
+  wg.innerHTML = { clock: `<div class="w-clock">${time}<small>${day}</small></div>`, thin: `<div class="w-thin">${time}<small>${day}</small></div>`,
+    music: '<div class="w-music"><span class="art-sq"></span><span><b>Golden Hour</b><small>lo-fi radio</small></span><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>',
+    stats: '<div class="w-stats"><span>cpu 12%</span><span>ram 41%</span><span>rain 14°</span></div>' }[t.widget] || '';
   $('#pv-chip').textContent = label || (t.use ? `${t.name} · ${t.use.toLowerCase()}` : t.name);
 }
 function syncRadios(id) { // id = null when the agent made a custom theme
@@ -177,13 +190,16 @@ themesEl.addEventListener('keydown', (e) => {
 /* fanned template cards in the "Free modern templates" card */
 const fan = $('.fan');
 if (fan) {
-  const spots = [[8, 48, -8], [27, 38, -3], [46, 38, 3], [64, 48, 8]];
+  const spots = [[6, 46, -8], [26, 36, -3], [45, 36, 3], [63, 46, 8]];
   fan.innerHTML = Object.values(THEMES).map((t, i) => { const [l, top, r] = spots[i]; return `<i style="left:${l}%;top:${top}px;--r:${r}deg;z-index:${i === 1 || i === 2 ? 5 : 3}">${thumb(t)}</i>`; }).join('');
 }
 
 /* ---------- preview window layouts (percent of the preview) ---------- */
 const A = { x: 1.2, y: 8.6, w: 97.6, h: 77, g: 1.2 };
 const LAYOUTS = {
+  code: (o) => ({ [o[0]]: [A.x, 24, 56, 62], [o[1]]: [59.5, 42, 39, 44], [o[2]]: [59.5, 42, 39, 44] }),
+  center: (o) => ({ [o[0]]: [25, 40, 50, 44], [o[1]]: [25, 40, 50, 44], [o[2]]: [25, 40, 50, 44] }),
+  half: (o) => ({ [o[0]]: [A.x, A.y, 45, A.h], [o[1]]: [A.x, A.y, 45, A.h], [o[2]]: [A.x, A.y, 45, A.h] }),
   dwindle: (o) => { const w = (A.w - A.g) / 2, h = (A.h - A.g) / 2; return { [o[0]]: [A.x, A.y, w, A.h], [o[1]]: [A.x + w + A.g, A.y, w, h], [o[2]]: [A.x + w + A.g, A.y + h + A.g, w, h] }; },
   columns: (o) => { const w = (A.w - 2 * A.g) / 3; return Object.fromEntries(o.map((id, i) => [id, [A.x + i * (w + A.g), A.y, w, A.h]])); },
   monocle: (o) => Object.fromEntries(o.map((id) => [id, [A.x, A.y, A.w, A.h]])),
@@ -194,9 +210,9 @@ function placeWindows() {
   const rects = LAYOUTS[layout](order);
   order.forEach((id, i) => {
     const el = $(`.pv-win[data-app="${id}"]`), [x, y, w, h] = rects[id];
-    Object.assign(el.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: layout === 'monocle' ? (i === 0 ? 3 : 1) : 2 + i });
+    Object.assign(el.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: ['monocle', 'center', 'half'].includes(layout) ? (i === 0 ? 3 : 1) : 2 + i });
     el.classList.toggle('focused', i === 0);
-    el.style.opacity = layout === 'monocle' && i !== 0 ? '0' : '1';
+    el.style.opacity = ((layout === 'monocle' || layout === 'center' || layout === 'half') && i !== 0) || (layout === 'code' && i === 2) ? '0' : '1';
   });
   $('.pv-title').textContent = { terminal: 'Terminal', notes: 'Notes', music: 'Music' }[order[0]];
 }
@@ -207,10 +223,10 @@ const PALETTES = [
   [W('rain|storm|fog|mist|grey|gray'), { name: 'Rainy Night', accent: '#8fb8ff', on: '#0b1630', g: ['#1c2a44', '#2b3c5a', '#3a4a66'], base: '#05080d', win: '#0b0f15', text: '#eef1f6' }],
   [W('ocean|sea|wave|beach|blue'), { name: 'Deep Ocean', accent: '#4cc9f0', on: '#04202b', g: ['#0b4f7a', '#1d7fa8', '#13a3a0'], base: '#03101c', win: '#0a1420', text: '#eef1f6' }],
   [W('sunset|warm|orange|golden|autumn'), { name: 'Golden Hour', accent: '#ffb347', on: '#2b1700', g: ['#c2541f', '#8f2d56', '#e07a24'], base: '#170b07', win: '#140c09', text: '#eef1f6' }],
-  [W('forest|green|nature|moss|jungle'), THEMES.moss],
+  [W('forest|green|nature|moss|jungle'), { name: 'Forest', accent: '#b2e872', on: '#142106', g: ['#1f5634', '#5e7f22', '#0f4241'], base: '#060d09', win: '#0c120e', text: '#eef1f6' }],
   [W('neon|cyber|city|synth|night club'), { name: 'Neon Grid', accent: '#ff2bd6', on: '#2a0022', g: ['#5b12c9', '#c3179f', '#0089a8'], base: '#07020f', win: '#0a0612', text: '#eef1f6' }],
   [W('minimal|clean|white|bright|light|paper'), PAPER],
-  [W('pink|rose|blossom|pastel|candy'), THEMES.dusk],
+  [W('pink|rose|blossom|pastel|candy'), THEMES.cloud],
   [W('coffee|cozy|cosy|cafe|wood'), { name: 'Late Café', accent: '#e0a96d', on: '#2a1606', g: ['#5a3420', '#8a5a36', '#a8743f'], base: '#140c07', win: '#140d08', text: '#eef1f6' }],
   [W('space|galaxy|star|nebula|dark|midnight'), { name: 'Nebula', accent: '#b49cff', on: '#1a1040', g: ['#2a1a5e', '#5b2a86', '#7a3fa0'], base: '#04030b', win: '#09080f', text: '#eef1f6' }],
 ];
