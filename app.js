@@ -1,11 +1,13 @@
 'use strict';
 
 /* =========================================================
-   Tessera: a browser-simulated desktop shell.
+   A browser-simulated desktop shell (product name to be decided).
    Motion: every moving thing runs on an interruptible spring
    that starts from its live value and can take a velocity.
    ========================================================= */
 
+const BRAND = ''; // product name, not decided yet; empty = neutral labels
+const AI_NAME = BRAND ? `${BRAND} AI` : 'AI';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -959,7 +961,7 @@ function renderLauncher() {
   if (q.trim()) lnItems.sort((a, b) => b.score - a.score);
   const qt = q.trim();
   if (qt.length >= 2) {
-    const ai = { group: 'AI', label: `Ask Tessera: “${qt}”`, icon: 'sparkle', run: () => askAI(qt) };
+    const ai = { group: 'AI', label: `Ask ${BRAND || 'AI'}: “${qt}”`, icon: 'sparkle', run: () => askAI(qt) };
     qt.split(/\s+/).length >= 3 || !lnItems.length ? lnItems.unshift(ai) : lnItems.push(ai);
   }
   lnSel = Math.min(lnSel, Math.max(0, lnItems.length - 1));
@@ -1111,10 +1113,10 @@ const MOUNT = {
     const out = (html, cls = '') => { const d = document.createElement('div'); d.className = `ln ${cls}`; d.innerHTML = html; term.insertBefore(d, inLine); };
     const inLine = document.createElement('div');
     inLine.className = 'term-in';
-    inLine.innerHTML = `<span class="acc">guest@tessera ~ %</span><input aria-label="Command" autocomplete="off" spellcheck="false">`;
+    inLine.innerHTML = `<span class="acc">guest@desktop ~ %</span><input aria-label="Command" autocomplete="off" spellcheck="false">`;
     term.append(inLine);
     const input = $('input', inLine);
-    out(`<span class="acc">Tessera shell</span> <span class="dim">· type <b>help</b> to see commands</span>`);
+    out(`<span class="acc">${esc(BRAND || 'Desktop')} shell</span> <span class="dim">· type <b>help</b> to see commands</span>`);
     const hist = []; let hi = 0;
     const cmds = {
       ask: (q) => (q ? askAI(q) : out('ask: describe what you want, for example: ask a cozy rainy night desktop with notes open', 'dim')),
@@ -1156,7 +1158,7 @@ const MOUNT = {
     const DIRS = {
       Home: [['Documents', 'files', '12 items'], ['Downloads', 'download', '4 items'], ['Pictures', 'image', '38 items'], ['notes.txt', 'doc', '2 KB'], ['todo.md', 'doc', '1 KB']],
       Documents: [['Budget 2027.xlsx', 'doc', '48 KB'], ['Pitch outline.md', 'doc', '6 KB'], ['Lease.pdf', 'doc', '1.2 MB']],
-      Downloads: [['tessera-wallpapers.zip', 'download', '14 MB'], ['receipt.pdf', 'doc', '88 KB']],
+      Downloads: [['wallpapers.zip', 'download', '14 MB'], ['receipt.pdf', 'doc', '88 KB']],
       Pictures: [['harbour.jpg', 'image', '3.1 MB'], ['moss-macro.jpg', 'image', '2.4 MB'], ['dusk-roofs.jpg', 'image', '4.0 MB']],
     };
     const ICON_FOR = { Home: 'home', Documents: 'files', Downloads: 'download', Pictures: 'image' };
@@ -1284,3 +1286,6 @@ setTimeout(() => openApp('notes'), 420);
 setTimeout(() => openApp('music'), 590);
 }
 document.addEventListener('DOMContentLoaded', boot);
+document.title = BRAND || 'Desktop';
+$('#ai-card').setAttribute('aria-label', AI_NAME);
+$('#ai-card strong').textContent = AI_NAME;

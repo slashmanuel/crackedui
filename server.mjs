@@ -1,4 +1,4 @@
-// Tessera local server: serves the page and proxies /api/ai to Claude.
+// Local server: serves the page and proxies /api/ai to Claude.
 // Live AI is OFF unless TESSERA_AI=live is set, so nothing is billed by accident.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -67,7 +67,7 @@ const TOOLS = [
     input_schema: { type: 'object', additionalProperties: false, required: ['message'], properties: { message: { type: 'string' } } } },
 ];
 
-const SYSTEM = `You control Tessera, a desktop shell that runs in a browser. The user describes what they want; you change their screen by calling tools, all in a single reply. You get the current screen state with each request.
+const SYSTEM = `You control a desktop shell that runs in a browser. The user describes what they want; you change their screen by calling tools, all in a single reply. You get the current screen state with each request.
 
 How to act:
 - Do everything the request needs in one reply, using as many tool calls as it takes, then call say once.
@@ -122,7 +122,7 @@ async function handleAI(req, res) {
 }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
-const PUBLIC = new Set(['index.html', 'styles.css', 'app.js', 'ai.js']);
+const PUBLIC = new Set(['index.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js']);
 
 function send(res, status, obj) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -133,11 +133,12 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/ai' && req.method === 'POST') return handleAI(req, res);
   if (url.pathname === '/api/status') return send(res, 200, { live: LIVE, model: LIVE ? MODEL : null });
-  const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+  if (url.pathname === '/app/') { res.writeHead(301, { location: '/app' }); return res.end(); }
+  const name = url.pathname === '/' ? 'landing.html' : url.pathname === '/app' ? 'index.html' : url.pathname.slice(1);
   if (!PUBLIC.has(name)) { res.writeHead(404); return res.end('Not found'); }
   const file = await readFile(path.join(ROOT, name));
   res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-store' });
   res.end(file);
 }).listen(PORT, '127.0.0.1', () => {
-  console.log(`Tessera on http://localhost:${PORT}/  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'})`);
+  console.log(`Landing on http://localhost:${PORT}/ and the app on /app  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'})`);
 });

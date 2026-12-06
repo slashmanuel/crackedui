@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================
-   Tessera AI: a prompt becomes tool calls, the calls change the screen.
+   The AI: a prompt becomes tool calls, the calls change the screen.
    Live: Claude through the local server (/api/ai).
    Offline: a keyword planner that emits the same tool calls, free.
    ========================================================= */
