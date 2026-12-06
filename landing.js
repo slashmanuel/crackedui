@@ -51,10 +51,13 @@ function applyTheme(t, label) {
   preview.classList.toggle('light', !!t.light);
   $('#pv-chip').textContent = label || t.name;
 }
+function syncRadios(id) { // id = null when the AI made a custom theme
+  if (id) current = id;
+  $$('.theme').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.id === id)); b.tabIndex = b.dataset.id === current ? 0 : -1; });
+}
 function pickTheme(id) {
-  current = id;
   applyTheme(THEMES[id]);
-  $$('.theme').forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  syncRadios(id);
 }
 const themesEl = $('.themes');
 themesEl.innerHTML = Object.entries(THEMES).map(([id, t]) => `
@@ -67,9 +70,9 @@ themesEl.addEventListener('click', (e) => { const b = e.target.closest('.theme')
 themesEl.addEventListener('keydown', (e) => {
   const ids = Object.keys(THEMES), i = ids.indexOf(current);
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!d) return;
+  if (!d && e.key !== 'Home' && e.key !== 'End') return;
   e.preventDefault();
-  const next = ids[(i + d + ids.length) % ids.length];
+  const next = e.key === 'Home' ? ids[0] : e.key === 'End' ? ids.at(-1) : ids[(i + d + ids.length) % ids.length];
   pickTheme(next);
   $(`.theme[data-id="${next}"]`).focus();
 });
@@ -95,16 +98,17 @@ function placeWindows() {
 }
 
 /* ---------- AI chat demo (scripted) ---------- */
+const W = (words) => new RegExp(`\\b(?:${words})(?:s|es|y)?\\b`); // whole words: “lighthouse” is not “light”
 const PALETTES = [
-  [/rain|storm|fog|mist|grey|gray/, { name: 'Rainy Night', accent: '#8fb8ff', on: '#0b1630', g: ['#1c2a44', '#2b3c5a', '#3a4a66'], base: '#05080d', win: '#0b0f15', text: '#eef1f6' }],
-  [/ocean|sea|wave|beach|blue/, { name: 'Deep Ocean', accent: '#4cc9f0', on: '#04202b', g: ['#0b4f7a', '#1d7fa8', '#13a3a0'], base: '#03101c', win: '#0a1420', text: '#eef1f6' }],
-  [/sunset|warm|orange|golden|autumn/, { name: 'Golden Hour', accent: '#ffb347', on: '#2b1700', g: ['#c2541f', '#8f2d56', '#e07a24'], base: '#170b07', win: '#140c09', text: '#eef1f6' }],
-  [/forest|green|nature|moss|jungle/, THEMES.moss],
-  [/neon|cyber|city|synth|night club/, { name: 'Neon Grid', accent: '#ff2bd6', on: '#2a0022', g: ['#5b12c9', '#c3179f', '#0089a8'], base: '#07020f', win: '#0a0612', text: '#eef1f6' }],
-  [/minimal|clean|white|bright|light|paper/, THEMES.paper],
-  [/pink|rose|blossom|pastel|candy/, THEMES.dusk],
-  [/coffee|cozy|cosy|cafe|wood/, { name: 'Late Café', accent: '#e0a96d', on: '#2a1606', g: ['#5a3420', '#8a5a36', '#a8743f'], base: '#140c07', win: '#140d08', text: '#eef1f6' }],
-  [/space|galaxy|star|nebula|dark|midnight/, { name: 'Nebula', accent: '#b49cff', on: '#1a1040', g: ['#2a1a5e', '#5b2a86', '#7a3fa0'], base: '#04030b', win: '#09080f', text: '#eef1f6' }],
+  [W('rain|storm|fog|mist|grey|gray'), { name: 'Rainy Night', accent: '#8fb8ff', on: '#0b1630', g: ['#1c2a44', '#2b3c5a', '#3a4a66'], base: '#05080d', win: '#0b0f15', text: '#eef1f6' }],
+  [W('ocean|sea|wave|beach|blue'), { name: 'Deep Ocean', accent: '#4cc9f0', on: '#04202b', g: ['#0b4f7a', '#1d7fa8', '#13a3a0'], base: '#03101c', win: '#0a1420', text: '#eef1f6' }],
+  [W('sunset|warm|orange|golden|autumn'), { name: 'Golden Hour', accent: '#ffb347', on: '#2b1700', g: ['#c2541f', '#8f2d56', '#e07a24'], base: '#170b07', win: '#140c09', text: '#eef1f6' }],
+  [W('forest|green|nature|moss|jungle'), THEMES.moss],
+  [W('neon|cyber|city|synth|night club'), { name: 'Neon Grid', accent: '#ff2bd6', on: '#2a0022', g: ['#5b12c9', '#c3179f', '#0089a8'], base: '#07020f', win: '#0a0612', text: '#eef1f6' }],
+  [W('minimal|clean|white|bright|light|paper'), THEMES.paper],
+  [W('pink|rose|blossom|pastel|candy'), THEMES.dusk],
+  [W('coffee|cozy|cosy|cafe|wood'), { name: 'Late Café', accent: '#e0a96d', on: '#2a1606', g: ['#5a3420', '#8a5a36', '#a8743f'], base: '#140c07', win: '#140d08', text: '#eef1f6' }],
+  [W('space|galaxy|star|nebula|dark|midnight'), { name: 'Nebula', accent: '#b49cff', on: '#1a1040', g: ['#2a1a5e', '#5b2a86', '#7a3fa0'], base: '#04030b', win: '#09080f', text: '#eef1f6' }],
 ];
 function hueTheme(text) {
   let h = 0; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -115,8 +119,15 @@ function hueTheme(text) {
 function plan(text) {
   const p = text.toLowerCase(), done = [];
   const pal = PALETTES.find(([re]) => re.test(p));
-  const wantsTheme = pal || /theme|look|style|colou?r|vibe|feel|mood|aesthetic/.test(p);
-  if (wantsTheme) { const t = pal ? pal[1] : hueTheme(text); applyTheme(t); done.push(`theme “${t.name}”`); }
+  const asksLayoutOrApp = /column|side by side|focus|monocle|zen|one window|full ?screen|float|free|tile|tiling|spiral|music|song|lofi|note|writ|cod|terminal|dev/.test(p);
+  // a demo: any description that is not only a layout or an app becomes a theme
+  const wantsTheme = pal || /theme|look|style|colou?r|vibe|feel|mood|aesthetic/.test(p) || !asksLayoutOrApp;
+  if (wantsTheme) {
+    const t = pal ? pal[1] : hueTheme(text);
+    applyTheme(t);
+    syncRadios(Object.keys(THEMES).find((k) => THEMES[k] === t) || null);
+    done.push(`theme “${t.name}”`);
+  }
   const next = /column|side by side/.test(p) ? 'columns' : /focus|monocle|zen|one window|full ?screen/.test(p) ? 'monocle' : /float|free/.test(p) ? 'float' : /tile|tiling|spiral/.test(p) ? 'dwindle' : null;
   if (next) { layout = next; done.push(`${next} layout`); }
   const app = /music|song|lofi/.test(p) ? 'music' : /note|writ/.test(p) ? 'notes' : /cod|terminal|dev/.test(p) ? 'terminal' : null;
@@ -141,8 +152,7 @@ function send(text) {
   if (!text || busy) return;
   busy = true;
   addMsg('user', esc(text));
-  const typing = addMsg('ai typing', '<i></i><i></i><i></i>');
-  typing.setAttribute('aria-label', 'Typing');
+  const typing = addMsg('ai typing', '<i></i><i></i><i></i><span class="sr">Typing…</span>');
   setTimeout(() => {
     typing.remove();
     const r = plan(text);
@@ -156,22 +166,19 @@ $('#chips').innerHTML = CHIPS.map((c) => `<button type="button">${c}</button>`).
 $('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) send(b.textContent); });
 $('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#chat-input'); send(i.value); i.value = ''; });
 
-/* ---------- install help ---------- */
-$('#install-btn').addEventListener('click', (e) => {
-  const help = $('#install-help'), open = help.hidden;
-  help.hidden = !open;
-  e.currentTarget.setAttribute('aria-expanded', String(open));
-});
 
 /* ---------- toast ---------- */
 let toastEl, toastTimer;
-function toast(text) {
+function makeToast() {
   if (!toastEl) {
     toastEl = document.createElement('div');
     toastEl.setAttribute('role', 'status');
     Object.assign(toastEl.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', zIndex: 200, padding: '12px 18px', borderRadius: '14px', background: 'rgba(14,17,23,0.92)', border: '1px solid rgba(255,255,255,0.12)', color: '#eef1f6', font: '600 15px var(--font)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', transition: 'opacity 200ms ease-out', opacity: '0' });
     document.body.append(toastEl);
   }
+}
+makeToast(); // the live region must exist before its text changes
+function toast(text) {
   toastEl.textContent = text;
   toastEl.style.opacity = '1';
   clearTimeout(toastTimer);
@@ -187,5 +194,6 @@ $$('.section > *, .preview, .final h2').forEach((el) => { el.classList.add('reve
 /* ---------- clock in the preview ---------- */
 $('.pv-clock').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
+$$('.pv-win').forEach((w) => w.setAttribute('aria-hidden', 'true')); // decorative mock; the caption names the theme
 pickTheme('tide');
 placeWindows();

@@ -213,7 +213,7 @@ h3 { margin: 0; font-size: 20px; letter-spacing: -0.015em; line-height: 1.25; }
 .dl-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 28px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
 .dl-card p { margin: 0; color: var(--ink-2); font-size: 16px; flex: 1; }
 .dl-card.primary { background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 16%, transparent), var(--card)); border-color: color-mix(in oklab, var(--accent) 35%, transparent); }
-.dl-card .install-help { flex: none; padding: 12px 14px; border-radius: 12px; background: var(--card-2); font-size: 14.5px; }
+.btn.is-disabled { opacity: 0.55; cursor: default; pointer-events: none; }
 
 #faq h2 { margin-bottom: 20px; }
 details { border-bottom: 1px solid var(--line); }
@@ -238,6 +238,8 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
   .nav-links { display: none; }
   .steps, .dl-grid { grid-template-columns: 1fr; }
   .themes { grid-template-columns: repeat(2, 1fr); }
+  .theme:last-child { grid-column: 1 / -1; }
+  .theme:last-child .sw { aspect-ratio: 8 / 3; }
   .split { grid-template-columns: 1fr; gap: 32px; }
   .hero { padding-top: 120px; }
   .preview { border-radius: 14px; }
