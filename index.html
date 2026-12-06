@@ -21,7 +21,7 @@
     <div class="tb-center" id="tb-title"></div>
     <div class="tb-right">
       <button class="tb-btn status" id="status-btn" aria-label="Quick settings" aria-expanded="false" aria-controls="qs-panel"></button>
-      <button class="tb-btn clock" id="clock-btn" aria-label="Calendar" aria-expanded="false" aria-controls="cal-panel"><time id="clock"></time></button>
+      <button class="tb-btn clock" id="clock-btn" aria-label="Open calendar" aria-expanded="false" aria-controls="cal-panel"><time id="clock"></time></button>
     </div>
   </header>
 
@@ -42,11 +42,11 @@
   <section class="launcher glass" id="launcher" role="dialog" aria-modal="true" aria-label="Search apps and actions" hidden>
     <div class="ln-field">
       <span class="ln-icon" aria-hidden="true"></span>
-      <input id="ln-input" type="text" role="combobox" aria-expanded="true" aria-controls="ln-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search apps and actions">
+      <input id="ln-input" type="text" role="combobox" aria-expanded="true" aria-controls="ln-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search, or describe the desktop you want">
       <kbd class="ln-esc">esc</kbd>
     </div>
     <ul id="ln-list" role="listbox" aria-label="Results"></ul>
-    <p class="ln-empty" id="ln-empty" hidden>Nothing matches. Try “notes” or “layout”.</p>
+    <p class="ln-empty" id="ln-empty" role="status" hidden>Nothing matches. Try “notes” or “layout”.</p>
   </section>
 
   <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
@@ -59,6 +59,20 @@
 
   <div id="tint" aria-hidden="true"><span class="dim"></span><span class="warm"></span></div>
 
+  <section class="ai-card glass" id="ai-card" aria-live="polite" aria-label="Tessera AI" hidden>
+    <div class="ai-head">
+      <span class="ai-mark" aria-hidden="true"></span><strong>Tessera AI</strong><span class="ai-mode" id="ai-mode"></span>
+      <button class="icon-btn" id="ai-close" aria-label="Close AI reply"></button>
+    </div>
+    <p class="ai-msg" id="ai-msg"></p>
+    <ul class="ai-actions" id="ai-actions" aria-label="What changed"></ul>
+    <div class="ai-foot" id="ai-foot">
+      <button class="ai-btn" id="ai-undo" hidden>Undo</button>
+      <button class="ai-btn primary" id="ai-again">Ask again</button>
+    </div>
+  </section>
+
   <script src="app.js"></script>
+  <script src="ai.js"></script>
 </body>
 </html>

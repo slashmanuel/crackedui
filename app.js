@@ -55,8 +55,10 @@ const P = {
   lay_columns: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.2 4.5v15M14.8 4.5v15"/>',
   lay_monocle: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect x="6.5" y="7.5" width="11" height="9" rx="1"/>',
   lay_float: '<rect x="3" y="6" width="11" height="9" rx="1.8"/><rect x="10" y="10" width="11" height="9" rx="1.8"/>',
+  sparkle: '<path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3.5M17.25 4.75h3.5"/>',
   workspace: '<rect x="3.5" y="5" width="7" height="6" rx="1.5"/><rect x="13.5" y="5" width="7" height="6" rx="1.5"/><rect x="3.5" y="13" width="7" height="6" rx="1.5"/><rect x="13.5" y="13" width="7" height="6" rx="1.5"/>',
 };
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
 
 /* ---------- apps ---------- */
@@ -80,18 +82,96 @@ const LAYOUTS = ['dwindle', 'columns', 'monocle', 'float'];
 const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle', float: 'Float' };
 
 /* ---------- state ---------- */
-const saved = (() => { try { return JSON.parse(localStorage.getItem('tessera') || '{}'); } catch { return {}; } })();
+const store = {
+  get(k) { try { return store.get(k); } catch { return null; } },
+  set(k, v) { try { store.set(k, v); } catch { /* private mode or sandbox */ } },
+};
+const saved = (() => { try { return JSON.parse(store.get('tessera') || '{}'); } catch { return {}; } })();
 const state = {
   layout: LAYOUTS.includes(saved.layout) ? saved.layout : 'dwindle',
   lastTiled: 'dwindle',
   gap: Number.isFinite(saved.gap) ? saved.gap : 10,
-  wallpaper: WALLPAPERS[saved.wallpaper] ? saved.wallpaper : 'tide',
+  custom: null,
+  wallpaper: WALLPAPERS[saved.wallpaper] || saved.wallpaper === 'custom' ? saved.wallpaper : 'tide',
   solid: !!saved.solid,
   brightness: 100, volume: 60,
   wifi: true, bluetooth: false, focusMode: false, night: false,
   ws: 0,
 };
-const save = () => localStorage.setItem('tessera', JSON.stringify({ layout: state.layout, gap: state.gap, wallpaper: state.wallpaper, solid: state.solid }));
+/* ---------- custom themes (from the AI); every value is validated before it reaches CSS ---------- */
+const HEX = /^#[0-9a-f]{6}$/i;
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hexOf = (rgb) => '#' + rgb.map((v) => Math.round(clampN(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+const mixHex = (a, b, t) => { const A = rgbOf(a), B = rgbOf(b); return hexOf(A.map((v, i) => v + (B[i] - v) * t)); };
+const lum = (h) => { const [r, g, b] = rgbOf(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+// push a surface colour into the range where the scheme's text stays readable
+function fitLum(h, scheme) {
+  let c = h;
+  for (let i = 0; i < 24; i++) {
+    const L = lum(c);
+    if (scheme === 'dark' ? L <= 0.03 : L >= 0.78) break;
+    c = mixHex(c, scheme === 'dark' ? '#000000' : '#ffffff', 0.18);
+  }
+  return c;
+}
+const onAccentFor = (h) => (lum(h) > 0.3 ? '#0b0d10' : '#ffffff');
+function sanitizeTheme(t) {
+  if (!t || typeof t !== 'object') return null;
+  const col = (v, d) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : d);
+  const num = (v, a, b, d) => (Number.isFinite(+v) ? clampN(+v, a, b) : d);
+  const scheme = t.scheme === 'light' ? 'light' : 'dark';
+  const blobs = (Array.isArray(t.blobs) ? t.blobs : []).slice(0, 5)
+    .map((b) => ({ color: col(b?.color, '#334455'), x: Math.round(num(b?.x, 0, 100, 50)), y: Math.round(num(b?.y, 0, 100, 50)), size: Math.round(num(b?.size, 20, 90, 60)) }));
+  while (blobs.length < 2) blobs.push({ color: col(t.accent, '#5fe3cf'), x: blobs.length ? 82 : 18, y: blobs.length ? 80 : 20, size: 55 });
+  return {
+    name: String(t.name || 'Custom').replace(/[^\p{L}\p{N} '&-]/gu, '').trim().slice(0, 28) || 'Custom',
+    scheme,
+    accent: col(t.accent, '#5fe3cf'),
+    wallpaper_base: col(t.wallpaper_base, scheme === 'dark' ? '#07090d' : '#eef0f3'),
+    blobs,
+    glass_tint: col(t.glass_tint, scheme === 'dark' ? '#10131a' : '#ffffff'),
+    glass_opacity: Math.round(num(t.glass_opacity, 0.2, 0.92, 0.56) * 100) / 100,
+    blur: Math.round(num(t.blur, 0, 40, 28)),
+    radius: Math.round(num(t.radius, 0, 24, 14)),
+    window_bg: col(t.window_bg, scheme === 'dark' ? '#0f131a' : '#fbfbfc'),
+    font: ['system', 'rounded', 'mono', 'serif'].includes(t.font) ? t.font : 'system',
+  };
+}
+const FONTS = {
+  rounded: 'ui-rounded, "SF Pro Rounded", Nunito, -apple-system, system-ui, sans-serif',
+  mono: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace',
+  serif: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif',
+};
+const THEME_VARS = ['--text', '--text-2', '--text-3', '--fill', '--fill-2', '--hair', '--hair-strong', '--win-bg', '--win-bar', '--win-sunk', '--glass', '--glass-strong', '--solid-bg', '--blur', '--r-win', '--font'];
+const customBackground = (t) => t.blobs.map((b) => `radial-gradient(${b.size}% ${Math.round(b.size * 1.15)}% at ${b.x}% ${b.y}%, ${b.color} 0%, transparent 62%)`).join(', ') + `, ${t.wallpaper_base}`;
+const isCustom = () => state.wallpaper === 'custom' && !!state.custom;
+const accentOf = () => (isCustom() ? state.custom.accent : WALLPAPERS[state.wallpaper].accent);
+const themeName = () => (isCustom() ? state.custom.name : WALLPAPERS[state.wallpaper].name);
+function applyThemeVars() {
+  const st = document.documentElement.style;
+  THEME_VARS.forEach((v) => st.removeProperty(v));
+  st.colorScheme = '';
+  if (!isCustom()) return;
+  const t = state.custom, dark = t.scheme === 'dark';
+  const ink = dark ? '238, 241, 246' : '20, 23, 28', shade = dark ? '255, 255, 255' : '0, 0, 0';
+  const bg = fitLum(t.window_bg, t.scheme), [r, g, b] = rgbOf(fitLum(t.glass_tint, t.scheme));
+  const vars = {
+    '--text': `rgb(${ink})`, '--text-2': `rgba(${ink}, 0.7)`, '--text-3': `rgba(${ink}, 0.58)`,
+    '--fill': `rgba(${shade}, ${dark ? 0.06 : 0.05})`, '--fill-2': `rgba(${shade}, ${dark ? 0.1 : 0.08})`,
+    '--hair': `rgba(${shade}, ${dark ? 0.09 : 0.1})`, '--hair-strong': `rgba(${shade}, ${dark ? 0.16 : 0.18})`,
+    '--win-bg': bg, '--win-bar': mixHex(bg, dark ? '#ffffff' : '#000000', 0.035), '--win-sunk': mixHex(bg, '#000000', dark ? 0.25 : 0.035),
+    '--glass': `rgba(${r}, ${g}, ${b}, ${t.glass_opacity})`, '--glass-strong': `rgba(${r}, ${g}, ${b}, ${Math.min(0.94, t.glass_opacity + 0.25)})`,
+    '--solid-bg': mixHex(bg, dark ? '#ffffff' : '#000000', 0.05), '--blur': `${t.blur}px`, '--r-win': `${t.radius}px`,
+  };
+  if (FONTS[t.font]) vars['--font'] = FONTS[t.font];
+  for (const [k, v] of Object.entries(vars)) st.setProperty(k, v);
+  st.colorScheme = t.scheme;
+}
+try { state.custom = sanitizeTheme(JSON.parse(store.get('tessera-theme') || 'null')); } catch { state.custom = null; }
+if (state.wallpaper === 'custom' && !state.custom) state.wallpaper = 'tide';
+
+const save = () => store.set('tessera', JSON.stringify({ layout: state.layout, gap: state.gap, wallpaper: state.wallpaper, solid: state.solid }));
 
 /* =========================================================
    Springs. response = seconds to reach target, damping 1 =
@@ -432,7 +512,7 @@ function enableDrag(win) {
     if (isTiled(win)) {
       if (target) {
         const i = ws.order.indexOf(win), j = ws.order.indexOf(target);
-        [ws.order[i], ws.order[j]] = [ws.order[j], ws.order[i]];
+        if (i >= 0 && j >= 0) [ws.order[i], ws.order[j]] = [ws.order[j], ws.order[i]];
         target.el.classList.remove('drop-target');
       }
       relayout(ws, new Map([[win, { vx, vy }]]));
@@ -476,6 +556,11 @@ function swapWith(dir) {
   [ws.order[i], ws.order[j]] = [ws.order[j], ws.order[i]];
   relayout(ws);
 }
+function nudge(win, dir) {
+  const step = 32, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[dir];
+  win.free = clampFree({ ...win.rect(), x: win.rect().x + d[0], y: win.rect().y + d[1] });
+  relayout(workspaces[win.ws]);
+}
 function moveToWs(win, n) {
   if (!win || n === win.ws) return;
   const from = workspaces[win.ws], to = workspaces[n];
@@ -500,6 +585,7 @@ function switchWs(n) {
   if (n === state.ws || n < 0 || n > 3) return;
   const dir = n > state.ws ? 1 : -1;
   const from = workspaces[state.ws].layer, to = workspaces[n].layer;
+  const hadFocus = from.el.contains(document.activeElement);
   state.ws = n;
   from.el.inert = true;
   to.el.hidden = false; to.el.inert = false;
@@ -510,6 +596,7 @@ function switchWs(n) {
   wsInd.x.to(n * 28);
   syncAll();
   hud(`Workspace ${n + 1}`);
+  if (hadFocus) { const f = workspaces[n].focused; f ? f.el.focus({ preventScroll: true }) : $$('.ws-btn')[n].focus(); }
 }
 
 /* =========================================================
@@ -644,6 +731,7 @@ function tickClock() {
   const d = new Date();
   clockEl.dateTime = d.toISOString();
   clockEl.textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  $('#clock-btn').setAttribute('aria-label', `${clockEl.textContent.replace(/\s+/g, ' ')}, open calendar`);
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
 }
 tickClock();
@@ -652,7 +740,8 @@ tickClock();
 let hudTimer;
 function hud(text) {
   const el = $('#hud');
-  el.textContent = text;
+  el.textContent = '';
+  requestAnimationFrame(() => { el.textContent = text; });
   el.classList.add('on');
   clearTimeout(hudTimer);
   hudTimer = setTimeout(() => el.classList.remove('on'), 1300);
@@ -675,6 +764,7 @@ function controlsHTML(prefix) {
     <h3>Wallpaper</h3>
     <div class="swatches" role="radiogroup" aria-label="Wallpaper">
       ${Object.entries(WALLPAPERS).map(([k, w]) => `<button class="swatch" role="radio" data-bind="wallpaper" data-value="${k}" aria-checked="false" aria-label="${w.name}" title="${w.name}" tabindex="-1" style="background:${w.sw}"></button>`).join('')}
+      <button class="swatch swatch-ai" role="radio" data-bind="wallpaper" data-value="custom" aria-checked="false" aria-label="AI theme" title="AI theme" tabindex="-1" hidden>${svg('sparkle')}</button>
     </div>
     <div class="switch-row"><span id="${prefix}-solid-l">Reduce transparency</span>
       <button class="switch" role="switch" data-bind="solid" aria-checked="false" aria-labelledby="${prefix}-solid-l"></button>
@@ -685,12 +775,15 @@ function setWallpaper() {
   const old = $$('.wp-layer', host);
   const layer = document.createElement('div');
   layer.className = `wp-layer wp-${state.wallpaper}`;
+  if (isCustom()) layer.style.background = customBackground(state.custom);
   host.append(layer);
-  requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('on')));
+  void layer.offsetWidth;
+  layer.classList.add('on');
   setTimeout(() => old.forEach((o) => o.remove()), 800);
-  const w = WALLPAPERS[state.wallpaper];
-  document.documentElement.style.setProperty('--accent', w.accent);
-  document.documentElement.style.setProperty('--on-accent', w.on);
+  const accent = accentOf();
+  document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--on-accent', isCustom() ? onAccentFor(accent) : WALLPAPERS[state.wallpaper].on);
+  applyThemeVars();
 }
 function applyState() {
   $$('[data-bind]').forEach((el) => {
@@ -701,6 +794,10 @@ function applyState() {
     } else if (el.getAttribute('role') === 'switch') el.setAttribute('aria-checked', String(!!v));
     else if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', String(!!v));
     else if (el.type === 'range') { el.value = v; el.style.setProperty('--p', `${((v - el.min) / (el.max - el.min)) * 100}%`); }
+  });
+  $$('.swatch-ai').forEach((b) => {
+    b.hidden = !state.custom;
+    if (state.custom) { b.style.background = customBackground(state.custom); b.title = b.ariaLabel = `AI theme: ${state.custom.name}`; }
   });
   $$('[data-out]').forEach((o) => { o.textContent = o.dataset.out === 'gap' ? `${state.gap}px` : `${state[o.dataset.out]}%`; });
   document.documentElement.classList.toggle('solid', state.solid);
@@ -717,7 +814,7 @@ function setState(key, value) {
   applyState();
   if (key === 'layout') { workspaces.forEach((ws) => relayout(ws)); hud(`Layout: ${LAYOUT_NAME[value]}`); }
   if (key === 'gap') workspaces.forEach((ws) => relayout(ws));
-  if (key === 'wallpaper') { setWallpaper(); hud(`Wallpaper: ${WALLPAPERS[value].name}`); }
+  if (key === 'wallpaper') { setWallpaper(); hud(`Theme: ${themeName()}`); }
 }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-bind]');
@@ -760,7 +857,7 @@ qs.innerHTML = `
 
 const panels = { qs: { el: qs, btn: $('#status-btn') }, cal: { el: cal, btn: $('#clock-btn') } };
 let openPanelName = null;
-function showEl(el) { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open'))); }
+function showEl(el) { el.hidden = false; void el.offsetWidth; el.classList.add('open'); } // reflow first so the transition runs; no rAF race
 function hideEl(el) {
   el.classList.remove('open');
   const done = () => { if (!el.classList.contains('open')) el.hidden = true; };
@@ -860,13 +957,18 @@ function renderLauncher() {
   const q = lnInput.value;
   lnItems = commands().map((c) => ({ ...c, score: fuzzy(q, c.label) })).filter((c) => c.score > 0);
   if (q.trim()) lnItems.sort((a, b) => b.score - a.score);
+  const qt = q.trim();
+  if (qt.length >= 2) {
+    const ai = { group: 'AI', label: `Ask Tessera: “${qt}”`, icon: 'sparkle', run: () => askAI(qt) };
+    qt.split(/\s+/).length >= 3 || !lnItems.length ? lnItems.unshift(ai) : lnItems.push(ai);
+  }
   lnSel = Math.min(lnSel, Math.max(0, lnItems.length - 1));
   let html = '', lastGroup = null;
   lnItems.forEach((c, i) => {
     if (!q.trim() && c.group !== lastGroup) { html += `<li class="ln-group" role="presentation">${c.group}</li>`; lastGroup = c.group; }
     const tile = c.tile ? `<span class="tile-s" style="background:${c.tile.bg};color:${c.tile.fg}">${svg(c.tile.id)}</span>` : `<span class="tile-s">${svg(c.icon)}</span>`;
     const keys = c.keys ? `<span class="keys">${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>` : '';
-    html += `<li class="ln-opt" role="option" id="ln-${i}" data-i="${i}" aria-selected="${i === lnSel}">${tile}<span class="lbl">${c.label}${q.trim() ? `<small>${c.group}</small>` : ''}</span>${keys}</li>`;
+    html += `<li class="ln-opt" role="option" id="ln-${i}" data-i="${i}" aria-selected="${i === lnSel}">${tile}<span class="lbl">${esc(c.label)}${q.trim() ? `<small>${c.group}</small>` : ''}</span>${keys}</li>`;
   });
   lnList.innerHTML = html;
   $('#ln-empty').hidden = lnItems.length > 0;
@@ -887,15 +989,17 @@ function openLauncher() {
   closeSheet(false);
   lnOpen = true; lnReturn = document.activeElement;
   lnInput.value = ''; lnSel = 0;
+  lnInput.setAttribute('aria-expanded', 'true');
   renderLauncher();
   showEl(scrim); showEl(launcher);
   lnInput.focus();
   $('#hint').classList.add('gone');
-  localStorage.setItem('tessera-hinted', '1');
+  store.set('tessera-hinted', '1');
 }
 function closeLauncher(restore = true) {
   if (!lnOpen) return;
   lnOpen = false;
+  lnInput.setAttribute('aria-expanded', 'false');
   hideEl(launcher); hideEl(scrim);
   if (restore && lnReturn?.isConnected) lnReturn.focus({ preventScroll: true });
 }
@@ -905,6 +1009,10 @@ function runSel(i = lnSel) {
   if (!c) return;
   closeLauncher(false);
   c.run();
+  // the action may have moved focus (a panel, a window); if not, give it back
+  if (document.activeElement === document.body || launcher.contains(document.activeElement)) {
+    if (lnReturn?.isConnected) lnReturn.focus({ preventScroll: true });
+  }
 }
 lnInput.addEventListener('input', () => { lnSel = 0; renderLauncher(); });
 lnInput.addEventListener('keydown', (e) => {
@@ -943,7 +1051,7 @@ $('#sheet-close').innerHTML = svg('close');
 let sheetOpen = false, sheetReturn = null;
 function openSheet() {
   closePanel(false);
-  sheetOpen = true; sheetReturn = document.activeElement;
+  sheetOpen = true; sheetReturn = launcher.contains(document.activeElement) ? lnReturn : document.activeElement;
   showEl(scrim); showEl(sheet);
   $('#sheet-close').focus();
 }
@@ -962,7 +1070,7 @@ sheet.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefau
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.altKey) && e.code === 'Space') { e.preventDefault(); toggleLauncher(); return; }
   if (e.key === 'Escape') {
-    if (lnOpen) closeLauncher(); else if (sheetOpen) closeSheet(); else if (openPanelName) closePanel(true);
+    if (lnOpen) closeLauncher(); else if (sheetOpen) closeSheet(); else if (openPanelName) closePanel(true); else if (!$('#ai-card').hidden) closeAICard();
     return;
   }
   if (lnOpen || sheetOpen) return;
@@ -971,6 +1079,7 @@ document.addEventListener('keydown', (e) => {
   if (!e.altKey || e.metaKey || e.ctrlKey) return;
   const f = cur().focused;
   const digit = /^Digit([1-4])$/.exec(e.code);
+  if (typing && !digit) return; // keep Option/Alt word-jumps and special characters for text fields
   let handled = true;
   if (digit) e.shiftKey ? moveToWs(f, +digit[1] - 1) : switchWs(+digit[1] - 1);
   else if (e.code === 'Enter') openApp('terminal');
@@ -980,7 +1089,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyM') setState('layout', state.layout === 'monocle' ? state.lastTiled : 'monocle');
   else if (e.code === 'KeyL') setState('layout', LAYOUTS[(LAYOUTS.indexOf(state.layout) + 1) % LAYOUTS.length]);
   else if (e.key.startsWith('Arrow')) {
-    if (e.shiftKey) swapWith(e.key);
+    if (e.shiftKey) (f && !isTiled(f)) ? nudge(f, e.key) : swapWith(e.key);
     else { const n = neighbour(e.key); if (n) focusWin(n, { kbd: true }); }
   } else handled = false;
   if (handled) e.preventDefault();
@@ -1008,7 +1117,8 @@ const MOUNT = {
     out(`<span class="acc">Tessera shell</span> <span class="dim">· type <b>help</b> to see commands</span>`);
     const hist = []; let hi = 0;
     const cmds = {
-      help: () => out('help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · wallpaper &lt;tide|dusk|moss|graphite&gt; · date · whoami · clear', 'dim'),
+      ask: (q) => (q ? askAI(q) : out('ask: describe what you want, for example: ask a cozy rainy night desktop with notes open', 'dim')),
+      help: () => out('ask &lt;anything&gt; · help · ls · open &lt;app&gt; · layout &lt;dwindle|columns|monocle|float&gt; · ws &lt;1-4&gt; · wallpaper &lt;tide|dusk|moss|graphite&gt; · date · whoami · clear', 'dim'),
       ls: () => out('Documents  Downloads  Pictures  notes.txt  todo.md'),
       date: () => out(new Date().toString()),
       whoami: () => out('guest'),
@@ -1029,7 +1139,9 @@ const MOUNT = {
       if (!line) return;
       hist.push(line); hi = hist.length;
       const [c, ...args] = line.split(/\s+/);
-      (cmds[c] || (() => out(`${esc.split(' ')[0]}: command not found`, 'dim')))(args[0]);
+      const arg = args.join(' ');
+      if (cmds[c]) cmds[c](c === 'ask' ? arg : args[0]?.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+      else out(`${esc.split(' ')[0]}: command not found`, 'dim');
       term.scrollTop = term.scrollHeight;
     });
     term.addEventListener('click', () => { if (!getSelection().toString()) input.focus(); });
@@ -1037,8 +1149,8 @@ const MOUNT = {
   notes(win, body) {
     body.innerHTML = `<textarea class="notes" aria-label="Note" placeholder="Write something. It stays on this device."></textarea>`;
     const ta = $('textarea', body);
-    ta.value = localStorage.getItem('tessera-note') ?? `Ideas\n\n· Drag a window by its title bar onto another to swap them.\n· Double-click a title bar to float it, then throw it.\n· ${isMac ? 'Option' : 'Ctrl'} Space opens search. ? lists every shortcut.`;
-    ta.addEventListener('input', () => localStorage.setItem('tessera-note', ta.value));
+    ta.value = store.get('tessera-note') ?? `Ideas\n\n· Drag a window by its title bar onto another to swap them.\n· Double-click a title bar to float it, then throw it.\n· ${isMac ? 'Option' : 'Ctrl'} Space opens search. ? lists every shortcut.`;
+    ta.addEventListener('input', () => store.set('tessera-note', ta.value));
   },
   files(win, body) {
     const DIRS = {
@@ -1069,7 +1181,7 @@ const MOUNT = {
       { t: 'Paper Lanterns', a: 'Night Ferry', len: 187, art: 'linear-gradient(135deg,#5a2a8a,#ff9bbd 70%,#fff0f5)' },
       { t: 'Undergrowth', a: 'Field Notes', len: 241, art: 'linear-gradient(135deg,#1f5634,#b2e872 70%,#f5ffe6)' },
     ];
-    let i = 0, pos = 0, playing = false, rafId = 0, lastT = 0;
+    let i = 0, pos = 0, playing = false, timer = 0, lastT = 0;
     body.innerHTML = `<div class="music"><div class="art" aria-hidden="true"></div><div class="meta">
       <h4></h4><p></p>
       <input type="range" min="0" max="100" step="0.1" value="0" aria-label="Position">
@@ -1092,18 +1204,18 @@ const MOUNT = {
       $('.t1', body).textContent = fmt(tr.len);
       pos = 0; paint();
     };
-    const loop = (t) => {
-      if (!playing) return;
-      const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
-      if (win.visible()) { pos += dt; if (pos >= TRACKS[i].len) { i = (i + 1) % TRACKS.length; load(); } paint(); }
-      rafId = requestAnimationFrame(loop);
+    const loop = () => {
+      const t = performance.now(), dt = (t - lastT) / 1000; lastT = t;
+      pos += dt;
+      if (pos >= TRACKS[i].len) { i = (i + 1) % TRACKS.length; load(); }
+      if (win.visible()) paint(); // keep time while hidden, draw nothing
     };
     const setPlaying = (p) => {
       playing = p; root.classList.toggle('playing', p);
       playBtn.innerHTML = svg(p ? 'pause' : 'play');
       playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
-      cancelAnimationFrame(rafId); lastT = 0;
-      if (p) rafId = requestAnimationFrame(loop);
+      clearInterval(timer);
+      if (p) { lastT = performance.now(); timer = setInterval(loop, 250); }
     };
     body.addEventListener('click', (e) => {
       const m = e.target.closest('[data-m]')?.dataset.m;
@@ -1113,7 +1225,7 @@ const MOUNT = {
     });
     range.addEventListener('input', () => { pos = (range.value / 100) * TRACKS[i].len; paint(); });
     load();
-    return () => { playing = false; cancelAnimationFrame(rafId); };
+    return () => { playing = false; clearInterval(timer); };
   },
   monitor(win, body) {
     body.innerHTML = `<div class="monitor">
@@ -1129,7 +1241,7 @@ const MOUNT = {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       const pts = series[k].map((v, i) => [(i / 59) * w, h - 8 - (v / 100) * (h - 44)]);
-      const accent = WALLPAPERS[state.wallpaper].accent;
+      const accent = accentOf();
       g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
       g.lineWidth = 2; g.strokeStyle = accent; g.lineJoin = 'round'; g.stroke();
       g.lineTo(w, h); g.lineTo(0, h); g.closePath();
@@ -1159,13 +1271,16 @@ const MOUNT = {
 /* =========================================================
    Boot
    ========================================================= */
+function boot() {
 buildDock();
 syncAll();
 applyState();
 setWallpaper();
 wsInd.render();
-$('#hint').innerHTML = `Press <kbd>${LAUNCH}</kbd><kbd>Space</kbd> to search · <kbd>?</kbd> for shortcuts`;
-if (localStorage.getItem('tessera-hinted')) $('#hint').classList.add('gone');
+$('#hint').innerHTML = `<kbd>${LAUNCH}</kbd><kbd>Space</kbd> then describe a desktop, like “cozy rainy night” · <kbd>?</kbd> shortcuts`;
+if (store.get('tessera-hinted')) $('#hint').classList.add('gone');
 setTimeout(() => openApp('terminal'), 250);
 setTimeout(() => openApp('notes'), 420);
 setTimeout(() => openApp('music'), 590);
+}
+document.addEventListener('DOMContentLoaded', boot);

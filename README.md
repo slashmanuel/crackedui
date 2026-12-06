@@ -1,13 +1,19 @@
 # Tessera
 
-A desktop shell prototype that runs in one browser tab: top bar, dock, tiling windows, a launcher and quick settings. Built after a teardown of Seelen UI (`seelen-ui-teardown.md`); no Seelen code or assets are used.
+A desktop shell prototype that runs in one browser tab: top bar, dock, tiling windows, a launcher, quick settings, and an AI that builds the desktop from a prompt. Built after a teardown of Seelen UI (`seelen-ui-teardown.md`); no Seelen code or assets are used.
 
-Run it:
+## Run
 
 ```
-python3 -m http.server 4433
+npm install
+npm start
 ```
 
-Then open http://localhost:4433/. No build step and no dependencies.
+Open http://localhost:4433/. Press Option+Space (Ctrl+Space on Windows and Linux), type what you want ("a cozy rainy night desktop set up for coding") and press Enter. `?` lists every shortcut. In the Terminal app, `ask <anything>` does the same.
 
-Press Option+Space (Ctrl+Space on Windows and Linux) to search, and `?` to see every shortcut.
+## AI modes
+
+- **Offline (default, free):** a keyword planner turns the prompt into the same tool calls Claude would make: a custom theme (palette, wallpaper, glass, corners, font, light or dark), opening, closing and arranging windows, layouts, workspaces, notes. No network calls.
+- **Live (Claude, paid per request):** `npm run start:live`. Needs Claude credentials on this machine: `ant auth login`, or an `ANTHROPIC_API_KEY` set in your shell (never in a file inside this repo). Model: `claude-opus-5-5` by default, change it with `TESSERA_MODEL`. The server allows 8 requests a minute and logs token usage per request.
+
+The browser never sees a key: it posts the prompt and a short description of the screen to `/api/ai` on the local server, which calls Claude with a fixed set of shell tools and returns the tool calls. Every value the model returns is validated (hex colours, number ranges, app names) before it touches the page.

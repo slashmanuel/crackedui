@@ -1,0 +1,143 @@
+// Tessera local server: serves the page and proxies /api/ai to Claude.
+// Live AI is OFF unless TESSERA_AI=live is set, so nothing is billed by accident.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT) || 4433;
+const LIVE = process.env.TESSERA_AI === 'live';
+const MODEL = process.env.TESSERA_MODEL || 'claude-opus-5-5';
+const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5', 'claude-sonnet-5-5']);
+const MAX_PER_MINUTE = 8; // ponytail: global in-memory limit, enough for one local user
+
+let client = null;
+if (LIVE) {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  client = new Anthropic(); // ANTHROPIC_API_KEY or an `ant auth login` profile
+}
+
+const APPS = ['terminal', 'notes', 'files', 'music', 'monitor', 'settings'];
+const hex = { type: 'string', description: '6-digit hex colour like #1a2b3c' };
+const TOOLS = [
+  {
+    name: 'set_theme',
+    description: 'Apply a complete custom theme to the whole desktop: wallpaper, accent, glass chrome, windows, corners and font. Use it whenever the user asks for a look, mood, style, colours or theme.',
+    strict: true,
+    input_schema: {
+      type: 'object', additionalProperties: false,
+      required: ['name', 'scheme', 'accent', 'wallpaper_base', 'blobs', 'glass_tint', 'glass_opacity', 'blur', 'radius', 'window_bg', 'font'],
+      properties: {
+        name: { type: 'string', description: 'Short theme name, 1-3 words' },
+        scheme: { type: 'string', enum: ['dark', 'light'], description: 'dark = light text on dark surfaces; light = dark text on light surfaces' },
+        accent: hex,
+        wallpaper_base: hex,
+        blobs: {
+          type: 'array', description: '2 to 5 soft colour glows layered over wallpaper_base',
+          items: {
+            type: 'object', additionalProperties: false, required: ['color', 'x', 'y', 'size'],
+            properties: { color: hex, x: { type: 'integer', description: '0-100, % from left' }, y: { type: 'integer', description: '0-100, % from top' }, size: { type: 'integer', description: '20-90, % of screen' } },
+          },
+        },
+        glass_tint: { ...hex, description: 'Tint of the translucent top bar, dock and panels. Must suit the scheme.' },
+        glass_opacity: { type: 'number', description: '0.2 (very clear) to 0.9 (almost solid)' },
+        blur: { type: 'integer', description: 'Backdrop blur in px, 0-40' },
+        radius: { type: 'integer', description: 'Window corner radius in px, 0-24' },
+        window_bg: { ...hex, description: 'Window body colour. Dark scheme: very dark. Light scheme: near white.' },
+        font: { type: 'string', enum: ['system', 'rounded', 'mono', 'serif'] },
+      },
+    },
+  },
+  { name: 'open_apps', description: 'Open one window per listed app on the current workspace.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['apps'], properties: { apps: { type: 'array', items: { type: 'string', enum: APPS } } } } },
+  { name: 'close_apps', description: 'Close windows of the listed apps on the current workspace. "all" closes every window there.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['apps'], properties: { apps: { type: 'array', items: { type: 'string', enum: [...APPS, 'all'] } } } } },
+  { name: 'minimize_apps', description: 'Minimize windows of the listed apps on the current workspace.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['apps'], properties: { apps: { type: 'array', items: { type: 'string', enum: [...APPS, 'all'] } } } } },
+  { name: 'focus_app', description: 'Bring an open app window to the front.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['app'], properties: { app: { type: 'string', enum: APPS } } } },
+  { name: 'set_layout', description: 'Set how windows are arranged. dwindle = spiral tiling, columns = side by side, monocle = one window fills the screen, float = free windows. gap is the space between windows in px (0-24).', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['layout', 'gap'], properties: { layout: { type: 'string', enum: ['dwindle', 'columns', 'monocle', 'float'] }, gap: { type: 'integer' } } } },
+  { name: 'switch_workspace', description: 'Go to workspace 1-4. Do this before opening apps meant for that workspace.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['workspace'], properties: { workspace: { type: 'integer' } } } },
+  { name: 'write_note', description: 'Open Notes (if needed) and add this text at the end. Existing text is kept.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string' } } } },
+  { name: 'say', description: 'One short sentence back to the user about what you did. Call exactly once.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['message'], properties: { message: { type: 'string' } } } },
+];
+
+const SYSTEM = `You control Tessera, a desktop shell that runs in a browser. The user describes what they want; you change their screen by calling tools, all in a single reply. You get the current screen state with each request.
+
+How to act:
+- Do everything the request needs in one reply, using as many tool calls as it takes, then call say once.
+- For any look, mood, colour or style request, call set_theme with a coherent, tasteful palette. Keep text readable: in the dark scheme surfaces are dark, in the light scheme they are near white. Blobs should be rich but not neon unless asked.
+- Only open, close or move windows when the request asks for it or clearly implies it (for example "set me up for coding" implies a terminal, notes and the monitor).
+- Never invent apps: the only apps are terminal, notes, files, music, monitor, settings.
+- If something cannot be done with these tools, say so in the say message.`;
+
+const hits = [];
+function allowed() {
+  const now = Date.now();
+  while (hits.length && now - hits[0] > 60_000) hits.shift();
+  if (hits.length >= MAX_PER_MINUTE) return false;
+  hits.push(now);
+  return true;
+}
+
+async function handleAI(req, res) {
+  let body = '';
+  for await (const chunk of req) { body += chunk; if (body.length > 32_000) return send(res, 413, { error: 'too large' }); }
+  let data;
+  try { data = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
+  const prompt = typeof data.prompt === 'string' ? data.prompt.trim().slice(0, 600) : '';
+  if (!prompt) return send(res, 400, { error: 'empty prompt' });
+  if (!LIVE) return send(res, 200, { mode: 'offline' });
+  if (!allowed()) return send(res, 429, { error: 'Slow down: 8 AI requests a minute at most.' });
+
+  const screen = JSON.stringify(data.screen ?? {}).slice(0, 4000);
+  const params = {
+    model: MODEL,
+    max_tokens: 16000,
+    output_config: { effort: 'medium' },
+    system: SYSTEM,
+    tools: TOOLS,
+    tool_choice: { type: 'auto' },
+    messages: [{ role: 'user', content: `<screen>${screen}</screen>\n\n<request>${prompt}</request>` }],
+  };
+  if (FALLBACK_MODELS.has(MODEL)) Object.assign(params, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+  try {
+    const msg = await client.beta.messages.create(params);
+    if (msg.stop_reason === 'refusal') return send(res, 200, { mode: 'live', calls: [], text: 'The model declined this request.', refusal: true });
+    const calls = msg.content.filter((b) => b.type === 'tool_use').map((b) => ({ name: b.name, input: b.input }));
+    const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
+    const u = msg.usage;
+    console.log(`[ai] ${msg.model} in=${u.input_tokens} out=${u.output_tokens} calls=${calls.map((c) => c.name).join(',')}`);
+    send(res, 200, { mode: 'live', model: msg.model, calls, text, usage: { input: u.input_tokens, output: u.output_tokens } });
+  } catch (err) {
+    const status = err?.status ?? 500;
+    console.error('[ai] error', status, err?.message);
+    send(res, 502, { error: status === 401 || /authentication/i.test(err?.message ?? '') ? 'No Claude sign-in or API key found.' : `Claude request failed (${status}).` });
+  }
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
+const PUBLIC = new Set(['index.html', 'styles.css', 'app.js', 'ai.js']);
+
+function send(res, status, obj) {
+  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/ai' && req.method === 'POST') return handleAI(req, res);
+  if (url.pathname === '/api/status') return send(res, 200, { live: LIVE, model: LIVE ? MODEL : null });
+  const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+  if (!PUBLIC.has(name)) { res.writeHead(404); return res.end('Not found'); }
+  const file = await readFile(path.join(ROOT, name));
+  res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-store' });
+  res.end(file);
+}).listen(PORT, '127.0.0.1', () => {
+  console.log(`Tessera on http://localhost:${PORT}/  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'})`);
+});
