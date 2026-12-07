@@ -719,15 +719,14 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 /* ---------- cursor (added by JS for mouse and trackpad only) ---------- */
 .has-cursor, .has-cursor * { cursor: none !important; }
 .has-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
-.cur-dot, .cur-ring, .cur-splash { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; border-radius: 50%; will-change: transform; transition: opacity 160ms ease-out; }
-.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--brand); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9); }
-/* the dot is the exact tip; a small glass cloud floats just below-right of it on a spring and watches it.
-   Over something clickable the dot hides (it would cover the label) and the cloud squints happily beside it. */
-.cur-ring { width: 46px; height: 35px; margin: -18px 0 0 -23px; border-radius: 0; }
-.cur-ring svg { width: 100%; height: 100%; display: block; overflow: visible; fill: initial; stroke: none; transition: opacity 200ms ease-out; }
-.cur-eyes { position: absolute; left: 50%; top: 62%; display: flex; gap: 5px; margin: -4.5px 0 0 -6.5px; will-change: transform; }
-.cur-eyes i { width: 4px; height: 9px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, #2f6bff); transition: transform 160ms ease-out; }
-.cur-ring.is-hot .cur-eyes i { transform: scaleY(0.4); }   /* happy squint */
+/* the pointer is a glass cloud centred on the click point; scale and lean pivot on that centre */
+.cur-cloud, .cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; will-change: transform; }
+.cur-cloud { width: 38px; height: 28px; margin: -16px 0 0 -19px; transform-origin: 19px 16px; transition: opacity 160ms ease-out; filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.25)); }
+.cur-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; fill: initial; stroke: none; transition: opacity 180ms ease-out; }
+.cur-cloud.is-hot svg { opacity: 0.45; }   /* over a button the glass clears so the label reads through it; the eyes stay */
+.cur-eyes { position: absolute; left: 51%; top: 60%; display: flex; gap: 4px; margin: -4.25px 0 0 -6px; will-change: transform; }
+.cur-eyes i { width: 4px; height: 8.5px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, #2f6bff); transition: transform 160ms ease-out; }
+.cur-cloud.is-hot .cur-eyes i { transform: scaleY(0.4); }   /* happy squint over anything clickable */
 .cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 35% 30%, #fff, rgba(214, 233, 255, 0.85) 70%); box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.22), 0 2px 6px rgba(37, 99, 235, 0.18); }
 .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

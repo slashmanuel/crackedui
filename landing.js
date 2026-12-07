@@ -692,56 +692,56 @@ const agentChat = (() => {
   paint(cur, false); place();
 })();
 
-/* ---------- cursor: a dot that sticks to the pointer and a small glass cloud that trails it on a spring, eyes on the dot ----------
+/* ---------- cursor: the pointer itself is a small glass cloud ----------
+   It sits centred on the pointer (the click lands where the cloud is); it leans and looks the way you move,
+   grows a little and squints over anything clickable, squishes while pressed and puffs on click.
    Mouse and trackpad only; touch, pens and reduced motion keep the system cursor. Text fields keep the I-beam. */
 (() => {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches || RM()) return;
   const HOT = 'a, button, summary, label, select, [role="radio"], .agent-dock', TEXT = 'input, textarea, [contenteditable="true"]';
   const MOVE = spring(0.22, 0.72), GROW = spring(0.3, 0.62);
-  let dot, ring, eyes, on = false, raf = 0, hot = false, text = false, down = false;
-  const p = { x: 0, y: 0 }, r = { x: 0, y: 0, vx: 0, vy: 0, s: 1, vs: 0 };
+  let cur, eyes, on = false, raf = 0, hot = false, text = false, down = false;
+  const p = { x: 0, y: 0 }, r = { x: 0, y: 0, vx: 0, vy: 0, s: 1, vs: 0 }; // r only trails p to measure motion: the cloud itself sits on p
   function build() {
-    dot = document.createElement('div'); dot.className = 'cur-dot';
-    ring = document.createElement('div'); ring.className = 'cur-ring';
-    // the app icon's cloud, drawn small: a blue-tinted rim (the shapes stroked), the glass body on top, one highlight
-    const S = '<rect x="8" y="17" width="32" height="15" rx="7.5"/><circle cx="17" cy="18.5" r="8"/><circle cx="25.5" cy="13" r="10"/><circle cx="33" cy="18.5" r="8"/>';
-    ring.innerHTML = `<svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><defs><linearGradient id="curG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".96"/><stop offset="1" stop-color="#d6e8ff" stop-opacity=".8"/></linearGradient></defs>`
-      + `<g fill="none" stroke="rgba(37,99,235,.38)" stroke-width="2.4">${S}</g><g class="cur-glass" fill="url(#curG)">${S}</g>`
-      + `<ellipse cx="20" cy="10.5" rx="5" ry="2.2" fill="#fff" opacity=".9" transform="rotate(-18 20 10.5)"/></svg><span class="cur-eyes"><i></i><i></i></span>`;
-    eyes = ring.lastElementChild;
-    for (const el of [ring, dot]) { el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
+    cur = document.createElement('div'); cur.className = 'cur-cloud'; cur.setAttribute('aria-hidden', 'true');
+    // the app icon's cloud, drawn small: a blue rim (the shapes stroked), glass on top, one highlight
+    const S = '<rect x="4" y="13" width="30" height="13" rx="6.5"/><circle cx="11.5" cy="14" r="7.5"/><circle cx="19.5" cy="9" r="8.5"/><circle cx="27" cy="14.5" r="7"/>';
+    cur.innerHTML = `<svg viewBox="0 0 38 28" aria-hidden="true" focusable="false"><defs><linearGradient id="curG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".97"/><stop offset="1" stop-color="#d4e7ff" stop-opacity=".88"/></linearGradient></defs>`
+      + `<g fill="none" stroke="rgba(37,99,235,.55)" stroke-width="2.2" stroke-linejoin="round">${S}</g><g fill="url(#curG)">${S}</g>`
+      + `<ellipse cx="16" cy="5.4" rx="4.2" ry="1.8" fill="#fff" transform="rotate(-18 16 5.4)"/></svg><span class="cur-eyes"><i></i><i></i></span>`;
+    eyes = cur.lastElementChild;
+    document.body.append(cur);
     Object.assign(r, p); document.documentElement.classList.add('has-cursor');
   }
-  function show(v) { if (on === v) return; on = v; dot.style.opacity = ring.style.opacity = v && !text ? '' : '0'; }
+  const paintVis = () => { cur.style.opacity = on && !text ? '' : '0'; };
+  function show(v) { if (on === v) return; on = v; paintVis(); }
   function frame(now) {
     const dt = Math.min(0.032, (now - (frame.t || now)) / 1000) || 0.016; frame.t = now;
-    const ts = text ? 0.6 : (hot ? 1.12 : 1) * (down ? 0.85 : 1);
+    const ts = (hot ? 1.16 : 1) * (down ? 0.86 : 1);
     r.vx += (MOVE.k * (p.x - r.x) - MOVE.c * r.vx) * dt; r.vy += (MOVE.k * (p.y - r.y) - MOVE.c * r.vy) * dt;
     r.vs += (GROW.k * (ts - r.s) - GROW.c * r.vs) * dt;
     r.x += r.vx * dt; r.y += r.vy * dt; r.s += r.vs * dt;
-    const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 4000, 0.22), lean = Math.max(-0.28, Math.min(0.28, r.vx / 2600));
-    const cx = r.x + 26, cy = r.y + 26; // the cloud floats below-right of the tip
-    ring.style.transform = `translate3d(${cx}px, ${cy}px, 0) rotate(${lean}rad) scale(${r.s * (1 + st * 0.35)}, ${r.s * (1 - st * 0.3)})`; // and leans into the move
-    const dx = p.x - cx, dy = p.y - cy, dl = Math.hypot(dx, dy) || 1;
-    eyes.style.transform = `translate(${(dx / dl) * 4}px, ${(dy / dl) * 3.2}px)`; // watching the dot
-    dot.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${hot || text ? 0 : 1})`;
+    const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 5000, 0.14), lean = Math.max(-0.22, Math.min(0.22, r.vx / 3200));
+    const cl = (v, m) => Math.max(-m, Math.min(m, v));
+    cur.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${lean}rad) scale(${r.s * (1 + st)}, ${r.s * (1 - st * 0.6)})`; // centred on the pointer
+    eyes.style.transform = `translate(${cl(r.vx / 300, 3)}px, ${cl(r.vy / 300, 2.4)}px)`; // looking where it is going
     const still = speed < 2 && Math.abs(p.x - r.x) < 0.3 && Math.abs(p.y - r.y) < 0.3 && Math.abs(ts - r.s) < 0.002 && Math.abs(r.vs) < 0.01;
     raf = still ? 0 : requestAnimationFrame(frame);
   }
   const kick = () => { if (!raf) { frame.t = 0; raf = requestAnimationFrame(frame); } };
   function aim(t) {
     const h = !!t?.closest?.(HOT), x = !!t?.closest?.(TEXT);
-    if (h !== hot || x !== text) { hot = h; text = x; ring.classList.toggle('is-hot', hot); dot.style.opacity = ring.style.opacity = on && !text ? '' : '0'; kick(); }
+    if (h !== hot || x !== text) { hot = h; text = x; cur.classList.toggle('is-hot', hot); paintVis(); kick(); }
   }
   addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') { if (dot) { show(false); document.documentElement.classList.remove('has-cursor'); } return; }
+    if (e.pointerType !== 'mouse') { if (cur) { show(false); document.documentElement.classList.remove('has-cursor'); } return; }
     p.x = e.clientX; p.y = e.clientY;
-    if (!dot) build(); else document.documentElement.classList.add('has-cursor');
+    if (!cur) build(); else document.documentElement.classList.add('has-cursor');
     show(true); aim(e.target); kick();
   }, { passive: true });
-  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && dot) { down = true; kick(); } }, { passive: true });
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && cur) { down = true; kick(); } }, { passive: true });
   addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'mouse' || !dot) return;
+    if (e.pointerType !== 'mouse' || !cur) return;
     down = false; kick();
     if (text) return;
     for (let i = 0; i < 5; i++) { // a little burst of cloud puffs where you clicked
@@ -752,9 +752,9 @@ const agentChat = (() => {
         { duration: 560, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
     }
   }, { passive: true });
-  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && dot) show(false); });
-  addEventListener('pointercancel', () => { down = false; if (dot) kick(); });
-  addEventListener('blur', () => { down = false; if (dot) show(false); });
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && cur) show(false); });
+  addEventListener('pointercancel', () => { down = false; if (cur) kick(); });
+  addEventListener('blur', () => { down = false; if (cur) show(false); });
 })();
 
 /* ---------- start ---------- */
