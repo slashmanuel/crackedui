@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#f7c9a8"/><stop offset="0.45" stop-color="#eda3b4"/><stop offset="1" stop-color="#8f86e0"/>
+    </linearGradient>
+    <filter id="haze" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="110"/></filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="36"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#dusk)"/>
+  <circle cx="1450" cy="230" r="320" fill="#ffe2b8" opacity="0.75" filter="url(#haze)"/>
+  <circle cx="300" cy="860" r="380" fill="#6f6fd8" opacity="0.55" filter="url(#haze)"/>
+  <circle cx="980" cy="620" r="260" fill="#ff9fb5" opacity="0.45" filter="url(#haze)"/>
+  <path d="M-100 900 C 340 760, 700 840, 1060 760 S 1720 680, 2040 760 L 2040 1180 L -100 1180 Z" fill="#7b74d4" opacity="0.45" filter="url(#soft)"/>
+</svg>

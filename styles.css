@@ -89,6 +89,61 @@ kbd {
 .solid.tpl-glass .win { background: var(--win-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-transparency: reduce) { .tpl-glass .win { background: var(--win-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
+/* ---------- Taskbar template (PC habits): one bar at the bottom, Start on the left, apps centred, tray on the right ---------- */
+[data-os="win"] .topbar { top: auto; bottom: 0; left: 0; right: 0; height: 48px; padding: 0 6px; border-radius: 0; border-width: 1px 0 0; }
+[data-os="win"] .tb-center { visibility: hidden; }
+[data-os="win"] .tb-btn { height: 40px; border-radius: 6px; }
+[data-os="win"] .brand { width: 40px; justify-content: center; padding: 0; }
+[data-os="win"] .brand img { width: 22px; height: 22px; }
+[data-os="win"] #clock { display: flex; flex-direction: column-reverse; align-items: flex-end; font-size: 12px; line-height: 1.3; font-weight: 400; }
+[data-os="win"] .panel { top: auto; bottom: 56px; transform-origin: calc(100% - 40px) 100%; transform: translateY(6px) scale(0.96); }
+[data-os="win"] .panel.open { transform: none; }
+[data-os="win"] .dock { bottom: 0; height: 48px; z-index: 51; }
+[data-os="win"] .dock-plate, [data-os="win"] .dock-sep { display: none; }
+[data-os="win"] .dock-items { align-items: center; gap: 2px; padding: 0; }
+[data-os="win"] .dock-item, [data-os="win"] .dock-btn { width: 44px; height: 44px; }
+[data-os="win"] .dock-btn { border-radius: 6px; transition: background-color 120ms ease-out; }
+[data-os="win"] .dock-btn:hover { background: var(--fill-2); }
+[data-os="win"] .tile { inset: 9px; border-radius: 6px; box-shadow: none; }
+[data-os="win"] .tile svg { width: 17px; height: 17px; }
+[data-os="win"] .dock-dot { bottom: 1px; height: 3px; border-radius: 2px; }
+[data-os="win"] .dock-item.active .dock-dot { width: 16px; margin-left: -8px; }
+[data-os="win"] .win-bar { height: 34px; padding: 0 0 0 10px; }
+[data-os="win"] .win-title { font-weight: 400; font-size: 12.5px; }
+[data-os="win"] .win-actions { align-self: stretch; gap: 0; }
+[data-os="win"] .wbtn { width: 46px; height: 100%; border-radius: 0; }
+[data-os="win"] .wbtn svg { width: 14px; height: 14px; stroke-width: 1.6; }
+[data-os="win"] .wbtn[data-act="min"] { order: 0; }
+[data-os="win"] .wbtn[data-act="float"] { order: 1; }
+[data-os="win"] .wbtn[data-act="close"] { order: 2; }
+[data-os="win"] .wbtn:active { transform: none; }
+[data-os="win"] .wbtn[aria-pressed="true"] { color: var(--text-2); }
+
+/* ---------- Menu bar template (Mac habits): thin bar on top with the app name, three lights on the left of each window ---------- */
+[data-os="mac"] .topbar { top: 0; left: 0; right: 0; height: 26px; padding: 0 8px; border-radius: 0; border-width: 0 0 1px; grid-template-columns: auto 1fr auto; font-size: 13px; }
+[data-os="mac"] .tb-btn { height: 22px; padding: 0 7px; border-radius: 5px; }
+[data-os="mac"] .brand img { width: 15px; height: 15px; }
+[data-os="mac"] .ws-btn, [data-os="mac"] .ws-indicator { height: 18px; }
+[data-os="mac"] .tb-center { justify-self: start; max-width: none; padding-left: 6px; }
+[data-os="mac"] .tb-center span { display: none; }
+[data-os="mac"] .tb-center::after { content: "File\2003 Edit\2003 View\2003 Window\2003 Help"; content: "File\2003 Edit\2003 View\2003 Window\2003 Help" / ""; margin-left: 20px; font-weight: 400; color: var(--text); }
+[data-os="mac"] .panel { top: 32px; }
+[data-os="mac"] .win-bar { height: 34px; padding: 0 12px; gap: 0; }
+[data-os="mac"] .win-glyph { display: none; }
+[data-os="mac"] .win-title { text-align: center; padding-right: 60px; }
+[data-os="mac"] .win-actions { order: -1; gap: 10px; }
+[data-os="mac"] .wbtn::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+[data-os="mac"] .wbtn { position: relative; width: 14px; height: 14px; border-radius: 50%; color: rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18); }
+[data-os="mac"] .wbtn svg { width: 9px; height: 9px; stroke-width: 2.6; opacity: 0; transition: opacity 100ms ease-out; }
+[data-os="mac"] .win-actions:hover svg, [data-os="mac"] .wbtn:focus-visible svg { opacity: 1; }
+[data-os="mac"] .wbtn[data-act="close"], [data-os="mac"] .wbtn[data-act="close"]:hover { order: 0; background: #ff5f57; color: rgba(0, 0, 0, 0.55); }
+[data-os="mac"] .wbtn[data-act="min"], [data-os="mac"] .wbtn[data-act="min"]:hover { order: 1; background: #febc2e; color: rgba(0, 0, 0, 0.55); }
+[data-os="mac"] .wbtn[data-act="float"], [data-os="mac"] .wbtn[data-act="float"]:hover { order: 2; background: #28c840; color: rgba(0, 0, 0, 0.55); }
+[data-os="mac"] .win:not(.focused) .wbtn { background: var(--fill-2); box-shadow: inset 0 0 0 0.5px var(--hair-strong); }
+[data-os="mac"] .win:not(.focused) .win-actions:hover .wbtn[data-act="close"] { background: #ff5f57; }
+[data-os="mac"] .win:not(.focused) .win-actions:hover .wbtn[data-act="min"] { background: #febc2e; }
+[data-os="mac"] .win:not(.focused) .win-actions:hover .wbtn[data-act="float"] { background: #28c840; }
+
 #widget { position: fixed; z-index: 1; pointer-events: none; color: var(--text); }
 #widget.w-sys { top: 10px; right: 236px; z-index: 55; display: flex; gap: 6px; } /* tiled windows cover the desktop, so the pills sit in the top bar */
 .w-sys span { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-radius: 999px; font-size: 12px; color: var(--text-2);

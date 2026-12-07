@@ -13,6 +13,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const RM = () => mqReduce.matches;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const isWin = /Win/.test(navigator.platform);
 const ALT = isMac ? '⌥' : 'Alt';
 const CTRL = isMac ? '⌃' : 'Ctrl';
 // macOS keeps Ctrl+Space for switching input sources, so Mac shows Option+Space
@@ -20,6 +21,9 @@ const LAUNCH = isMac ? ALT : CTRL;
 const TOPBAR_H = 40;      // 6px inset + 34px bar
 const DOCK_H = 76;        // 10px inset + 66px dock
 const ICON = 48;
+// [top, bottom] space the shell chrome takes; the two OS-style templates move it
+const CHROME = { win: [0, 48], mac: [26, DOCK_H] };
+const chrome = () => CHROME[document.documentElement.dataset.os] || [TOPBAR_H, DOCK_H];
 
 /* ---------- icons (drawn for this project) ---------- */
 const P = {
@@ -74,7 +78,7 @@ const APPS = [
 ];
 const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
-// the four free templates, the same ones the landing page shows: a wallpaper, a bar style, a widget, a window layout and a glass theme
+// the free templates (the first four are the ones the landing page shows): a wallpaper, a bar style, a widget, a window layout and a glass theme
 const WALLPAPERS = {
   midnight: {
     name: 'Midnight City', use: 'For coding', img: '/assets/tpl-midnight-city.svg', base: '#070b14',
@@ -97,6 +101,17 @@ const WALLPAPERS = {
     bar: 'minimal', widget: 'bigclock', layout: 'float', only: true, order: ['notes'], free: { notes: [0, 0, 0.5, 1] },
     theme: { scheme: 'light', accent: '#d9473a', ink: '#1c1c1e', glass_tint: '#fbfaf7', glass_opacity: 0.55, blur: 20, radius: 10, window_bg: '#fbfaf7', font: 'serif' },
   },
+  // the two OS-style templates: the shell's own chrome laid out the way a PC or a Mac user expects
+  taskbar: {
+    name: 'Taskbar', use: 'Start menu, bar at the bottom', img: '/assets/tpl-taskbar.svg', base: '#c9defb', os: 'win',
+    bar: 'os', layout: 'float', order: ['files', 'notes'], free: { files: [0.06, 0.06, 0.52, 0.66], notes: [0.5, 0.22, 0.42, 0.66] },
+    theme: { scheme: 'light', accent: '#0067c0', ink: '#1b1f24', glass_tint: '#f3f6fb', glass_opacity: 0.72, blur: 30, radius: 8, window_bg: '#f9fbfe', font: 'system' },
+  },
+  menubar: {
+    name: 'Menu bar', use: 'Menu bar on top, dock below', img: '/assets/tpl-menubar.svg', base: '#eda3b4', os: 'mac',
+    bar: 'os', layout: 'float', order: ['notes', 'files'], free: { notes: [0.46, 0.08, 0.44, 0.7], files: [0.08, 0.18, 0.52, 0.66] },
+    theme: { scheme: 'light', accent: '#2f6bff', ink: '#1d1d1f', glass_tint: '#fbf7f5', glass_opacity: 0.65, blur: 30, radius: 12, window_bg: '#fdfbfa', font: 'system' },
+  },
 };
 for (const w of Object.values(WALLPAPERS)) { w.accent = w.theme.accent; w.sw = `url(${w.img}) center / cover, ${w.base}`; }
 const LAYOUTS = ['dwindle', 'columns', 'monocle', 'float'];
@@ -104,8 +119,8 @@ const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle'
 
 /* ---------- state ---------- */
 const store = {
-  get(k) { try { return store.get(k); } catch { return null; } },
-  set(k, v) { try { store.set(k, v); } catch { /* private mode or sandbox */ } },
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode or sandbox */ } },
 };
 const saved = (() => { try { return JSON.parse(store.get('tessera') || '{}'); } catch { return {}; } })();
 const state = {
@@ -114,7 +129,7 @@ const state = {
   ratio: 0.5, // first dwindle split; Midnight City makes the terminal the bigger side
   gap: Number.isFinite(saved.gap) ? saved.gap : 10,
   custom: null,
-  wallpaper: WALLPAPERS[saved.wallpaper] || saved.wallpaper === 'custom' ? saved.wallpaper : 'midnight',
+  wallpaper: WALLPAPERS[saved.wallpaper] || saved.wallpaper === 'custom' ? saved.wallpaper : isMac ? 'menubar' : isWin ? 'taskbar' : 'midnight',
   solid: !!saved.solid,
   brightness: 100, volume: 60,
   wifi: true, bluetooth: false, focusMode: false, night: false,
@@ -285,7 +300,8 @@ const cur = () => workspaces[state.ws];
 
 function area() {
   const g = state.gap;
-  return { x: 8 + g, y: TOPBAR_H + g, w: innerWidth - 16 - 2 * g, h: innerHeight - TOPBAR_H - DOCK_H - 2 * g };
+  const [t, b] = chrome();
+  return { x: 8 + g, y: t + g, w: innerWidth - 16 - 2 * g, h: innerHeight - t - b - 2 * g };
 }
 function dwindle(n, a, g) {
   const out = []; let r = { ...a };
@@ -320,7 +336,7 @@ function computeRects(ws) {
   } else if (state.layout === 'monocle') rects = tiled.map(() => ({ ...a }));
   else rects = dwindle(tiled.length, a, g);
   tiled.forEach((w, i) => m.set(w, rects[i]));
-  for (const w of vis) if (!m.has(w)) m.set(w, clampFree(w.free));
+  for (const w of vis) if (!m.has(w)) m.set(w, w.maxed && state.layout === 'float' ? { ...a } : clampFree(w.free));
   return m;
 }
 function relayout(ws = cur(), velocities = new Map()) {
@@ -355,14 +371,13 @@ class Win {
         <span class="win-glyph" style="background:${app.bg};color:${app.fg}">${svg(app.id)}</span>
         <span class="win-title">${app.name}</span>
         <div class="win-actions">
-          <button class="wbtn" data-act="float" aria-pressed="false" aria-label="Float window" title="Float or tile (${ALT} F)">${svg('float')}</button>
+          <button class="wbtn" data-act="float" aria-pressed="false" aria-label="${state.layout === 'float' ? 'Maximize' : 'Float window'}" title="${state.layout === 'float' ? 'Maximize or restore' : 'Float or tile'} (${ALT} F)">${svg('float')}</button>
           <button class="wbtn" data-act="min" aria-label="Minimize" title="Minimize (${ALT} H)">${svg('minus')}</button>
           <button class="wbtn" data-act="close" aria-label="Close" title="Close (${ALT} W)">${svg('close')}</button>
         </div>
       </header>
       <div class="win-body"></div>`;
     this.body = $('.win-body', this.el);
-    $('[data-act="float"]', this.el).disabled = state.layout === 'float';
     this.el.addEventListener('pointerdown', () => focusWin(this), true);
     this.el.addEventListener('focusin', () => { if (workspaces[this.ws].focused !== this) focusWin(this); });
     $('.win-actions', this.el).addEventListener('click', (e) => {
@@ -475,9 +490,18 @@ function restoreWin(win) {
   relayout(workspaces[win.ws]);
   syncAll();
 }
+function setMaxed(win, on) {
+  win.maxed = on;
+  $('[data-act="float"]', win.el).setAttribute('aria-pressed', String(on || win.floating));
+}
 function toggleFloat(win) {
   if (!win) return;
-  if (state.layout === 'float') { hud('Every window floats in Float layout'); return; }
+  if (state.layout === 'float') { // every window already floats, so the button maximizes and restores
+    setMaxed(win, !win.maxed);
+    relayout(workspaces[win.ws]);
+    hud(`${win.app.name} ${win.maxed ? 'maximized' : 'restored'}`);
+    return;
+  }
   win.floating = !win.floating;
   if (win.floating) {
     const r = win.rect();
@@ -511,7 +535,7 @@ function enableDrag(win) {
       if (!RM()) win.s.to(isTiled(win) ? 0.97 : 1.01, { r: 0.25 });
     }
     let x = e.clientX - off.x, y = e.clientY - off.y;
-    const minY = TOPBAR_H + 2;
+    const minY = chrome()[0] + 2;
     if (y < minY) y = minY - rubber(minY - y, 180);
     win.x.jump(x); win.y.jump(y); win.render();
     hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
@@ -543,6 +567,7 @@ function enableDrag(win) {
       // project momentum, then land with a little bounce: the flick earned it
       const r = clampFree({ x: win.x.value + project(vx), y: win.y.value + project(vy), w: win.w.target, h: win.h.target });
       win.free = r;
+      if (win.maxed) setMaxed(win, false);
       win.moveTo(r, { vx, vy, d: 0.8 });
       applyZ(ws);
     }
@@ -668,7 +693,7 @@ dock.render = function () {
   $$('.dock-sep').forEach((s) => { s.style.transform = `translateX(${(ex[0] - E / 2).toFixed(2)}px)`; });
 };
 dockItemsEl.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' || RM()) return;
+  if (e.pointerType === 'touch' || RM() || document.documentElement.dataset.os === 'win') return;
   const R = 150, MAX = 1.34;
   for (const it of dock.items) {
     const t = Math.max(0, 1 - Math.abs(e.clientX - it.cx) / R);
@@ -753,7 +778,7 @@ const clockEl = $('#clock');
 function tickClock() {
   const d = new Date();
   clockEl.dateTime = d.toISOString();
-  clockEl.textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  clockEl.innerHTML = `<span>${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span> <span>${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>`;
   updateWidgetTime();
   $('#clock-btn').setAttribute('aria-label', `${clockEl.textContent.replace(/\s+/g, ' ')}, open calendar`);
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
@@ -811,7 +836,7 @@ function applyTemplate(id) {
       if (inTpl && w.minimized) restoreWin(w);
       else if (!inTpl && t.only && !w.minimized) minimizeWin(w); // focus templates keep one or two apps; the rest wait in the dock
       if (!inTpl) continue;
-      w.floating = false;
+      w.floating = false; w.maxed = false;
       $('[data-act="float"]', w.el).setAttribute('aria-pressed', 'false');
       const f = t.free?.[w.app.id];
       if (f) w.free = { x: a.x + f[0] * a.w, y: a.y + f[1] * a.h, w: f[2] * a.w, h: f[3] * a.h };
@@ -838,6 +863,11 @@ function setWallpaper() {
   else if (tpl) layer.style.background = `url(${tpl.img}) center / cover no-repeat, ${tpl.base}`;
   if (!tpl) state.ratio = 0.5;
   document.documentElement.dataset.bar = tpl?.bar || 'pill';
+  const os = tpl?.os || '';
+  if (document.documentElement.dataset.os !== os) {
+    document.documentElement.dataset.os = os;
+    requestAnimationFrame(() => { measureDock(); dock.render(); workspaces.forEach((ws) => relayout(ws)); });
+  }
   document.documentElement.classList.toggle('tpl-glass', !!tpl);
   renderWidget(tpl?.widget);
   host.append(layer);
@@ -903,7 +933,10 @@ function applyState() {
   document.documentElement.classList.toggle('solid', state.solid);
   $('#tint .dim').style.opacity = ((100 - state.brightness) / 100 * 0.7).toFixed(2);
   $('#tint .warm').style.opacity = state.night ? '0.14' : '0';
-  $$('.wbtn[data-act="float"]').forEach((b) => { b.disabled = state.layout === 'float'; });
+  $$('.wbtn[data-act="float"]').forEach((b) => {
+    b.ariaLabel = state.layout === 'float' ? 'Maximize' : 'Float window';
+    b.title = state.layout === 'float' ? `Maximize or restore (${ALT} F)` : `Float or tile (${ALT} F)`;
+  });
   syncTitle();
   save();
 }
@@ -912,7 +945,10 @@ function setState(key, value) {
   if (key === 'layout' && state.layout !== 'monocle' && state.layout !== 'float') state.lastTiled = state.layout;
   state[key] = value;
   applyState();
-  if (key === 'layout') { workspaces.forEach((ws) => relayout(ws)); hud(`Layout: ${LAYOUT_NAME[value]}`); }
+  if (key === 'layout') {
+    workspaces.forEach((ws) => { ws.order.forEach((w) => { if (w.maxed) setMaxed(w, false); }); relayout(ws); });
+    hud(`Layout: ${LAYOUT_NAME[value]}`);
+  }
   if (key === 'gap') workspaces.forEach((ws) => relayout(ws));
   if (key === 'wallpaper') { setWallpaper(); hud(`Theme: ${themeName()}`); }
 }
