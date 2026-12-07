@@ -21,3 +21,11 @@ The browser never sees a key: it posts the prompt and a short description of the
 ## Deploy (Netlify)
 
 `netlify.toml` runs `node scripts/build.mjs`, which copies only the public files (the two pages, their CSS and JS, `assets/`) into `dist/`. `/` serves the landing page and `/app` the desktop. There is no `/api/ai` on Netlify, so the AI uses the offline planner there; live Claude mode only exists on the local server.
+
+## Contributing
+
+Pull requests are welcome; see `CONTRIBUTING.md`. Changes reach `main` only through a reviewed pull request.
+
+## License
+
+CrackedUI is source-available under the Functional Source License, version 1.1, with Apache 2.0 as the future license (`FSL-1.1-ALv2`, full text in `LICENSE.md`). You can use, change and share it for anything except a competing commercial product. Two years after each version is released, that version also becomes available under the Apache License 2.0.
