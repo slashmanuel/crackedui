@@ -404,7 +404,7 @@ const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 
   }));
 })();
 
-let cloudFx = null; // set by the cloud mascot below: hop() and nod()
+let cloudFx = null, cloudStage = null; // set by the cloud mascot below: hop() and nod()
 
 /* ---------- agent chat: the docked cloud opens it; answers come from this page's FAQ, so it never makes things up ---------- */
 const agentChat = (() => {
@@ -464,7 +464,7 @@ const agentChat = (() => {
 (() => {
   const hero = $('.hero'), wrap = $('.hero-cloud'), big = $('.cloud-hero'), fin = $('.cloud-final'), dock = $('.agent-dock');
   if (!hero || !wrap || !big || !dock) return;
-  const bob = $('.dock-bob', dock), de = document.documentElement;
+  const bob = $('.dock-bob', dock), de = document.documentElement, perch = $('.cloud-perch'), devices = $('.devices');
   const trail = document.createElement('div'); trail.className = 'cloud-trail'; trail.setAttribute('aria-hidden', 'true'); document.body.append(trail);
   const hint = document.createElement('div'); hint.className = 'dock-hint'; hint.setAttribute('aria-hidden', 'true'); hint.textContent = 'Hi! Ask me anything'; document.body.append(hint);
 
@@ -472,13 +472,14 @@ const agentChat = (() => {
   function rest() { const cs = getComputedStyle(dock); return { x: de.clientWidth - parseFloat(cs.right) - dock.offsetWidth / 2, y: de.clientHeight - parseFloat(cs.bottom) - dock.offsetHeight / 2 }; }
   function home(m) {
     if (m === 'dock') { const r = rest(); return { x: r.x, y: r.y, s: 1, r: 0 }; }
-    const el = m === 'hero' ? big : fin, b = el.getBoundingClientRect();
+    const el = homeEl(m), b = el.getBoundingClientRect();
     if (m === 'hero') { // the scroll animation also scales and tilts the hero cloud
       const mx = new DOMMatrixReadOnly(getComputedStyle(wrap).transform);
       return { x: b.left + b.width / 2, y: b.top + b.height / 2, s: (big.offsetWidth * Math.hypot(mx.a, mx.b)) / dock.offsetWidth, r: Math.atan2(mx.b, mx.a) * 180 / Math.PI };
     }
     return { x: b.left + b.width / 2, y: b.top + b.height / 2, s: b.width / dock.offsetWidth, r: 0 };
   }
+  const homeEl = (m) => (m === 'hero' ? big : m === 'stage' ? perch : fin);
 
   let mode = 'hero', fly = null, raf = 0, hinted = false, hintTimer = 0;
   const cur = { x: 0, y: 0, s: 1, r: 0, vx: 0, vy: 0, t: 0 };
@@ -486,6 +487,7 @@ const agentChat = (() => {
     const flying = !!fly;
     big.style.opacity = mode === 'hero' && !flying ? '' : '0';
     if (fin) fin.style.opacity = mode === 'final' && !flying ? '' : '0';
+    if (perch) perch.style.opacity = mode === 'stage' && !flying ? '1' : '0';
     dock.style.opacity = flying || mode === 'dock' ? '1' : '0';
     dock.classList.toggle('is-flying', flying);
     dock.classList.toggle('is-docked', mode === 'dock' && !flying);
@@ -517,16 +519,19 @@ const agentChat = (() => {
   }
   hint.addEventListener('click', () => { hintOn(false); agentChat?.toggle(true); });
 
+  const settle = () => { if (!fly) Object.assign(cur, home(mode), { vx: 0, vy: 0, t: performance.now() }); };
   function go(to) {
     if (to === mode && !fly) return;
-    const from = fly ? null : home(mode);
-    if (from) Object.assign(cur, from, { vx: 0, vy: 0, t: performance.now() });
+    settle();
     hintOn(false);
     mode = to;
     if (RM()) { fly = null; dock.style.transform = ''; show(); return; } // reduced motion: swap in place, no flight
-    const E = home(to), dist = Math.hypot(E.x - cur.x, E.y - cur.y), moving = Math.hypot(cur.vx, cur.vy) > 0.25;
+    launch();
+  }
+  function launch(onLand) {
+    const E = home(mode), dist = Math.hypot(E.x - cur.x, E.y - cur.y), moving = Math.hypot(cur.vx, cur.vy) > 0.25;
     fly = { t0: performance.now(), D: Math.min(1250, Math.max(760, 640 + dist * 0.35)), A: moving ? 0 : 0.14, // crouch only from a standstill
-      x0: cur.x, y0: cur.y, s0: cur.s, r0: cur.r, vx0: cur.vx, vy0: cur.vy, lastPuff: 0 };
+      x0: cur.x, y0: cur.y, s0: cur.s, r0: cur.r, vx0: cur.vx, vy0: cur.vy, lastPuff: 0, onLand };
     show();
     if (!raf) raf = requestAnimationFrame(frame);
   }
@@ -552,6 +557,7 @@ const agentChat = (() => {
     if (speed > 0.25 && now - f.lastPuff > 34) { f.lastPuff = now; puff(x - vx * 12, y - vy * 12 + dock.offsetHeight * s * 0.15, Math.max(14, Math.min(130, dock.offsetWidth * s * 0.42)), vx, vy); }
     if (u < 1) { raf = requestAnimationFrame(frame); return; }
     fly = null; Object.assign(cur, E, { vx: 0, vy: 0 });
+    if (mode === 'stage') { perch.animate([{ scale: '1.22 0.8' }, { scale: '0.93 1.08', offset: 0.4 }, { scale: '1.03 0.98', offset: 0.7 }, { scale: '1' }], { duration: 560, easing: 'ease-out' }); f.onLand?.(); }
     dock.style.transform = mode === 'dock' ? '' : dock.style.transform;
     show();
     if (mode === 'dock') { land(); if (!hinted && !agentChat?.isOpen()) setTimeout(() => mode === 'dock' && !fly && hintOn(true), 500); }
@@ -565,6 +571,10 @@ const agentChat = (() => {
       const top = fin.getBoundingClientRect().top;
       if (mode === 'final' ? top < innerHeight * 0.8 : top < innerHeight * 0.62) w = 'final';
     }
+    if (w === 'dock' && devices && perch && !agentChat?.isOpen()) { // perch on the devices while they fill the middle of the screen
+      const r = devices.getBoundingClientRect(), h = innerHeight;
+      if (mode === 'stage' ? r.top < h * 0.85 && r.bottom > h * 0.2 : r.top < h * 0.7 && r.bottom > h * 0.45) w = 'stage';
+    }
     return w;
   }
   function check() { const w = want(); if (w !== mode) { if (w === 'hero') agentChat?.toggle(false); go(w); } }
@@ -573,6 +583,119 @@ const agentChat = (() => {
   mode = want(); show(); // a reload mid-page starts at the right home, without a flight
   if (agentChat) agentChat.onChange = () => { if (agentChat.isOpen()) hintOn(false); check(); show(); };
   dock.addEventListener('click', () => agentChat?.toggle());
+  // the devices section asks the cloud to hop to another screen: move() shifts the perch, the cloud flies there
+  cloudStage = {
+    here: () => mode === 'stage',
+    hop(move, onLand) {
+      if (mode !== 'stage' || RM()) { move(); onLand?.(); return; }
+      settle(); move(); launch(onLand);
+    },
+  };
+})();
+
+/* ---------- every screen: one template on four devices; a theme change ripples out from the screen the cloud sits on ---------- */
+(() => {
+  const box = $('.devices'), picker = $('.ev-picker'), perch = $('.cloud-perch');
+  if (!box || !picker) return;
+  const screens = $$('.screen', box), ids = Object.keys(THEMES), OS = ['a Windows PC', 'a Mac', 'an iPhone', 'an Android phone'];
+  const day = () => 'Sunday 6 December', time = () => '21:40'; // same moment as the desktop thumbnails
+  const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.wall});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
+    <span class="ph-st">${time()}<span><i></i><i></i></span></span><span class="ph-wg">${time()}<small>${day()}</small></span>
+    <span class="ph-grid">${'<b></b>'.repeat(8)}</span><span class="ph-dock">${'<b></b>'.repeat(4)}</span><i class="ph-home"></i></span>`;
+  const layer = (sc, t) => { const l = document.createElement('div'); l.className = 'lay'; l.innerHTML = sc.dataset.kind === 'phone' ? phone(t, sc.dataset.os) : thumb(t); sc.append(l); return l; };
+
+  let at = 0, cur = 'city'; // at = which device the cloud sits on
+  function place() { // perch = top centre of that device's screen, in the box's own coordinates
+    const b = box.getBoundingClientRect(), s = screens[at].getBoundingClientRect();
+    perch.style.setProperty('--px', `${s.left - b.left + s.width / 2}px`); perch.style.setProperty('--py', `${s.top - b.top}px`);
+  }
+  function paint(id, animate = true) {
+    const t = THEMES[id]; cur = id;
+    $$('.ev-pill', picker).forEach((p) => { const on = p.dataset.id === id; p.setAttribute('aria-checked', String(on)); p.tabIndex = on ? 0 : -1; });
+    box.setAttribute('aria-label', `Concept: ${t.name} on ${OS.slice(0, 3).join(', ')} and ${OS[3]}`);
+    screens.forEach((sc, i) => {
+      const l = layer(sc, t), old = [...sc.children].filter((c) => c !== l && c.classList.contains('lay'));
+      if (!animate) { old.forEach((o) => o.remove()); return; }
+      // the wave starts under the cloud and spreads sideways to the other screens
+      const o = i === at ? '50% 0%' : i > at ? '0% 45%' : '100% 45%', d = Math.abs(i - at) * 130;
+      const a = RM() ? l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })
+        : l.animate([{ clipPath: `circle(0% at ${o})` }, { clipPath: `circle(150% at ${o})` }], { duration: 760, delay: d, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'backwards' });
+      a.onfinish = () => old.forEach((x) => x.remove());
+    });
+  }
+  picker.innerHTML = ids.map((id) => `<button class="ev-pill" type="button" role="radio" data-id="${id}" aria-checked="false" tabindex="-1" style="--acc:${THEMES[id].accent}"><i></i>${THEMES[id].name}</button>`).join('');
+  let touched = false;
+  const pick = (id) => { touched = true; if (id !== cur) { !RM() && cloudStage?.here() && perch.animate([{ scale: '1' }, { scale: '1.12 0.86', offset: 0.3 }, { scale: '0.95 1.06', offset: 0.65 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); paint(id); } };
+  picker.addEventListener('click', (e) => { const b = e.target.closest('.ev-pill'); if (b) pick(b.dataset.id); });
+  picker.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!d && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const i = ids.indexOf(cur), next = e.key === 'Home' ? ids[0] : e.key === 'End' ? ids.at(-1) : ids[(i + d + ids.length) % ids.length];
+    pick(next); $(`.ev-pill[data-id="${next}"]`, picker).focus();
+  });
+
+  // autoplay while the devices are on screen, until the visitor picks one: the cloud hops to the next screen and splashes the next template
+  let seen = false, timer = 0;
+  const tick = () => {
+    if (touched || !seen || document.hidden || RM()) return;
+    const next = ids[(ids.indexOf(cur) + 1) % ids.length];
+    cloudStage?.here() ? cloudStage.hop(() => { at = (at + 1) % screens.length; place(); }, () => !touched && paint(next)) : paint(next);
+  };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; clearInterval(timer); if (seen && !RM()) timer = setInterval(tick, 3800); }, { threshold: 0.4 }).observe(box);
+  addEventListener('resize', place);
+  paint(cur, false); place();
+})();
+
+/* ---------- cursor: a dot that sticks to the pointer and a glass droplet that trails it on a spring ----------
+   Mouse and trackpad only; touch, pens and reduced motion keep the system cursor. Text fields keep the I-beam. */
+(() => {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches || RM()) return;
+  const HOT = 'a, button, summary, label, select, [role="radio"], .agent-dock', TEXT = 'input, textarea, [contenteditable="true"]';
+  const MOVE = spring(0.22, 0.72), GROW = spring(0.3, 0.62);
+  let dot, ring, on = false, raf = 0, hot = false, text = false, down = false;
+  const p = { x: 0, y: 0 }, r = { x: 0, y: 0, vx: 0, vy: 0, s: 1, vs: 0 };
+  function build() {
+    dot = document.createElement('div'); dot.className = 'cur-dot';
+    ring = document.createElement('div'); ring.className = 'cur-ring';
+    for (const el of [ring, dot]) { el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
+    Object.assign(r, p); document.documentElement.classList.add('has-cursor');
+  }
+  function show(v) { if (on === v) return; on = v; dot.style.opacity = ring.style.opacity = v && !text ? '' : '0'; }
+  function frame(now) {
+    const dt = Math.min(0.032, (now - (frame.t || now)) / 1000) || 0.016; frame.t = now;
+    const ts = text ? 0.6 : (hot ? 1.6 : 1) * (down ? 0.8 : 1);
+    r.vx += (MOVE.k * (p.x - r.x) - MOVE.c * r.vx) * dt; r.vy += (MOVE.k * (p.y - r.y) - MOVE.c * r.vy) * dt;
+    r.vs += (GROW.k * (ts - r.s) - GROW.c * r.vs) * dt;
+    r.x += r.vx * dt; r.y += r.vy * dt; r.s += r.vs * dt;
+    const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 4000, 0.22), ang = Math.atan2(r.vy, r.vx);
+    ring.style.transform = `translate3d(${r.x}px, ${r.y}px, 0) rotate(${ang}rad) scale(${r.s * (1 + st)}, ${r.s * (1 - st * 0.7)}) rotate(${-ang}rad)`; // a droplet stretches the way it moves
+    dot.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${hot || text ? 0 : 1})`;
+    const still = speed < 2 && Math.abs(p.x - r.x) < 0.3 && Math.abs(p.y - r.y) < 0.3 && Math.abs(ts - r.s) < 0.002 && Math.abs(r.vs) < 0.01;
+    raf = still ? 0 : requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf) { frame.t = 0; raf = requestAnimationFrame(frame); } };
+  function aim(t) {
+    const h = !!t?.closest?.(HOT), x = !!t?.closest?.(TEXT);
+    if (h !== hot || x !== text) { hot = h; text = x; ring.classList.toggle('is-hot', hot); dot.style.opacity = ring.style.opacity = on && !text ? '' : '0'; kick(); }
+  }
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') { if (dot) show(false); return; }
+    p.x = e.clientX; p.y = e.clientY;
+    if (!dot) build();
+    show(true); aim(e.target); kick();
+  }, { passive: true });
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && dot) { down = true; kick(); } }, { passive: true });
+  addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'mouse' || !dot) return;
+    down = false; kick();
+    if (text) return;
+    const d = document.createElement('div'); d.className = 'cur-splash'; d.setAttribute('aria-hidden', 'true'); document.body.append(d); // a ripple where you clicked
+    d.animate([{ transform: `translate3d(${p.x}px, ${p.y}px, 0) scale(0.6)`, opacity: 0.55 }, { transform: `translate3d(${p.x}px, ${p.y}px, 0) scale(2.6)`, opacity: 0 }],
+      { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && dot) show(false); });
+  addEventListener('blur', () => dot && show(false));
 })();
 
 /* ---------- start ---------- */

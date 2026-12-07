@@ -639,3 +639,83 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
   .brand { margin-right: 4px; }
   .theme .meta small { display: none; }        /* the Free pill repeats the heading; name and use need the room */
 }
+
+/* ---------- every screen: one template on each planned platform ---------- */
+.ev-head { text-align: center; max-width: 720px; margin: 0 auto; }
+.ev-kicker { display: inline-block; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--brand); background: color-mix(in oklab, var(--brand) 10%, transparent); }
+.ev-lede { margin: 18px auto 0; max-width: 34em; font-size: clamp(17px, 1.5vw, 19px); color: var(--ink-2); text-wrap: pretty; }
+.ev-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 28px auto 0; }
+.ev-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+  font: 650 14.5px/1 var(--font); cursor: pointer; box-shadow: 0 2px 8px rgba(11, 27, 58, 0.05); transition: transform 260ms var(--spring), background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out; }
+.ev-pill i { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 24%, transparent); }
+.ev-pill:hover { color: var(--ink); transform: translateY(-1px); }
+.ev-pill:active { transform: scale(0.96); transition-duration: 100ms; }
+.ev-pill[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 8px 22px rgba(11, 27, 58, 0.22); }
+
+.devices { position: relative; display: grid; grid-template-columns: 1.32fr 1.18fr 0.4fr 0.4fr; align-items: end; gap: 2.6%; margin: 12px auto 0; padding-top: 64px; }
+.dev { margin: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.dev figcaption { margin-top: 14px; font-size: 13.5px; font-weight: 650; color: var(--ink-3); }
+.dev .bezel { position: relative; width: 100%; background: #0c1018; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 24px 50px -18px rgba(11, 27, 58, 0.45), 0 4px 10px rgba(11, 27, 58, 0.08); }
+.dev .screen { position: relative; overflow: hidden; background: #000; isolation: isolate; }
+.dev .lay { position: absolute; inset: 0; isolation: isolate; } /* each layer stacks as one, so the old front window cannot sit over the new template */
+.dev .lay .sw { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
+.dev-pc .bezel { padding: 1.6%; border-radius: 12px; }
+.dev-pc .screen { aspect-ratio: 16 / 9; border-radius: 4px; }
+.dev-pc .stand { position: relative; width: 16%; height: 30px; background: linear-gradient(90deg, #a9b3c3, #dfe5ee 45%, #b7c0cd); clip-path: polygon(18% 0, 82% 0, 92% 100%, 8% 100%); }
+.dev-pc .stand::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 260%; height: 7px; translate: -50% 0; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #e3e8ef, #aeb8c6); }
+.dev-mac .bezel { padding: 1.8% 1.8% 2.6%; border-radius: 14px 14px 4px 4px; }
+.dev-mac .screen { aspect-ratio: 16 / 10; border-radius: 5px 5px 2px 2px; }
+.dev-mac .notch { position: absolute; left: 50%; top: 1.8%; width: 12%; height: 3.4%; translate: -50% 0; border-radius: 0 0 6px 6px; background: #0c1018; z-index: 2; }
+.dev-mac .base { width: 112%; height: 13px; border-radius: 2px 2px 14px 14px; background: linear-gradient(180deg, #e9edf3, #b9c2cf 70%, #98a2b1); box-shadow: 0 10px 24px -10px rgba(11, 27, 58, 0.4); }
+.dev-mac .base::before { content: ""; display: block; width: 16%; height: 5px; margin: 0 auto; border-radius: 0 0 8px 8px; background: #c9d0da; }
+.dev-ios .bezel, .dev-and .bezel { padding: 5%; border-radius: 18% / 8.6%; }
+.dev-ios .screen, .dev-and .screen { aspect-ratio: 9 / 19.5; border-radius: 15% / 7%; }
+.dev-ios .island { position: absolute; left: 50%; top: 4.6%; width: 30%; height: 2.6%; translate: -50% 0; border-radius: 999px; background: #000; z-index: 2; }
+.dev-and .bezel { border-radius: 14% / 6.6%; }
+.dev-and .screen { border-radius: 11% / 5%; }
+.dev-and .punch { position: absolute; left: 50%; top: 4.4%; width: 7%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #000; z-index: 2; }
+
+/* the phone home screen */
+.ph { position: absolute; inset: 0; container-type: inline-size; background-size: cover; background-position: center; color: var(--txt); }
+.ph-st { position: absolute; left: 9%; right: 9%; top: 4.2%; display: flex; justify-content: space-between; align-items: center; font: 700 6.6cqw/1 var(--font); }
+.ph-st span { display: flex; gap: 2cqw; } .ph-st span i { width: 4.4cqw; height: 3cqw; border-radius: 1cqw; background: currentColor; opacity: 0.85; }
+.ph[data-os="android"] .ph-st { left: 7%; right: 7%; }
+.ph-wg { position: absolute; left: 8%; right: 8%; top: 13%; text-align: center; font: 700 21cqw/1 var(--display); letter-spacing: -0.04em; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.18); }
+.ph-wg small { display: block; margin-top: 2cqw; font: 600 5.4cqw/1.2 var(--font); letter-spacing: 0; opacity: 0.85; }
+.ph-grid { position: absolute; left: 9%; right: 9%; top: 44%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7cqw 6cqw; }
+.ph b { display: block; aspect-ratio: 1; border-radius: 26%; background: linear-gradient(160deg, #3a4150, #171b22); box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.18); }
+.ph-grid b:nth-child(1), .ph-dock b:nth-child(1) { background: var(--acc); }
+.ph-grid b:nth-child(2) { background: var(--win); }
+.ph-grid b:nth-child(3), .ph-dock b:nth-child(2) { background: linear-gradient(160deg, #ffd36e, #f0992b); }
+.ph-grid b:nth-child(4), .ph-dock b:nth-child(3) { background: linear-gradient(160deg, #6eacff, #2e5fe3); }
+.ph-grid b:nth-child(5) { background: linear-gradient(160deg, #ff7d9f, #cf2e66); }
+.ph-grid b:nth-child(6) { background: color-mix(in oklab, var(--acc) 55%, var(--win)); }
+.ph-grid b:nth-child(7) { background: linear-gradient(160deg, #7ee0b5, #1f9d6c); }
+.ph-grid b:nth-child(8) { background: var(--win); }
+.ph-dock { position: absolute; left: 7%; right: 7%; bottom: 5.5%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5cqw; padding: 4cqw; border-radius: 9cqw;
+  background: color-mix(in oklab, var(--win) 55%, transparent); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.ph-home { position: absolute; left: 50%; bottom: 1.6%; width: 36%; height: 1.3cqw; min-height: 2px; translate: -50% 0; border-radius: 9px; background: var(--txt); opacity: 0.7; }
+.ph[data-os="android"] .ph-home { width: 28%; }
+
+/* the cloud perched on a screen; the mascot engine shows it and flies between perches */
+.devices .cloud-perch { position: absolute; left: 0; top: 0; width: 84px; aspect-ratio: 1; pointer-events: none; z-index: 3; opacity: 0;
+  transform: translate(calc(var(--px, 0px) - 50%), calc(var(--py, 0px) - 64%)); filter: drop-shadow(0 6px 8px rgba(37, 99, 235, 0.22)); }
+@media (prefers-reduced-motion: no-preference) { .cloud-perch { animation: perch-bob 3.2s ease-in-out infinite; } }
+@keyframes perch-bob { 50% { translate: 0 -5px; } }
+
+@media (max-width: 760px) {
+  .devices { grid-template-columns: 1fr 1fr; row-gap: 24px; padding-top: 58px; }
+  .dev-ios, .dev-and { width: 46%; justify-self: center; }
+  .devices .cloud-perch { width: 56px; }
+}
+
+/* ---------- cursor (added by JS for mouse and trackpad only) ---------- */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.has-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
+.cur-dot, .cur-ring, .cur-splash { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; border-radius: 50%; will-change: transform; transition: opacity 160ms ease-out; }
+.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--brand); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9); }
+.cur-ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 60%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--brand) 42%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(37, 99, 235, 0.14);
+  transition: opacity 160ms ease-out, background-color 200ms ease-out; }
+.cur-ring.is-hot { background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 62%), color-mix(in oklab, var(--brand) 8%, transparent); } /* lighter glare so the label under it stays readable */
+.cur-splash { width: 36px; height: 36px; margin: -18px 0 0 -18px; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--brand) 55%, transparent); }
