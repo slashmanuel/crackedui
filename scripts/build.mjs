@@ -1,7 +1,7 @@
 // Netlify build: copy only the public files into dist/, so server.mjs, docs and node_modules stay off the site.
 import { cp, rm, mkdir, readdir } from 'node:fs/promises';
 
-const FILES = ['index.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js'];
+const FILES = ['index.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js', 'onboard.js', 'onboard.css'];
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
 for (const f of FILES) await cp(f, `dist/${f}`);

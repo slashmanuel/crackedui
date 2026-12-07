@@ -104,8 +104,8 @@ const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle'
 
 /* ---------- state ---------- */
 const store = {
-  get(k) { try { return store.get(k); } catch { return null; } },
-  set(k, v) { try { store.set(k, v); } catch { /* private mode or sandbox */ } },
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode or sandbox */ } },
 };
 const saved = (() => { try { return JSON.parse(store.get('tessera') || '{}'); } catch { return {}; } })();
 const state = {
@@ -792,7 +792,8 @@ function controlsHTML(prefix) {
     </div>
     <div class="switch-row"><span id="${prefix}-solid-l">Reduce transparency</span>
       <button class="switch" role="switch" data-bind="solid" aria-checked="false" aria-labelledby="${prefix}-solid-l"></button>
-    </div>`;
+    </div>
+    <button class="ai-btn os-change" data-os-open>Change device</button>`;
 }
 // a template: its wallpaper and accent, its layout, and its apps open in its order (first one in front)
 function applyTemplate(id) {

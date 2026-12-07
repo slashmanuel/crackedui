@@ -581,3 +581,4 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
   .switch::before, .tile, .music .art { transition: none; }
   .music.playing .art { transform: none; }
 }
+.os-change { margin-top: 14px; width: 100%; }
