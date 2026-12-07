@@ -12,6 +12,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 const RM = () => mqReduce.matches;
+// phones: one window at a time, the plain top bar + dock whatever the template
+const mqPhone = matchMedia('(max-width: 700px)');
+const phone = () => mqPhone.matches;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const isWin = /Win/.test(navigator.platform);
 const ALT = isMac ? '⌥' : 'Alt';
@@ -23,7 +26,8 @@ const DOCK_H = 76;        // 10px inset + 66px dock
 const ICON = 48;
 // [top, bottom] space the shell chrome takes; the two OS-style templates move it
 const CHROME = { win: [0, 48], mac: [26, DOCK_H] };
-const chrome = () => CHROME[document.documentElement.dataset.os] || [TOPBAR_H, DOCK_H];
+const PHONE_CHROME = [46, 60]; // 6px inset + 40px bar, 8px inset + 52px dock
+const chrome = () => (phone() ? PHONE_CHROME : CHROME[document.documentElement.dataset.os] || [TOPBAR_H, DOCK_H]);
 
 /* ---------- icons (drawn for this project) ---------- */
 const P = {
@@ -299,8 +303,9 @@ const workspaces = [0, 1, 2, 3].map((i) => ({ i, order: [], stack: [], focused: 
 const cur = () => workspaces[state.ws];
 
 function area() {
-  const g = state.gap;
   const [t, b] = chrome();
+  if (phone()) return { x: 6, y: t + 6, w: innerWidth - 12, h: innerHeight - t - b - 12 };
+  const g = state.gap;
   return { x: 8 + g, y: t + g, w: innerWidth - 16 - 2 * g, h: innerHeight - t - b - 2 * g };
 }
 function dwindle(n, a, g) {
@@ -328,6 +333,7 @@ function clampFree(f) {
 function computeRects(ws) {
   const a = area(), g = state.gap, m = new Map();
   const vis = ws.order.filter((w) => !w.minimized && !w.closing);
+  if (phone()) { for (const w of vis) m.set(w, { ...a }); return m; } // every window fills the screen; focus order picks the one in front
   const tiled = vis.filter(isTiled);
   let rects;
   if (state.layout === 'columns') {
@@ -348,7 +354,7 @@ function relayout(ws = cur(), velocities = new Map()) {
   applyZ(ws);
 }
 function applyZ(ws) {
-  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) ? 0 : 500); });
+  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) || phone() ? 0 : 500); });
 }
 
 let uid = 0;
@@ -417,13 +423,22 @@ function iconCenter(appId) {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
+// where a floating window sits: its template's spot (fractions of the work area) or centred, cascading with n
+const tplFree = (f, a) => ({ x: a.x + f[0] * a.w, y: a.y + f[1] * a.h, w: f[2] * a.w, h: f[3] * a.h });
+function defaultFree(app, n, a) {
+  const w = Math.min(app.size[0], a.w * 0.7), h = Math.min(app.size[1], a.h * 0.75);
+  return { x: a.x + (a.w - w) / 2 + ((n % 5) - 2) * 28, y: a.y + (a.h - h) / 2 + ((n % 5) - 2) * 22, w, h };
+}
+// crossing the phone breakpoint: the floating spots were measured for the other screen, so measure them again
+function refitFree() {
+  const a = area(), t = WALLPAPERS[state.wallpaper];
+  for (const ws of workspaces) ws.order.forEach((w, n) => { const f = t?.free?.[w.app.id]; w.free = f ? tplFree(f, a) : defaultFree(w.app, n, a); });
+}
 function openApp(appId, wsIndex = state.ws) {
   const app = APP[appId];
   const ws = workspaces[wsIndex];
   const win = new Win(app, wsIndex);
-  const a = area(), n = ws.order.length;
-  const w = Math.min(app.size[0], a.w * 0.7), h = Math.min(app.size[1], a.h * 0.75);
-  win.free = { x: a.x + (a.w - w) / 2 + ((n % 5) - 2) * 28, y: a.y + (a.h - h) / 2 + ((n % 5) - 2) * 22, w, h };
+  win.free = defaultFree(app, ws.order.length, area());
   ws.layer.el.append(win.el);
   ws.order.push(win);
   win.cleanup = MOUNT[appId]?.(win, win.body);
@@ -518,7 +533,7 @@ function enableDrag(win) {
   const bar = $('.win-bar', win.el);
   let off, start, hist, target, moved;
   bar.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.target.closest('button')) return;
+    if (e.button !== 0 || e.target.closest('button') || phone()) return;
     try { bar.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     off = { x: e.clientX - win.x.value, y: e.clientY - win.y.value };
     start = { x: e.clientX, y: e.clientY };
@@ -575,7 +590,7 @@ function enableDrag(win) {
   };
   bar.addEventListener('pointerup', end);
   bar.addEventListener('pointercancel', end);
-  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) toggleFloat(win); });
+  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button') && !phone()) toggleFloat(win); });
 }
 const inside = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
@@ -641,7 +656,7 @@ function switchWs(n) {
   to.x.to(0);
   from.x.to(-dir * innerWidth);
   relayout(workspaces[n]);
-  wsInd.x.to(n * 28);
+  wsInd.x.to($$('.ws-btn')[n].offsetLeft);
   syncAll();
   hud(`Workspace ${n + 1}`);
   if (hadFocus) { const f = workspaces[n].focused; f ? f.el.focus({ preventScroll: true }) : $$('.ws-btn')[n].focus(); }
@@ -674,7 +689,7 @@ function buildDock() {
 function measureDock() {
   const r = dockItemsEl.getBoundingClientRect();
   dock.baseW = r.width;
-  for (const it of dock.items) it.cx = r.left + it.el.offsetLeft + ICON / 2;
+  for (const it of dock.items) it.cx = r.left + it.el.offsetLeft + it.el.offsetWidth / 2;
   plate.style.width = `${dock.baseW}px`;
 }
 dock.render = function () {
@@ -693,7 +708,7 @@ dock.render = function () {
   $$('.dock-sep').forEach((s) => { s.style.transform = `translateX(${(ex[0] - E / 2).toFixed(2)}px)`; });
 };
 dockItemsEl.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' || RM() || document.documentElement.dataset.os === 'win') return;
+  if (e.pointerType === 'touch' || RM() || phone() || document.documentElement.dataset.os === 'win') return;
   const R = 150, MAX = 1.34;
   for (const it of dock.items) {
     const t = Math.max(0, 1 - Math.abs(e.clientX - it.cx) / R);
@@ -801,7 +816,7 @@ function hud(text) {
    ========================================================= */
 function controlsHTML(prefix) {
   return `
-    <h3>Layout</h3>
+    <div class="ctl-layout"><h3>Layout</h3>
     <div class="seg" role="radiogroup" aria-label="Tiling layout">
       ${LAYOUTS.map((l) => `<button role="radio" data-bind="layout" data-value="${l}" aria-checked="false" tabindex="-1">${svg('lay_' + l)}${LAYOUT_NAME[l]}</button>`).join('')}
     </div>
@@ -809,7 +824,7 @@ function controlsHTML(prefix) {
       ${svg('layers')}<label for="${prefix}-gap">Gaps</label>
       <input id="${prefix}-gap" type="range" min="0" max="24" step="1" data-bind="gap">
       <output data-out="gap"></output>
-    </div>
+    </div></div>
     <h3>Template</h3>
     <div class="swatches" role="radiogroup" aria-label="Template">
       ${Object.entries(WALLPAPERS).map(([k, w]) => `<button class="swatch" role="radio" data-bind="wallpaper" data-value="${k}" aria-checked="false" aria-label="${w.name}, ${w.use.toLowerCase()}" title="${w.name} · ${w.use}" tabindex="-1" style="background:${w.sw}"></button>`).join('')}
@@ -839,7 +854,7 @@ function applyTemplate(id) {
       w.floating = false; w.maxed = false;
       $('[data-act="float"]', w.el).setAttribute('aria-pressed', 'false');
       const f = t.free?.[w.app.id];
-      if (f) w.free = { x: a.x + f[0] * a.w, y: a.y + f[1] * a.h, w: f[2] * a.w, h: f[3] * a.h };
+      if (f) w.free = tplFree(f, a);
     }
     ws.order.sort((a, b) => rank(a) - rank(b));
     const first = ws.order.find((w) => w.app.id === t.order[0] && !w.closing);
@@ -863,11 +878,7 @@ function setWallpaper() {
   else if (tpl) layer.style.background = `url(${tpl.img}) center / cover no-repeat, ${tpl.base}`;
   if (!tpl) state.ratio = 0.5;
   document.documentElement.dataset.bar = tpl?.bar || 'pill';
-  const os = tpl?.os || '';
-  if (document.documentElement.dataset.os !== os) {
-    document.documentElement.dataset.os = os;
-    requestAnimationFrame(() => { measureDock(); dock.render(); workspaces.forEach((ws) => relayout(ws)); });
-  }
+  syncOs();
   document.documentElement.classList.toggle('tpl-glass', !!tpl);
   renderWidget(tpl?.widget);
   host.append(layer);
@@ -878,6 +889,14 @@ function setWallpaper() {
   document.documentElement.style.setProperty('--accent', accent);
   document.documentElement.style.setProperty('--on-accent', onAccentFor(accent));
   applyThemeVars();
+}
+
+// the PC/Mac chrome of the Taskbar and Menu bar templates; a phone keeps the plain top bar and dock
+function syncOs() {
+  const os = phone() ? '' : WALLPAPERS[state.wallpaper]?.os || '';
+  if (document.documentElement.dataset.os === os) return;
+  document.documentElement.dataset.os = os;
+  requestAnimationFrame(() => { measureDock(); dock.render(); workspaces.forEach((ws) => relayout(ws)); });
 }
 
 /* ---------- desktop widget: each template has one ---------- */
@@ -1064,17 +1083,17 @@ function commands() {
   const f = cur().focused;
   const list = APPS.map((a) => ({ group: 'Apps', label: a.name, tile: a, run: () => openApp(a.id) }));
   list.push(
-    ...LAYOUTS.map((l) => ({ group: 'Actions', label: `Layout: ${LAYOUT_NAME[l]}`, icon: 'lay_' + l, run: () => setState('layout', l) })),
+    ...(phone() ? [] : LAYOUTS.map((l) => ({ group: 'Actions', label: `Layout: ${LAYOUT_NAME[l]}`, icon: 'lay_' + l, run: () => setState('layout', l) }))),
     ...[0, 1, 2, 3].map((i) => ({ group: 'Actions', label: `Go to workspace ${i + 1}`, icon: 'workspace', keys: [ALT, String(i + 1)], run: () => switchWs(i) })),
     ...Object.entries(WALLPAPERS).map(([k, w]) => ({ group: 'Templates', label: `${w.name}: ${w.use.toLowerCase()}`, icon: 'image', run: () => applyTemplate(k) })),
     { group: 'Actions', label: 'Quick settings', icon: 'settings', run: () => openPanel('qs') },
-    { group: 'Actions', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => openSheet() },
+    ...(phone() ? [] : [{ group: 'Actions', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => openSheet() }]),
     { group: 'Actions', label: state.solid ? 'Use translucent glass' : 'Reduce transparency', icon: 'layers', run: () => setState('solid', !state.solid) },
   );
   if (f) list.push(
     { group: 'Window', label: `Close ${f.app.name}`, icon: 'close', keys: [ALT, 'W'], run: () => closeWin(f) },
     { group: 'Window', label: `Minimize ${f.app.name}`, icon: 'minus', keys: [ALT, 'H'], run: () => minimizeWin(f) },
-    { group: 'Window', label: `${f.floating ? 'Tile' : 'Float'} ${f.app.name}`, icon: 'float', keys: [ALT, 'F'], run: () => toggleFloat(f) },
+    ...(phone() ? [] : [{ group: 'Window', label: `${f.floating ? 'Tile' : 'Float'} ${f.app.name}`, icon: 'float', keys: [ALT, 'F'], run: () => toggleFloat(f) }]),
   );
   for (const w of cur().order.filter((x) => x.minimized)) list.unshift({ group: 'Minimized', label: `Restore ${w.app.name}`, tile: w.app, run: () => restoreWin(w) });
   return list;
@@ -1287,7 +1306,9 @@ const MOUNT = {
   notes(win, body) {
     body.innerHTML = `<textarea class="notes" aria-label="Note" placeholder="Write something. It stays on this device."></textarea>`;
     const ta = $('textarea', body);
-    ta.value = store.get('tessera-note') ?? `Ideas\n\n· Drag a window by its title bar onto another to swap them.\n· Double-click a title bar to float it, then throw it.\n· ${isMac ? 'Option' : 'Ctrl'} Space opens search. ? lists every shortcut.`;
+    ta.value = store.get('tessera-note') ?? (phone()
+      ? 'Ideas\n\n· Tap the cloud in the dock to search, or describe the desktop you want.\n· Tap an app in the dock to bring it to the front; tap it again to tuck it away.'
+      : `Ideas\n\n· Drag a window by its title bar onto another to swap them.\n· Double-click a title bar to float it, then throw it.\n· ${isMac ? 'Option' : 'Ctrl'} Space opens search. ? lists every shortcut.`);
     ta.addEventListener('input', () => store.set('tessera-note', ta.value));
   },
   files(win, body) {
@@ -1411,13 +1432,20 @@ const MOUNT = {
 /* =========================================================
    Boot
    ========================================================= */
+function syncHint() {
+  lnInput.placeholder = phone() ? 'Search or describe a desktop' : 'Search, or describe the desktop you want';
+  $('#hint').innerHTML = phone()
+    ? 'Tap the cloud to search, or describe a desktop like “cozy rainy night”'
+    : `<kbd>${LAUNCH}</kbd><kbd>Space</kbd> then describe a desktop, like “cozy rainy night” · <kbd>?</kbd> shortcuts`;
+}
 function boot() {
 buildDock();
 syncAll();
 applyState();
 setWallpaper();
 wsInd.render();
-$('#hint').innerHTML = `<kbd>${LAUNCH}</kbd><kbd>Space</kbd> then describe a desktop, like “cozy rainy night” · <kbd>?</kbd> shortcuts`;
+syncHint();
+mqPhone.addEventListener('change', () => { syncOs(); refitFree(); syncHint(); wsInd.x.jump($$('.ws-btn')[state.ws].offsetLeft); wsInd.render(); });
 if (store.get('tessera-hinted')) $('#hint').classList.add('gone');
 if (WALLPAPERS[state.wallpaper]) setTimeout(() => applyTemplate(state.wallpaper), 250);
 else { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); }

@@ -636,3 +636,39 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
   .switch::before, .tile, .music .art { transition: none; }
   .music.playing .art { transform: none; }
 }
+
+/* ---------- phones: one window fills the screen, compact bar and dock, finger-sized targets (keep in step with PHONE_CHROME in app.js) ---------- */
+@media (max-width: 700px) {
+  .topbar { left: 6px; right: 6px; height: 40px; grid-template-columns: 1fr auto; } /* the centre title is hidden */
+  [data-bar="full"] .topbar { height: 46px; }
+  .tb-btn { height: 32px; }
+  .tb-center, .clock span:first-child, .status svg:nth-of-type(2), .status .batt { display: none; }
+  .ws-btn, .ws-indicator { width: 32px; height: 28px; border-radius: 8px; }
+  #widget.w-sys { display: none; }
+  .w-nowplaying { display: none; }
+
+  .dock { bottom: 8px; height: 52px; }
+  .dock-plate { height: 52px; border-radius: 18px; }
+  .dock-items { gap: 4px; padding: 0 6px 6px; }
+  .dock-item, .dock-btn { width: 40px; height: 40px; }
+  .tile { border-radius: 11px; }
+  .tile svg { width: 20px; height: 20px; }
+  .dock-sep { height: 28px; margin: 0 1px 6px; }
+  .dock-dot { bottom: -5px; }
+  .dock-label { display: none; }
+
+  .win-bar { height: 44px; cursor: default; }
+  .wbtn { width: 40px; height: 40px; }
+  .wbtn[data-act="float"], .ctl-layout { display: none; }
+
+  .hint { bottom: 72px; width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
+  .hud { top: 54px; }
+  .ai-card { bottom: 70px; }
+  .panel, #cal-panel { left: 6px; right: 6px; width: auto; top: 52px; max-height: calc(100dvh - 124px); overflow-y: auto; }
+  .launcher { top: 10vh; }
+  .ln-esc, .ln-opt .keys { display: none; }
+}
+@media (max-width: 340px) {
+  .dock-item, .dock-btn { width: 36px; height: 36px; }
+  .dock-items { gap: 3px; }
+}
