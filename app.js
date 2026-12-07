@@ -347,6 +347,7 @@ function computeRects(ws) {
 }
 function relayout(ws = cur(), velocities = new Map()) {
   for (const [w, r] of computeRects(ws)) {
+    w.el.classList.toggle('free', !isTiled(w) && !phone()); // shows the resize edges
     if (w.dragging) continue;
     const v = velocities.get(w) || {};
     w.moveTo(r, v);
@@ -382,7 +383,8 @@ class Win {
           <button class="wbtn" data-act="close" aria-label="Close" title="Close (${ALT} W)">${svg('close')}</button>
         </div>
       </header>
-      <div class="win-body"></div>`;
+      <div class="win-body"></div>
+      <span class="rz" data-rz="w" aria-hidden="true"></span><span class="rz" data-rz="e" aria-hidden="true"></span><span class="rz" data-rz="s" aria-hidden="true"></span><span class="rz" data-rz="sw" aria-hidden="true"></span><span class="rz" data-rz="se" aria-hidden="true"></span>`;
     this.body = $('.win-body', this.el);
     this.el.addEventListener('pointerdown', () => focusWin(this), true);
     this.el.addEventListener('focusin', () => { if (workspaces[this.ws].focused !== this) focusWin(this); });
@@ -393,6 +395,7 @@ class Win {
       if (act === 'float') toggleFloat(this);
     });
     enableDrag(this);
+    enableResize(this);
   }
   render() {
     const st = this.el.style;
@@ -591,6 +594,44 @@ function enableDrag(win) {
   bar.addEventListener('pointerup', end);
   bar.addEventListener('pointercancel', end);
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button') && !phone()) toggleFloat(win); });
+}
+/* ---------- resize a floating window from its side and bottom edges, 1:1 with the pointer ---------- */
+// ponytail: no top edge, the title bar owns it for dragging
+function enableResize(win) {
+  const MIN_W = 280, MIN_H = 160;
+  let edge, start, r0;
+  win.el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || isTiled(win) || phone()) return;
+    const h = e.target.closest('.rz');
+    let name = h?.dataset.rz;
+    if (!name && e.target === win.el) { // the rounded corner clips the corner handle, so a press on the window's own corner counts too
+      const r = win.el.getBoundingClientRect();
+      if (e.clientY > r.bottom - 16) name = e.clientX < r.left + 16 ? 'sw' : e.clientX > r.right - 16 ? 'se' : null;
+    }
+    if (!name) return;
+    e.preventDefault();
+    try { (h || win.el).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    edge = name; start = { x: e.clientX, y: e.clientY }; r0 = win.rect();
+    win.dragging = true; // relayout leaves it alone while the pointer is down
+  });
+  win.el.addEventListener('pointermove', (e) => {
+    if (!edge) return;
+    const a = area(), dx = e.clientX - start.x, dy = e.clientY - start.y;
+    let { x, y, w, h } = r0;
+    if (edge.includes('e')) w = clamp(r0.w + dx, MIN_W, a.x + a.w - r0.x);
+    if (edge.includes('w')) { const right = r0.x + r0.w; x = clamp(r0.x + dx, a.x, right - MIN_W); w = right - x; }
+    if (edge.includes('s')) h = clamp(r0.h + dy, MIN_H, a.y + a.h - r0.y);
+    win.x.jump(x); win.y.jump(y); win.w.jump(w); win.h.jump(h); win.render();
+  });
+  const end = () => {
+    if (!edge) return;
+    edge = null; win.dragging = false;
+    applyZ(workspaces[win.ws]);
+    win.free = win.rect();
+    if (win.maxed) setMaxed(win, false);
+  };
+  win.el.addEventListener('pointerup', end);
+  win.el.addEventListener('pointercancel', end);
 }
 const inside = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 

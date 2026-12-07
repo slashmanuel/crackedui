@@ -672,3 +672,12 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
   .dock-item, .dock-btn { width: 36px; height: 36px; }
   .dock-items { gap: 3px; }
 }
+
+/* ---------- resize edges on floating windows (app.js enableResize) ---------- */
+.rz { position: absolute; z-index: 3; display: none; touch-action: none; }
+.win.free .rz { display: block; }
+.rz[data-rz="w"] { left: 0; top: 38px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rz[data-rz="e"] { right: 0; top: 38px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rz[data-rz="s"] { left: 10px; right: 10px; bottom: 0; height: 6px; cursor: ns-resize; }
+.rz[data-rz="sw"] { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.rz[data-rz="se"] { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
