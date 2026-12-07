@@ -134,7 +134,7 @@ async function runCalls(calls) {
         if (!t) continue;
         state.custom = t;
         store.set('tessera-theme', JSON.stringify(t));
-        if (state.wallpaper === 'custom') { setWallpaper(); applyState(); hud(`Theme: ${t.name}`); } else setState('wallpaper', 'custom');
+        if (state.wallpaper === 'custom') { state.wp = null; setWallpaper(); applyState(); hud(`Theme: ${t.name}`); } else setState('wallpaper', 'custom');
         done.push({ icon: 'sparkle', text: `Theme “${t.name}”` }); themed = true;
         await sleep(250);
       } else if (name === 'switch_workspace') {
@@ -189,7 +189,7 @@ async function askAI(prompt) {
   if (!prompt || aiBusy) return;
   aiBusy = true; lastPrompt = prompt;
   const allWins = () => workspaces.flatMap((x) => x.order);
-  const before = { wallpaper: state.wallpaper, custom: state.custom, layout: state.layout, gap: state.gap, ws: state.ws,
+  const before = { wallpaper: state.wallpaper, wp: state.wp, custom: state.custom, layout: state.layout, gap: state.gap, ws: state.ws,
     wins: new Map(allWins().map((w) => [w, { min: w.minimized, maxed: !!w.maxed }])) };
   showAICard({ thinking: true, prompt });
   let res = null, error = null;
@@ -222,7 +222,7 @@ function undoAI() {
   switchWs(u.ws);
   state.custom = u.custom;
   if (u.custom) store.set('tessera-theme', JSON.stringify(u.custom));
-  state.wallpaper = u.wallpaper;
+  state.wallpaper = u.wallpaper; state.wp = u.wp;
   setWallpaper(); applyState();
   setState('layout', u.layout); setState('gap', u.gap);
   // a layout change clears maximize, so put it back afterwards

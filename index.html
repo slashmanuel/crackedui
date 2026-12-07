@@ -12,6 +12,7 @@
 <body>
   <div id="wallpaper" aria-hidden="true"></div>
   <div id="widget" aria-hidden="true"></div>
+  <div id="icons" aria-label="Desktop folders"></div>
 
   <header class="topbar glass" aria-label="Top bar">
     <div class="tb-left">
@@ -71,6 +72,34 @@
     <div class="ai-foot" id="ai-foot">
       <button class="ai-btn" id="ai-undo" hidden>Undo</button>
       <button class="ai-btn primary" id="ai-again">Ask again</button>
+    </div>
+  </section>
+
+  <aside class="studio glass" id="studio" aria-label="Templates" hidden>
+    <header class="st-head">
+      <nav class="st-tabs" aria-label="Sections">
+        <button class="st-tab" aria-current="page">Templates</button>
+        <button class="st-tab" disabled title="Coming next">AI agent <small>next</small></button>
+      </nav>
+      <button class="icon-btn" id="studio-close" aria-label="Hide the templates panel"></button>
+    </header>
+    <div class="st-body" id="studio-body"></div>
+    <footer class="st-foot">
+      <button class="ai-btn" id="st-os"></button>
+      <button class="ai-btn primary" id="st-full">Full screen</button>
+    </footer>
+  </aside>
+  <button class="studio-open glass" id="studio-open" hidden>Templates</button>
+
+  <section class="os-gate" id="os-gate" role="dialog" aria-modal="true" aria-labelledby="os-title" hidden>
+    <div class="os-inner">
+      <img src="/assets/crackedui-icon.svg" alt="" width="48" height="48">
+      <h1 id="os-title">Which computer is this for?</h1>
+      <p>Every template works on both. Pick yours and the taskbar, dock and clock sit where you expect them.</p>
+      <div class="os-cards">
+        <button class="os-card" data-os-pick="win"><span class="os-mock os-win" aria-hidden="true"><i></i></span><b>Windows</b><small>Taskbar and Start at the bottom</small><span class="os-here">This computer</span></button>
+        <button class="os-card" data-os-pick="mac"><span class="os-mock os-mac" aria-hidden="true"><i></i><i></i></span><b>macOS</b><small>Menu bar on top, Dock below</small><span class="os-here">This computer</span></button>
+      </div>
     </div>
   </section>
 
