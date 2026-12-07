@@ -25,7 +25,23 @@
     </nav>
   </header>
 
-  <main id="main">
+  <!-- the hero cloud docks here once you scroll past the hero; it will open the agent chat -->
+  <button class="agent-dock" type="button" aria-label="Chat with the agent" aria-controls="agent-panel" aria-expanded="false" inert>
+    <span class="dock-bob"><span class="cloud cloud-dock" data-cloud="hero" data-eyes></span></span>
+  </button>
+  <section class="agent-panel" id="agent-panel" role="dialog" aria-label="Agent chat">
+    <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b><span data-brand></span> agent</b><span class="badge">From the FAQ</span>
+      <button class="ap-close" type="button" aria-label="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <ol class="chat-log" id="ap-log" aria-live="polite"></ol>
+    <div class="chips" id="ap-chips"></div>
+    <form class="chat-form" id="ap-form">
+      <label class="sr" for="ap-input">Message</label>
+      <input id="ap-input" autocomplete="off" placeholder="Ask about templates, the agent…" maxlength="200">
+      <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+    </form>
+  </section>
+
+  <main id="main" tabindex="-1">
     <!-- HERO: copy left, the cloud right; its eyes follow the pointer -->
     <section class="hero" id="top">
       <div class="sky-decor" aria-hidden="true">

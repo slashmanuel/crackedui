@@ -41,7 +41,6 @@ ${tile ? `<linearGradient id="${u}bg" x1=".2" y1="1" x2=".8" y2="0"><stop offset
 <clipPath id="${u}t"><rect width="1024" height="1024" rx="230"/></clipPath>` : ''}
 <linearGradient id="${u}b" x1=".2" y1=".1" x2=".85" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe0ff"/></linearGradient>
 <mask id="${u}m"><rect width="1024" height="1024" fill="#fff"/>${tile ? `<g class="eyes" fill="#000">${eyes}</g>` : ''}</mask>
-<linearGradient id="${u}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#3a7bff"/></linearGradient>
 <filter id="${u}f" x="-20%" y="-20%" width="140%" height="140%">
 <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
 <feGaussianBlur in="inv" stdDeviation="20" result="invb"/>
@@ -55,10 +54,29 @@ ${tile ? `<linearGradient id="${u}bg" x1=".2" y1="1" x2=".8" y2="0"><stop offset
 ${tile ? `<rect width="1024" height="1024" fill="url(#${u}bg)"/><rect width="1024" height="1024" fill="url(#${u}sp)"/>` : ''}
 <g fill="#fff" opacity=".38" filter="url(#${u}g)">${PUFFS}</g>
 <g opacity=".95"><g filter="url(#${u}f)"><g mask="url(#${u}m)" fill="url(#${u}b)">${PUFFS}</g></g></g>
-${tile ? '' : `<g class="eyes" fill="url(#${u}e)">${eyes}</g>`}
-</g></svg>`;
+</g></svg>${tile ? '' : `<svg class="cloud-eyes" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="${u}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#3a7bff"/></linearGradient></defs>
+<g class="eyes" fill="url(#${u}e)">${eyes}</g></svg>`}`; // eyes in their own layer: moving them never re-runs the body's blur filters
 }
 $$('.cloud[data-cloud]').forEach((el) => { el.innerHTML = cloudSVG(el.dataset.cloud); });
+
+/* The flying cloud is drawn once into a bitmap (body + soft shadow): scaling, stretching and tilting a bitmap is pure GPU work,
+   while the live SVG re-runs two large blur filters whenever its size changes (measured: an ~890 ms first frame). Eyes stay live SVG. */
+async function bakeCloud(el, px = 1024) {
+  const svg = $('svg:not(.cloud-eyes)', el);
+  try {
+    const xml = new XMLSerializer().serializeToString(svg).replace('<svg ', `<svg width="${px}" height="${px}" xmlns="http://www.w3.org/2000/svg" `);
+    const src = new Image(); src.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`; await src.decode();
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const g = c.getContext('2d'); g.shadowColor = 'rgba(37, 99, 235, 0.26)'; g.shadowBlur = px * 0.06; g.shadowOffsetY = px * 0.05;
+    g.drawImage(src, 0, 0, px, px);
+    const url = URL.createObjectURL(await new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j()), 'image/png')));
+    const img = new Image(); img.className = 'cloud-baked'; img.alt = ''; img.src = url; await img.decode();
+    svg.replaceWith(img); el.classList.add('is-baked');
+  } catch { /* shortcut: if the browser refuses to draw the SVG (old Safari taints it), the live SVG stays */ }
+}
+const dockCloud = $('.cloud-dock');
+if (dockCloud) (window.requestIdleCallback || setTimeout)(() => bakeCloud(dockCloud));
 
 /* ---------- eyes that follow the pointer, with a blink ----------
    One rAF loop that runs only while something is still moving, and only for clouds on screen. */
@@ -330,6 +348,232 @@ if (!CSS.supports('animation-timeline: view()')) {
 } else {
   $$('.reveal').forEach((el) => el.classList.add('in'));
 }
+
+/* spring in Apple's terms: response (s) and damping ratio, as stiffness/damping for unit mass */
+const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 * Math.PI * damping / response });
+
+/* ---------- nav: liquid glass lens that springs between links ---------- */
+(() => {
+  const list = $('.nav-links');
+  if (!list || !matchMedia('(hover: hover) and (pointer: fine)').matches) return; // phones hide the links anyway
+  const nav = list.closest('.nav');
+  const glass = document.createElement('div');
+  glass.className = 'nav-glass'; glass.setAttribute('aria-hidden', 'true');
+  nav.prepend(glass); list.classList.add('has-glass');
+
+  const MOVE = spring(0.38, 0.78), SHOW = spring(0.26, 1);
+  const s = { y: 8, x: 0, w: 0, a: 0, vx: 0, vw: 0, va: 0, tx: 0, tw: 0, ta: 0 };
+  let lit = null, raf = 0, last = 0;
+
+  function step(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    for (const [p, v, t, sp] of [['x', 'vx', 'tx', MOVE], ['w', 'vw', 'tw', MOVE], ['a', 'va', 'ta', SHOW]]) {
+      s[v] += (sp.k * (s[t] - s[p]) - sp.c * s[v]) * dt; s[p] += s[v] * dt;
+    }
+    // stretch along the motion, thin out a little: the jelly squash of iOS glass
+    const st = RM() ? 0 : Math.min(Math.abs(s.vx) / 2600, 0.16);
+    const pop = RM() ? 1 : 0.86 + 0.14 * s.a;
+    glass.style.width = `${s.w}px`;
+    glass.style.opacity = Math.max(0, Math.min(1, s.a));
+    glass.style.transform = `translate3d(${s.x}px, ${s.y}px, 0) scale(${pop * (1 + st)}, ${pop * (1 - st * 0.55)})`;
+    const moving = Math.abs(s.vx) + Math.abs(s.vw) > 2 || Math.abs(s.tx - s.x) + Math.abs(s.tw - s.w) > 0.3 || Math.abs(s.ta - s.a) > 0.002 || Math.abs(s.va) > 0.01;
+    raf = moving ? requestAnimationFrame(step) : 0;
+  }
+  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+
+  function lightUp(a) {
+    if (a === lit || !a.offsetWidth) return;
+    lit?.classList.remove('is-lit'); a.classList.add('is-lit');
+    s.y = a.offsetTop; s.tx = a.offsetLeft; s.tw = a.offsetWidth; s.ta = 1;
+    if (!lit || s.a < 0.05 || RM()) { s.x = s.tx; s.w = s.tw; s.vx = s.vw = 0; } // appear in place, don't fly in from the last spot
+    lit = a; kick();
+  }
+  function dim() { lit?.classList.remove('is-lit'); lit = null; s.ta = 0; kick(); }
+
+  list.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) lightUp(a); });
+  list.addEventListener('pointerleave', () => { const f = list.querySelector('a:focus-visible'); f ? lightUp(f) : dim(); }); // keyboard focus keeps the lens
+  list.addEventListener('pointermove', (e) => {
+    const r = nav.getBoundingClientRect(); // highlight follows the pointer across the lens
+    glass.style.setProperty('--mx', `${((e.clientX - r.left - nav.clientLeft - s.x) / Math.max(s.w, 1)) * 100}%`);
+  });
+  list.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) lightUp(e.target); });
+  list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget)) dim(); });
+  addEventListener('resize', dim);
+  $$('.nav .btn-sm, .btn-light, .btn-glass').forEach((b) => b.addEventListener('pointermove', (e) => { // glass buttons: the highlight follows the pointer
+    const r = b.getBoundingClientRect(); b.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+  }));
+})();
+
+let cloudFx = null; // set by the cloud mascot below: hop() and nod()
+
+/* ---------- agent chat: the docked cloud opens it; answers come from this page's FAQ, so it never makes things up ---------- */
+const agentChat = (() => {
+  const panel = $('#agent-panel'), dock = $('.agent-dock'), alog = $('#ap-log'), input = $('#ap-input');
+  if (!panel || !dock) return null;
+  const add = (role, html) => { const li = document.createElement('li'); li.className = `msg ${role}`; li.innerHTML = html; alog.append(li); alog.scrollTop = alog.scrollHeight; return li; };
+  const STOP = new Set('the and you your are for with can how what does this that have about from will just its into there them they who why when which'.split(' '));
+  const keys = (s) => (s.toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)); // 5-letter stems: "templates" meets "template"
+  const faq = $$('.faq-list details').map((d) => { const q = $('summary', d).textContent, a = $('p', d).textContent; return { q, a, kq: new Set(keys(q)), ka: new Set(keys(a)) }; });
+  const faqA = (start) => esc((faq.find((f) => f.q.startsWith(start))?.a || '').replace(/^Yes\.\s*/, '')); // answers that open with "Yes." read oddly out of their question
+  const names = Object.values(THEMES).map((t) => t.name);
+  const INTENTS = [
+    [/^\s*(hi|hey|hello|ciao|yo)\b/i, () => 'Hi. Ask me about the templates, the agent, or where your data lives.'],
+    [/\b(is|are)\b.*\b(agent|ai|bot|chat)\b.*\breal\b|\b(agent|ai|bot)\b.*\breal\b/i, () => 'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.'],
+    [/\b(price|prices|cost|costs|pay|paid|money|subscription|free)\b/i, () => faqA('Are the templates free')],
+    [/(which|what|list|show|how many).*(template|theme)/i, () => `There are ${names.length}: ${esc(names.join(', '))}. ${faqA('Are the templates free')}`],
+    [/\b(download|install|windows|mac|macos|linux|replace)\b/i, () => faqA('Does it replace')],
+    [/\b(open|try|start|launch)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => 'Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.'],
+  ];
+  function answer(text) {
+    for (const [re, fn] of INTENTS) if (re.test(text)) return fn();
+    const k = keys(text); let best = null, top = 0;
+    for (const f of faq) { const s = k.reduce((n, w) => n + (f.kq.has(w) ? 2 : f.ka.has(w) ? 1 : 0), 0); if (s > top) { top = s; best = f; } }
+    return top >= 2 ? esc(best.a) : 'I don\'t know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.';
+  }
+  let busy = false;
+  function send(text) {
+    text = text.trim().slice(0, 200);
+    if (!text || busy) return false;
+    busy = true; add('user', esc(text));
+    const typing = add('ai typing', '<i></i><i></i><i></i><span class="sr">Typing…</span>');
+    setTimeout(() => { typing.remove(); add('ai', answer(text)); busy = false; cloudFx?.nod(); }, RM() ? 120 : 450);
+    return true;
+  }
+  $('#ap-chips').innerHTML = ['Are the templates free?', 'Is the agent real?', 'Where is my data?'].map((c) => `<button type="button">${c}</button>`).join('');
+  $('#ap-chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) send(b.textContent); });
+  $('#ap-form').addEventListener('submit', (e) => { e.preventDefault(); if (send(input.value)) input.value = ''; }); // keep the text if a reply is still coming
+
+  const api = { onChange: null, isOpen: () => panel.classList.contains('is-open') };
+  api.toggle = (open = !api.isOpen()) => {
+    if (open === api.isOpen()) return;
+    panel.classList.toggle('is-open', open); dock.setAttribute('aria-expanded', String(open));
+    if (open) { cloudFx?.hop(); if (!alog.children.length) add('ai', `Hi, I'm the ${esc(BRAND)} cloud. Ask me anything about the app.`); setTimeout(() => input.focus({ preventScroll: true }), 80); }
+    const hadFocus = panel.contains(document.activeElement);
+    api.onChange?.(); // may make the dock inert (footer on screen, or flying home)
+    if (!open && hadFocus) (dock.inert ? $('#main') : dock).focus({ preventScroll: true });
+  };
+  $('.ap-close', panel).addEventListener('click', () => api.toggle(false));
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') api.toggle(false); });
+  return api;
+})();
+
+/* ---------- the cloud mascot travels with you: hero → corner (agent chat) → final section, and back ----------
+   One fixed element does every flight (FLIP: it stands in for the big clouds while it flies).
+   A flight = crouch, leap along an arc, stretch with speed, squint, puff trail, squash on landing.
+   Every flight starts from where the cloud is right now, with its current velocity, so it can be redirected mid-air. */
+(() => {
+  const hero = $('.hero'), wrap = $('.hero-cloud'), big = $('.cloud-hero'), fin = $('.cloud-final'), dock = $('.agent-dock');
+  if (!hero || !wrap || !big || !dock) return;
+  const bob = $('.dock-bob', dock), de = document.documentElement;
+  const trail = document.createElement('div'); trail.className = 'cloud-trail'; trail.setAttribute('aria-hidden', 'true'); document.body.append(trail);
+  const hint = document.createElement('div'); hint.className = 'dock-hint'; hint.setAttribute('aria-hidden', 'true'); hint.textContent = 'Hi! Ask me anything'; document.body.append(hint);
+
+  // where each home is on screen right now: centre (px) and size relative to the dock
+  function rest() { const cs = getComputedStyle(dock); return { x: de.clientWidth - parseFloat(cs.right) - dock.offsetWidth / 2, y: de.clientHeight - parseFloat(cs.bottom) - dock.offsetHeight / 2 }; }
+  function home(m) {
+    if (m === 'dock') { const r = rest(); return { x: r.x, y: r.y, s: 1, r: 0 }; }
+    const el = m === 'hero' ? big : fin, b = el.getBoundingClientRect();
+    if (m === 'hero') { // the scroll animation also scales and tilts the hero cloud
+      const mx = new DOMMatrixReadOnly(getComputedStyle(wrap).transform);
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, s: (big.offsetWidth * Math.hypot(mx.a, mx.b)) / dock.offsetWidth, r: Math.atan2(mx.b, mx.a) * 180 / Math.PI };
+    }
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, s: b.width / dock.offsetWidth, r: 0 };
+  }
+
+  let mode = 'hero', fly = null, raf = 0, hinted = false, hintTimer = 0;
+  const cur = { x: 0, y: 0, s: 1, r: 0, vx: 0, vy: 0, t: 0 };
+  const show = () => { // who is visible: the big clouds only while the cloud is at home there
+    const flying = !!fly;
+    big.style.opacity = mode === 'hero' && !flying ? '' : '0';
+    if (fin) fin.style.opacity = mode === 'final' && !flying ? '' : '0';
+    dock.style.opacity = flying || mode === 'dock' ? '1' : '0';
+    dock.classList.toggle('is-flying', flying);
+    dock.classList.toggle('is-docked', mode === 'dock' && !flying);
+    dock.inert = !(mode === 'dock' && !flying);
+  };
+  function place(x, y, s, r, st = 0, ang = 0, q = 0) {
+    const p = rest();
+    dock.style.transform = `translate3d(${x - p.x}px, ${y - p.y}px, 0) rotate(${r}deg) rotate(${ang}rad) scale(${1 + st}, ${1 - st * 0.55}) rotate(${-ang}rad) scale(${s * (1 + q)}, ${s * (1 - q)})`;
+  }
+
+  function puff(x, y, size, vx, vy) {
+    if (trail.childElementCount > 36) return;
+    const el = document.createElement('i'); el.style.width = el.style.height = `${size}px`; trail.append(el);
+    const jx = (Math.random() - 0.5) * size * 0.8 - vx * 40, jy = (Math.random() - 0.5) * size * 0.8 - vy * 40 - 10;
+    el.animate([
+      { transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(0.55)`, opacity: 0.95 },
+      { transform: `translate(${x + jx}px, ${y + jy}px) translate(-50%, -50%) scale(1.35)`, opacity: 0 },
+    ], { duration: 650 + Math.random() * 350, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => el.remove();
+  }
+  const fx = (frames, ms, easing = 'ease-out') => { if (!RM()) bob.animate(frames, { duration: ms, easing }); };
+  const land = () => fx([{ transform: 'scale(1.24, 0.76)' }, { transform: 'scale(0.92, 1.09)', offset: 0.4 }, { transform: 'scale(1.04, 0.97)', offset: 0.7 }, { transform: 'none' }], 620);
+  cloudFx = {
+    hop: () => fx([{ transform: 'none' }, { transform: 'translateY(2px) scale(1.1, 0.88)', offset: 0.15 }, { transform: 'translateY(-16px) scale(0.93, 1.08)', offset: 0.45 }, { transform: 'scale(1.1, 0.9)', offset: 0.75 }, { transform: 'none' }], 580),
+    nod: () => fx([{ transform: 'none' }, { transform: 'translateY(4px) scale(1.05, 0.95)', offset: 0.4 }, { transform: 'none' }], 380),
+  };
+  function hintOn(on) {
+    clearTimeout(hintTimer); hint.classList.toggle('is-on', on);
+    if (on) { hinted = true; hintTimer = setTimeout(() => hint.classList.remove('is-on'), 4500); }
+  }
+  hint.addEventListener('click', () => { hintOn(false); agentChat?.toggle(true); });
+
+  function go(to) {
+    if (to === mode && !fly) return;
+    const from = fly ? null : home(mode);
+    if (from) Object.assign(cur, from, { vx: 0, vy: 0, t: performance.now() });
+    hintOn(false);
+    mode = to;
+    if (RM()) { fly = null; dock.style.transform = ''; show(); return; } // reduced motion: swap in place, no flight
+    const E = home(to), dist = Math.hypot(E.x - cur.x, E.y - cur.y), moving = Math.hypot(cur.vx, cur.vy) > 0.25;
+    fly = { t0: performance.now(), D: Math.min(1250, Math.max(760, 640 + dist * 0.35)), A: moving ? 0 : 0.14, // crouch only from a standstill
+      x0: cur.x, y0: cur.y, s0: cur.s, r0: cur.r, vx0: cur.vx, vy0: cur.vy, lastPuff: 0 };
+    show();
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (!fly) return;
+    const f = fly, E = home(mode), u = Math.min(1, (now - f.t0) / f.D);
+    const m = Math.max(0, (u - f.A) / (1 - f.A)); // flight progress after the crouch
+    const e = 0.5 * m + 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * m)); // half linear: launches and lands with some speed
+    // arc: a cubic Bézier that leaves along the current velocity, lifts, and drops onto the target from above
+    const dx = E.x - f.x0, dy = E.y - f.y0, lift = Math.min(Math.hypot(dx, dy) * 0.45, 320), T = f.D * (1 - f.A) / 3;
+    const p1x = f.x0 + f.vx0 * T, p1y = f.y0 + f.vy0 * T - lift, p2x = E.x - dx * 0.15, p2y = E.y - lift * 0.6;
+    const a = 1 - e, x = a * a * a * f.x0 + 3 * a * a * e * p1x + 3 * a * e * e * p2x + e * e * e * E.x;
+    const y = a * a * a * f.y0 + 3 * a * a * e * p1y + 3 * a * e * e * p2y + e * e * e * E.y;
+    const g = E.s < f.s0 ? 1 - (1 - m) * (1 - m) : m * m; // shrink early when leaving, grow late when arriving
+    const s = f.s0 + (E.s - f.s0) * g;
+    const dt = Math.max(1, now - cur.t), vx = (x - cur.x) / dt, vy = (y - cur.y) / dt, speed = Math.hypot(vx, vy);
+    Object.assign(cur, { x, y, s, vx, vy, t: now, r: f.r0 + (E.r - f.r0) * e });
+    const crouch = u < f.A ? Math.sin((Math.PI / 2) * (u / f.A)) * 0.17 : 0;
+    const st = Math.min(speed * 0.16, 0.28), tilt = Math.max(-18, Math.min(18, vx * 11));
+    place(x, y + crouch * dock.offsetHeight * s * 0.25, s, cur.r + tilt, st, Math.atan2(vy, vx), crouch);
+    if (speed > 0.25 && now - f.lastPuff > 34) { f.lastPuff = now; puff(x - vx * 12, y - vy * 12 + dock.offsetHeight * s * 0.15, Math.max(14, Math.min(130, dock.offsetWidth * s * 0.42)), vx, vy); }
+    if (u < 1) { raf = requestAnimationFrame(frame); return; }
+    fly = null; Object.assign(cur, E, { vx: 0, vy: 0 });
+    dock.style.transform = mode === 'dock' ? '' : dock.style.transform;
+    show();
+    if (mode === 'dock') { land(); if (!hinted && !agentChat?.isOpen()) setTimeout(() => mode === 'dock' && !fly && hintOn(true), 500); }
+  }
+
+  // which home the scroll position asks for; the gaps between the in/out lines stop it ping-ponging at an edge
+  function want() {
+    const y = scrollY, out = hero.offsetHeight * 0.28;
+    let w = mode === 'hero' ? (y > out ? 'dock' : 'hero') : (y < out * 0.6 ? 'hero' : 'dock');
+    if (w === 'dock' && fin && !agentChat?.isOpen()) {
+      const top = fin.getBoundingClientRect().top;
+      if (mode === 'final' ? top < innerHeight * 0.8 : top < innerHeight * 0.62) w = 'final';
+    }
+    return w;
+  }
+  function check() { const w = want(); if (w !== mode) { if (w === 'hero') agentChat?.toggle(false); go(w); } }
+  addEventListener('scroll', check, { passive: true });
+  addEventListener('resize', () => { if (!fly && mode === 'dock') dock.style.transform = ''; check(); });
+  mode = want(); show(); // a reload mid-page starts at the right home, without a flight
+  if (agentChat) agentChat.onChange = () => { if (agentChat.isOpen()) hintOn(false); check(); show(); };
+  dock.addEventListener('click', () => agentChat?.toggle());
+})();
 
 /* ---------- start ---------- */
 $('.pv-clock').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
