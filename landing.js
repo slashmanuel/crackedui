@@ -122,6 +122,17 @@ const dockCloud = $('.cloud-dock');
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; aim(); kick(); }, { passive: true });
   addEventListener('pointerdown', (e) => { px = e.clientX; py = e.clientY; aim(); kick(); }, { passive: true });
+  // touch screens have no hover: the eyes glance the way you scroll, then settle back. No layout reads here.
+  if (matchMedia('(hover: none)').matches) {
+    let lastY = scrollY, settle = 0;
+    addEventListener('scroll', () => {
+      const dy = scrollY - lastY; lastY = scrollY;
+      if (!dy) return;
+      for (const w of watchers) { w.tx = -4; w.ty = dy > 0 ? 24 : -18; }
+      kick(); clearTimeout(settle);
+      settle = setTimeout(() => { for (const w of watchers) { w.tx = -14; w.ty = 6; } kick(); }, 450);
+    }, { passive: true });
+  }
   // blinks need a tick even when the pointer is still; one cheap timer, no loop while idle
   setInterval(() => { if (!document.hidden && watchers.some((w) => w.visible && now() >= w.blinkAt)) kick(); }, 500);
 })();
@@ -681,29 +692,38 @@ const agentChat = (() => {
   paint(cur, false); place();
 })();
 
-/* ---------- cursor: a dot that sticks to the pointer and a glass droplet that trails it on a spring ----------
+/* ---------- cursor: a dot that sticks to the pointer and a small glass cloud that trails it on a spring, eyes on the dot ----------
    Mouse and trackpad only; touch, pens and reduced motion keep the system cursor. Text fields keep the I-beam. */
 (() => {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches || RM()) return;
   const HOT = 'a, button, summary, label, select, [role="radio"], .agent-dock', TEXT = 'input, textarea, [contenteditable="true"]';
   const MOVE = spring(0.22, 0.72), GROW = spring(0.3, 0.62);
-  let dot, ring, on = false, raf = 0, hot = false, text = false, down = false;
+  let dot, ring, eyes, on = false, raf = 0, hot = false, text = false, down = false;
   const p = { x: 0, y: 0 }, r = { x: 0, y: 0, vx: 0, vy: 0, s: 1, vs: 0 };
   function build() {
     dot = document.createElement('div'); dot.className = 'cur-dot';
     ring = document.createElement('div'); ring.className = 'cur-ring';
+    // the app icon's cloud, drawn small: a blue-tinted rim (the shapes stroked), the glass body on top, one highlight
+    const S = '<rect x="8" y="17" width="32" height="15" rx="7.5"/><circle cx="17" cy="18.5" r="8"/><circle cx="25.5" cy="13" r="10"/><circle cx="33" cy="18.5" r="8"/>';
+    ring.innerHTML = `<svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><defs><linearGradient id="curG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".96"/><stop offset="1" stop-color="#d6e8ff" stop-opacity=".8"/></linearGradient></defs>`
+      + `<g fill="none" stroke="rgba(37,99,235,.38)" stroke-width="2.4">${S}</g><g class="cur-glass" fill="url(#curG)">${S}</g>`
+      + `<ellipse cx="20" cy="10.5" rx="5" ry="2.2" fill="#fff" opacity=".9" transform="rotate(-18 20 10.5)"/></svg><span class="cur-eyes"><i></i><i></i></span>`;
+    eyes = ring.lastElementChild;
     for (const el of [ring, dot]) { el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
     Object.assign(r, p); document.documentElement.classList.add('has-cursor');
   }
   function show(v) { if (on === v) return; on = v; dot.style.opacity = ring.style.opacity = v && !text ? '' : '0'; }
   function frame(now) {
     const dt = Math.min(0.032, (now - (frame.t || now)) / 1000) || 0.016; frame.t = now;
-    const ts = text ? 0.6 : (hot ? 1.6 : 1) * (down ? 0.8 : 1);
+    const ts = text ? 0.6 : (hot ? 1.12 : 1) * (down ? 0.85 : 1);
     r.vx += (MOVE.k * (p.x - r.x) - MOVE.c * r.vx) * dt; r.vy += (MOVE.k * (p.y - r.y) - MOVE.c * r.vy) * dt;
     r.vs += (GROW.k * (ts - r.s) - GROW.c * r.vs) * dt;
     r.x += r.vx * dt; r.y += r.vy * dt; r.s += r.vs * dt;
-    const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 4000, 0.22), ang = Math.atan2(r.vy, r.vx);
-    ring.style.transform = `translate3d(${r.x}px, ${r.y}px, 0) rotate(${ang}rad) scale(${r.s * (1 + st)}, ${r.s * (1 - st * 0.7)}) rotate(${-ang}rad)`; // a droplet stretches the way it moves
+    const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 4000, 0.22), lean = Math.max(-0.28, Math.min(0.28, r.vx / 2600));
+    const cx = r.x + 26, cy = r.y + 26; // the cloud floats below-right of the tip
+    ring.style.transform = `translate3d(${cx}px, ${cy}px, 0) rotate(${lean}rad) scale(${r.s * (1 + st * 0.35)}, ${r.s * (1 - st * 0.3)})`; // and leans into the move
+    const dx = p.x - cx, dy = p.y - cy, dl = Math.hypot(dx, dy) || 1;
+    eyes.style.transform = `translate(${(dx / dl) * 4}px, ${(dy / dl) * 3.2}px)`; // watching the dot
     dot.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${hot || text ? 0 : 1})`;
     const still = speed < 2 && Math.abs(p.x - r.x) < 0.3 && Math.abs(p.y - r.y) < 0.3 && Math.abs(ts - r.s) < 0.002 && Math.abs(r.vs) < 0.01;
     raf = still ? 0 : requestAnimationFrame(frame);
@@ -724,9 +744,13 @@ const agentChat = (() => {
     if (e.pointerType !== 'mouse' || !dot) return;
     down = false; kick();
     if (text) return;
-    const d = document.createElement('div'); d.className = 'cur-splash'; d.setAttribute('aria-hidden', 'true'); document.body.append(d); // a ripple where you clicked
-    d.animate([{ transform: `translate3d(${p.x}px, ${p.y}px, 0) scale(0.6)`, opacity: 0.55 }, { transform: `translate3d(${p.x}px, ${p.y}px, 0) scale(2.6)`, opacity: 0 }],
-      { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
+    for (let i = 0; i < 5; i++) { // a little burst of cloud puffs where you clicked
+      const d = document.createElement('div'); d.className = 'cur-puff'; d.setAttribute('aria-hidden', 'true'); document.body.append(d);
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2 + (Math.random() - 0.5) * 0.5, dist = 18 + Math.random() * 10, s = 0.7 + Math.random() * 0.5;
+      d.animate([{ transform: `translate3d(${p.x}px, ${p.y}px, 0) scale(${s * 0.4})`, opacity: 0.95 },
+        { transform: `translate3d(${p.x + Math.cos(a) * dist}px, ${p.y + Math.sin(a) * dist}px, 0) scale(${s})`, opacity: 0 }],
+        { duration: 560, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
+    }
   }, { passive: true });
   document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && dot) show(false); });
   addEventListener('pointercancel', () => { down = false; if (dot) kick(); });
