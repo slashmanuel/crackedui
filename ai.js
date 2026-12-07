@@ -190,7 +190,7 @@ async function askAI(prompt) {
   aiBusy = true; lastPrompt = prompt;
   const allWins = () => workspaces.flatMap((x) => x.order);
   const before = { wallpaper: state.wallpaper, custom: state.custom, layout: state.layout, gap: state.gap, ws: state.ws,
-    wins: new Map(allWins().map((w) => [w, w.minimized])) }; // window -> was it minimized
+    wins: new Map(allWins().map((w) => [w, { min: w.minimized, maxed: !!w.maxed }])) };
   showAICard({ thinking: true, prompt });
   let res = null, error = null;
   try {
@@ -214,9 +214,10 @@ function undoAI() {
   const u = undoState; undoState = null;
   // windows: close what the AI opened, put minimized ones back as they were (windows it closed cannot come back)
   for (const w of workspaces.flatMap((x) => x.order)) {
-    if (!u.wins.has(w)) closeWin(w);
-    else if (u.wins.get(w) && !w.minimized) minimizeWin(w);
-    else if (!u.wins.get(w) && w.minimized) restoreWin(w);
+    const was = u.wins.get(w);
+    if (!was) closeWin(w);
+    else if (was.min && !w.minimized) minimizeWin(w);
+    else if (!was.min && w.minimized) restoreWin(w);
   }
   switchWs(u.ws);
   state.custom = u.custom;
@@ -224,6 +225,9 @@ function undoAI() {
   state.wallpaper = u.wallpaper;
   setWallpaper(); applyState();
   setState('layout', u.layout); setState('gap', u.gap);
+  // a layout change clears maximize, so put it back afterwards
+  for (const [w, was] of u.wins) if (was.maxed && !w.closing && !w.maxed) setMaxed(w, true);
+  workspaces.forEach((x) => relayout(x));
   hud('Undone');
   closeAICard();
 }
