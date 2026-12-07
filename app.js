@@ -435,7 +435,10 @@ function defaultFree(app, n, a) {
 // crossing the phone breakpoint: the floating spots were measured for the other screen, so measure them again
 function refitFree() {
   const a = area(), t = WALLPAPERS[state.wallpaper];
-  for (const ws of workspaces) ws.order.forEach((w, n) => { const f = t?.free?.[w.app.id]; w.free = f ? tplFree(f, a) : defaultFree(w.app, n, a); });
+  for (const ws of workspaces) ws.order.forEach((w, n) => {
+    if (w.placed) return; // the user put it there (on a desktop-sized screen: phones cannot drag or resize)
+    const f = t?.free?.[w.app.id]; w.free = f ? tplFree(f, a) : defaultFree(w.app, n, a);
+  });
 }
 function openApp(appId, wsIndex = state.ws) {
   const app = APP[appId];
@@ -464,7 +467,10 @@ function focusWin(win, { kbd = false } = {}) {
   const ws = workspaces[win.ws];
   ws.stack = ws.stack.filter((w) => w !== win).concat(win);
   ws.focused = win;
-  for (const w of ws.order) w.el.classList.toggle('focused', w === win);
+  for (const w of ws.order) {
+    w.el.classList.toggle('focused', w === win);
+    w.el.inert = w.minimized || w.closing || (phone() && w !== win); // on phones the windows behind the front one are out of reach
+  }
   applyZ(ws);
   if (kbd) win.el.focus({ preventScroll: true });
   syncTitle(); syncDock();
@@ -477,7 +483,7 @@ function refocus(ws) {
 function closeWin(win) {
   if (win.closing) return;
   const ws = workspaces[win.ws];
-  win.closing = true;
+  win.closing = true; win.dragging = false;
   win.el.inert = true;
   win.cleanup?.();
   ws.order = ws.order.filter((w) => w !== win);
@@ -490,7 +496,7 @@ function closeWin(win) {
 function minimizeWin(win) {
   if (win.minimized || win.closing) return;
   const ws = workspaces[win.ws];
-  win.minimized = true;
+  win.minimized = true; win.dragging = false;
   win.el.inert = true;
   const ic = iconCenter(win.app.id);
   win.x.to(ic.x - win.w.target / 2); win.y.to(ic.y - win.h.target / 2);
@@ -584,7 +590,7 @@ function enableDrag(win) {
     } else {
       // project momentum, then land with a little bounce: the flick earned it
       const r = clampFree({ x: win.x.value + project(vx), y: win.y.value + project(vy), w: win.w.target, h: win.h.target });
-      win.free = r;
+      win.free = r; win.placed = true;
       if (win.maxed) setMaxed(win, false);
       win.moveTo(r, { vx, vy, d: 0.8 });
       applyZ(ws);
@@ -599,7 +605,7 @@ function enableDrag(win) {
 // ponytail: no top edge, the title bar owns it for dragging
 function enableResize(win) {
   const MIN_W = 280, MIN_H = 160;
-  let edge, start, r0;
+  let edge, start, r0, moved;
   win.el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || isTiled(win) || phone()) return;
     const h = e.target.closest('.rz');
@@ -611,11 +617,13 @@ function enableResize(win) {
     if (!name) return;
     e.preventDefault();
     try { (h || win.el).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
-    edge = name; start = { x: e.clientX, y: e.clientY }; r0 = win.rect();
+    edge = name; start = { x: e.clientX, y: e.clientY }; r0 = win.rect(); moved = false;
     win.dragging = true; // relayout leaves it alone while the pointer is down
   });
   win.el.addEventListener('pointermove', (e) => {
     if (!edge) return;
+    if (!e.buttons) return end(); // the release went somewhere else (window closed or minimized mid-resize)
+    moved = true;
     const a = area(), dx = e.clientX - start.x, dy = e.clientY - start.y;
     let { x, y, w, h } = r0;
     if (edge.includes('e')) w = clamp(r0.w + dx, MIN_W, a.x + a.w - r0.x);
@@ -627,11 +635,13 @@ function enableResize(win) {
     if (!edge) return;
     edge = null; win.dragging = false;
     applyZ(workspaces[win.ws]);
-    win.free = win.rect();
+    if (!moved) return; // a click on an edge changes nothing, and keeps a maximized window's restore size
+    win.free = win.rect(); win.placed = true;
     if (win.maxed) setMaxed(win, false);
   };
   win.el.addEventListener('pointerup', end);
   win.el.addEventListener('pointercancel', end);
+  win.el.addEventListener('lostpointercapture', end);
 }
 const inside = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
@@ -1487,7 +1497,7 @@ applyState();
 setWallpaper();
 wsInd.render();
 syncHint();
-mqPhone.addEventListener('change', () => { syncOs(); refitFree(); syncHint(); wsInd.x.jump($$('.ws-btn')[state.ws].offsetLeft); wsInd.render(); });
+mqPhone.addEventListener('change', () => { syncOs(); refitFree(); workspaces.forEach((x) => x.focused && focusWin(x.focused)); syncTitle(); syncDock(); syncHint(); wsInd.x.jump($$('.ws-btn')[state.ws].offsetLeft); wsInd.render(); });
 if (store.get('tessera-hinted')) $('#hint').classList.add('gone');
 if (WALLPAPERS[state.wallpaper]) setTimeout(() => applyTemplate(state.wallpaper), 250);
 else { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); }

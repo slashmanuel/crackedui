@@ -659,6 +659,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
   .win-bar { height: 44px; cursor: default; }
   .wbtn { width: 40px; height: 40px; }
   .wbtn[data-act="float"], .ctl-layout { display: none; }
+  .tpl-glass .win { background: var(--win-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } /* windows stack on top of each other here, so no see-through */
 
   .hint { bottom: 72px; width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
   .hud { top: 54px; }

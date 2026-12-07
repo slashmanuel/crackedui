@@ -124,7 +124,7 @@ const ORDER = { set_theme: 0, switch_workspace: 1, set_layout: 2, close_apps: 3,
 const appList = (v) => [...new Set((Array.isArray(v) ? v : []).filter((a) => APP_IDS.includes(a) || a === 'all'))].slice(0, 6);
 const winsFor = (apps) => (apps.includes('all') ? [...cur().order] : cur().order.filter((w) => apps.includes(w.app.id)));
 async function runCalls(calls) {
-  const done = []; let say = ''; let themed = false;
+  const done = []; let say = ''; let themed = false, opened = false;
   const list = (Array.isArray(calls) ? calls : []).filter((c) => c && ORDER[c.name] != null).slice(0, 20)
     .sort((a, b) => ORDER[a.name] - ORDER[b.name]);
   for (const { name, input = {} } of list) {
@@ -152,7 +152,7 @@ async function runCalls(calls) {
         await sleep(200);
       } else if (name === 'open_apps') {
         for (const id of appList(input.apps).filter((a) => a !== 'all')) {
-          openApp(id);
+          openApp(id); opened = true;
           done.push({ app: id, text: `Opened ${APP[id].name}` });
           await sleep(160);
         }
@@ -175,7 +175,7 @@ async function runCalls(calls) {
     }
   }
   const shown = cur().order.filter((w) => !w.minimized && !w.closing).length;
-  if (state.layout === 'float' && shown >= 3 && !list.some((c) => c.name === 'set_layout') && !phone()) {
+  if (opened && state.layout === 'float' && shown >= 3 && !list.some((c) => c.name === 'set_layout') && !phone()) {
     setState('layout', state.lastTiled);
     done.push({ icon: 'lay_' + state.layout, text: `Tiled ${shown} windows` });
   }
