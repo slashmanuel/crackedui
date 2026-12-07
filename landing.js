@@ -625,9 +625,13 @@ const agentChat = (() => {
   }
   picker.innerHTML = ids.map((id) => `<button class="ev-pill" type="button" role="radio" data-id="${id}" aria-checked="false" tabindex="-1" style="--acc:${THEMES[id].accent}"><i></i>${THEMES[id].name}</button>`).join('');
   let touched = false;
-  const pick = (id) => { touched = true; if (id !== cur) { !RM() && cloudStage?.here() && perch.animate([{ scale: '1' }, { scale: '1.12 0.86', offset: 0.3 }, { scale: '0.95 1.06', offset: 0.65 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); paint(id); } };
+  const stop = () => { touched = true; };
+  picker.addEventListener('focusin', stop); picker.addEventListener('pointerenter', stop); // never change the selection under someone's focus or pointer
+  const say = $('.ev-say');
+  const pick = (id) => { touched = true; if (id !== cur) { !RM() && cloudStage?.here() && perch.animate([{ scale: '1' }, { scale: '1.12 0.86', offset: 0.3 }, { scale: '0.95 1.06', offset: 0.65 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); paint(id); if (say) say.textContent = `${THEMES[id].name} on every device`; } };
   picker.addEventListener('click', (e) => { const b = e.target.closest('.ev-pill'); if (b) pick(b.dataset.id); });
   picker.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+Arrow is the browser's Back/Forward
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!d && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
@@ -680,9 +684,9 @@ const agentChat = (() => {
     if (h !== hot || x !== text) { hot = h; text = x; ring.classList.toggle('is-hot', hot); dot.style.opacity = ring.style.opacity = on && !text ? '' : '0'; kick(); }
   }
   addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') { if (dot) show(false); return; }
+    if (e.pointerType !== 'mouse') { if (dot) { show(false); document.documentElement.classList.remove('has-cursor'); } return; }
     p.x = e.clientX; p.y = e.clientY;
-    if (!dot) build();
+    if (!dot) build(); else document.documentElement.classList.add('has-cursor');
     show(true); aim(e.target); kick();
   }, { passive: true });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && dot) { down = true; kick(); } }, { passive: true });
@@ -695,7 +699,8 @@ const agentChat = (() => {
       { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
   }, { passive: true });
   document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && dot) show(false); });
-  addEventListener('blur', () => dot && show(false));
+  addEventListener('pointercancel', () => { down = false; if (dot) kick(); });
+  addEventListener('blur', () => { down = false; if (dot) show(false); });
 })();
 
 /* ---------- start ---------- */
