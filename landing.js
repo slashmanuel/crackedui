@@ -8,6 +8,9 @@ document.documentElement.classList.add('js');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// a real spring (response 0.42 s, damping 0.78, ~2% overshoot) as a WAAPI easing; the same curve is --spring in landing.css
+const SPRING_PTS = [0, 0.0277, 0.0931, 0.1815, 0.2845, 0.3874, 0.4874, 0.5805, 0.6671, 0.7405, 0.8034, 0.856, 0.9002, 0.9343, 0.9608, 0.981, 0.9961, 1.0063, 1.013, 1.017, 1.0189, 1.0193, 1.0187, 1.0173, 1.0155, 1.0135, 1.0116, 1.0096, 1.0078, 1.0062, 1.0048, 1.0036, 1.0026, 1.0018, 1.0012, 1.0007, 1];
+const SPRING = CSS.supports('transition-timing-function', 'linear(0, 1)') ? { easing: `linear(${SPRING_PTS.join(', ')})`, duration: 580 } : { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', duration: 600 };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- brand + Discord ---------- */
@@ -17,14 +20,6 @@ $$('[data-discord]').forEach((a) => {
   a.addEventListener('click', (e) => { e.preventDefault(); toast('The Discord invite is coming soon.'); });
 });
 
-/* ---------- spring easing for CSS (damping 1, response 0.42) ---------- */
-(() => {
-  if (!CSS.supports('transition-timing-function', 'linear(0, 1)')) return;
-  const k = (2 * Math.PI / 0.42) ** 2, c = 4 * Math.PI / 0.42, h = 1 / 240, pts = [];
-  let x = 0, v = 0;
-  for (let i = 0; i <= 168; i++) { const a = -k * (x - 1) - c * v; v += a * h; x += v * h; if (i % 12 === 0) pts.push(x.toFixed(3)); }
-  document.documentElement.style.setProperty('--spring', `linear(0, ${pts.join(', ')}, 1)`);
-})();
 
 /* ---------- the cloud (same drawing as the app icon: frosted puffs, pill eyes cut out) ---------- */
 const PUFFS = '<rect x="262" y="520" width="500" height="250" rx="125"/><circle cx="382" cy="530" r="132"/><circle cx="522" cy="452" r="170"/><circle cx="664" cy="530" r="134"/><circle cx="304" cy="640" r="112"/><circle cx="728" cy="644" r="108"/>';
@@ -62,13 +57,13 @@ $$('.cloud[data-cloud]').forEach((el) => { el.innerHTML = cloudSVG(el.dataset.cl
 
 /* The flying cloud is drawn once into a bitmap (body + soft shadow): scaling, stretching and tilting a bitmap is pure GPU work,
    while the live SVG re-runs two large blur filters whenever its size changes (measured: an ~890 ms first frame). Eyes stay live SVG. */
-async function bakeCloud(el, px = 1024) {
+async function bakeCloud(el, px = 1024, sh = { a: 0.26, blur: 0.06, y: 0.05 }) {
   const svg = $('svg:not(.cloud-eyes)', el);
   try {
     const xml = new XMLSerializer().serializeToString(svg).replace('<svg ', `<svg width="${px}" height="${px}" xmlns="http://www.w3.org/2000/svg" `);
     const src = new Image(); src.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`; await src.decode();
     const c = document.createElement('canvas'); c.width = c.height = px;
-    const g = c.getContext('2d'); g.shadowColor = 'rgba(37, 99, 235, 0.26)'; g.shadowBlur = px * 0.06; g.shadowOffsetY = px * 0.05;
+    const g = c.getContext('2d'); g.shadowColor = `rgba(37, 99, 235, ${sh.a})`; g.shadowBlur = px * sh.blur; g.shadowOffsetY = px * sh.y;
     g.drawImage(src, 0, 0, px, px);
     const url = URL.createObjectURL(await new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j()), 'image/png')));
     const img = new Image(); img.className = 'cloud-baked'; img.alt = ''; img.src = url; await img.decode();
@@ -76,7 +71,13 @@ async function bakeCloud(el, px = 1024) {
   } catch { /* shortcut: if the browser refuses to draw the SVG (old Safari taints it), the live SVG stays */ }
 }
 const dockCloud = $('.cloud-dock');
-if (dockCloud) (window.requestIdleCallback || setTimeout)(() => bakeCloud(dockCloud));
+(window.requestIdleCallback || setTimeout)(async () => { // one at a time, so no single long task right after load
+  const big = { a: 0.22, blur: 0.075, y: 0.062 }; // matches the old drop-shadow(0 34px 40px) at the hero's size
+  if (dockCloud) await bakeCloud(dockCloud);
+  for (const el of $$('.cloud-hero, .cloud-final')) await bakeCloud(el, 1024, big);
+  const perch = $('.cloud-perch'); if (perch) await bakeCloud(perch, 512);
+  Object.values(THEMES).forEach((t) => { const i = new Image(); i.decoding = 'async'; i.src = t.wall; i.decode?.().catch(() => {}); }); // warm the template wallpapers
+});
 
 /* ---------- eyes that follow the pointer, with a blink ----------
    One rAF loop that runs only while something is still moving, and only for clouds on screen. */
@@ -128,10 +129,10 @@ if (dockCloud) (window.requestIdleCallback || setTimeout)(() => bakeCloud(dockCl
 /* ---------- themes (free templates) ---------- */
 const THEMES = {
   // each free template is a whole riced desktop: its own wallpaper, bar, widget, layout and app up front
-  city: { name: 'Midnight City', use: 'For coding', wall: '/assets/tpl-midnight-city.svg', bar: 'pill', widget: 'stats', layout: 'code', order: ['terminal', 'notes', 'music'], accent: '#5cd2ff', on: '#04202e', g: ['#0b2a4a', '#1a2f6b', '#0a3a52'], base: '#060a14', win: '#0b111d', text: '#e6efff' },
-  cloud: { name: 'Cloud Nine', use: 'For writing', wall: '/assets/tpl-cloud-nine.svg', bar: 'pill', widget: 'clock', layout: 'center', order: ['notes', 'music', 'terminal'], accent: '#ff6fb5', on: '#3a0d26', g: ['#e9c7ff', '#ffc9e0', '#cdb8ff'], base: '#f4dcef', win: '#fff7fb', text: '#3a2546', light: true },
-  lofi: { name: 'Lo-fi Room', use: 'For music and chill', wall: '/assets/tpl-lofi-room.svg', bar: 'full', widget: 'music', layout: 'float', order: ['music', 'notes', 'terminal'], accent: '#ffb35c', on: '#2b1500', g: ['#7a3a12', '#c26a1f', '#4a220c'], base: '#2a1408', win: '#1f140d', text: '#ffeedd' },
-  ink: { name: 'Ink & Paper', use: 'For deep focus', wall: '/assets/tpl-ink-paper.svg', bar: 'minimal', widget: 'thin', layout: 'half', order: ['notes', 'terminal', 'music'], accent: '#d9473a', on: '#ffffff', g: ['#f5f2ec', '#e8e4dc', '#ddd8cf'], base: '#f3f0ea', win: '#fbfaf7', text: '#1c1c1e', light: true },
+  city: { name: 'Midnight City', use: 'For coding', wall: '/assets/tpl-midnight-city.jpg', bar: 'pill', widget: 'stats', layout: 'code', order: ['terminal', 'notes', 'music'], accent: '#5cd2ff', on: '#04202e', g: ['#0b2a4a', '#1a2f6b', '#0a3a52'], base: '#060a14', win: '#0b111d', text: '#e6efff' },
+  cloud: { name: 'Cloud Nine', use: 'For writing', wall: '/assets/tpl-cloud-nine.jpg', bar: 'pill', widget: 'clock', layout: 'center', order: ['notes', 'music', 'terminal'], accent: '#ff6fb5', on: '#3a0d26', g: ['#e9c7ff', '#ffc9e0', '#cdb8ff'], base: '#f4dcef', win: '#fff7fb', text: '#3a2546', light: true },
+  lofi: { name: 'Lo-fi Room', use: 'For music and chill', wall: '/assets/tpl-lofi-room.jpg', bar: 'full', widget: 'music', layout: 'float', order: ['music', 'notes', 'terminal'], accent: '#ffb35c', on: '#2b1500', g: ['#7a3a12', '#c26a1f', '#4a220c'], base: '#2a1408', win: '#1f140d', text: '#ffeedd' },
+  ink: { name: 'Ink & Paper', use: 'For deep focus', wall: '/assets/tpl-ink-paper.jpg', bar: 'minimal', widget: 'thin', layout: 'half', order: ['notes', 'terminal', 'music'], accent: '#d9473a', on: '#ffffff', g: ['#f5f2ec', '#e8e4dc', '#ddd8cf'], base: '#f3f0ea', win: '#fbfaf7', text: '#1c1c1e', light: true },
 };
 const PAPER = { name: 'Paper', accent: '#2f6bff', on: '#ffffff', g: ['#ffffff', '#dde5f0', '#d6e0ee'], base: '#e9ecef', win: '#fbfbfc', text: '#14171c', light: true };
 const STOCK = { name: 'Stock', accent: '#8a93a6', on: '#0b0d10', g: ['#262a33', '#24282f', '#1b1f26'], base: '#0b0c0f', win: '#14161b', text: '#e6e8ec' };
@@ -165,7 +166,17 @@ const swatch = (t) => `radial-gradient(60% 80% at 20% 20%, ${t.g[0]}, transparen
 
 const preview = $('#preview');
 let current = 'city';
+let themed = false;
+function fadeWall() { // freeze the current wallpaper in a copy above the live one and fade the copy out: one cheap opacity animation
+  const wall = $('.pv-wall', preview); if (!wall || RM()) return;
+  const copy = wall.cloneNode(true); copy.classList.add('pv-wall-old');
+  [[wall, copy], [$('.art', wall), $('.art', copy)]].forEach(([from, to]) => { if (!from || !to) return; const cs = getComputedStyle(from);
+    for (const k of ['background-image', 'background-color', 'background-size', 'background-position', 'opacity']) to.style.setProperty(k, cs.getPropertyValue(k)); to.style.transition = 'none'; });
+  wall.after(copy);
+  copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }).onfinish = () => copy.remove();
+}
 function applyTheme(t, label) { // theme colours live on the preview only; the page keeps its own palette
+  if (themed) fadeWall(); themed = true;
   const s = preview.style;
   s.setProperty('--accent', t.accent); s.setProperty('--on-accent', t.on);
   ['--g1', '--g2', '--g3'].forEach((k, i) => s.setProperty(k, t.g[i]));
@@ -224,8 +235,12 @@ const LAYOUTS = {
   float: (o) => ({ [o[0]]: [6, 13, 52, 52], [o[1]]: [48, 20, 40, 44], [o[2]]: [24, 46, 46, 34] }),
 };
 let layout = 'float', order = ['terminal', 'notes', 'music'];
+let placed = false;
 function placeWindows() {
-  const rects = LAYOUTS[layout](order);
+  const rects = LAYOUTS[layout](order), wins = order.map((id) => $(`.pv-win[data-app="${id}"]`));
+  const flip = placed && !RM(), before = flip ? wins.map((w) => w.getBoundingClientRect()) : null;
+  if (flip) wins.forEach((w) => w.getAnimations({ subtree: true }).forEach((x) => { if (x.id === 'flip') x.cancel(); })); // fast switches: start from where it is, not from a stale offset
+  placed = true;
   order.forEach((id, i) => {
     const el = $(`.pv-win[data-app="${id}"]`), [x, y, w, h] = rects[id];
     Object.assign(el.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: ['monocle', 'center', 'half'].includes(layout) ? (i === 0 ? 3 : 1) : 2 + i });
@@ -233,6 +248,20 @@ function placeWindows() {
     el.style.opacity = ((layout === 'monocle' || layout === 'center' || layout === 'half') && i !== 0) || (layout === 'code' && i === 2) ? '0' : '1';
   });
   $('.pv-title').textContent = { terminal: 'Terminal', notes: 'Notes', music: 'Music' }[order[0]];
+  if (!flip) return;
+  // FLIP: windows jump to their new box, then a transform carries them from the old box to it (no layout per frame)
+  wins.forEach((w, i) => {
+    const a = before[i], b = w.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) return;
+    // follow the spring sample by sample: the window scales, its contents scale back by the inverse, so text clips like a real resize instead of squashing
+    const fr = SPRING_PTS.map((p, k) => { const q = 1 - p, x = sx + (1 - sx) * p, y = sy + (1 - sy) * p;
+      return { offset: k / (SPRING_PTS.length - 1), win: `translate(${dx * q}px, ${dy * q}px) scale(${x}, ${y})`, kid: `scale(${1 / x}, ${1 / y})` }; });
+    const t = { duration: SPRING.duration, easing: 'linear', id: 'flip' };
+    w.animate(fr.map((f) => ({ offset: f.offset, transform: f.win })), t);
+    for (const kid of w.children) { kid.style.transformOrigin = '0 0'; kid.animate(fr.map((f) => ({ offset: f.offset, transform: f.kid })), t); }
+  });
 }
 
 /* ---------- AI agent chat demo (scripted) ---------- */
@@ -578,7 +607,8 @@ const agentChat = (() => {
     return w;
   }
   function check() { const w = want(); if (w !== mode) { if (w === 'hero') agentChat?.toggle(false); go(w); } }
-  addEventListener('scroll', check, { passive: true });
+  let sq = 0; // at most one check per frame, however many scroll events arrive
+  addEventListener('scroll', () => { if (!sq) sq = requestAnimationFrame(() => { sq = 0; check(); }); }, { passive: true });
   addEventListener('resize', () => { if (!fly && mode === 'dock') dock.style.transform = ''; check(); });
   mode = want(); show(); // a reload mid-page starts at the right home, without a flight
   if (agentChat) agentChat.onChange = () => { if (agentChat.isOpen()) hintOn(false); check(); show(); };

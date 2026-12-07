@@ -31,6 +31,8 @@
   --spring: var(--ease);
   --spring-dur: 600ms;
 }
+/* a real spring (response 0.42 s, damping 0.78: about 2% overshoot), sampled into linear(); same curve as SPRING in landing.js */
+@supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0, 0.0277, 0.0931, 0.1815, 0.2845, 0.3874, 0.4874, 0.5805, 0.6671, 0.7405, 0.8034, 0.856, 0.9002, 0.9343, 0.9608, 0.981, 0.9961, 1.0063, 1.013, 1.017, 1.0189, 1.0193, 1.0187, 1.0173, 1.0155, 1.0135, 1.0116, 1.0096, 1.0078, 1.0062, 1.0048, 1.0036, 1.0026, 1.0018, 1.0012, 1.0007, 1); --spring-dur: 580ms; } }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -258,7 +260,7 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 /* the deeper dusk sky, faded in on scroll: an opacity change the GPU composites (animating the gradient colours repainted the whole hero every frame) */
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; opacity: 0;
   background: radial-gradient(45% 50% at 74% 42%, rgba(255, 255, 255, 0.95), transparent 70%), linear-gradient(180deg, #9fd0ff 0%, color-mix(in oklab, #e6f3ff 45%, #9fd0ff) 55%, transparent 100%); } /* repeats the hero's white glow on top so the dusk never covers it */
-.puff { position: absolute; display: block; background: #ffffff; border-radius: 999px; opacity: 0.75; filter: blur(1px); }
+.puff { position: absolute; display: block; background: #ffffff; border-radius: 999px; opacity: 0.75; }
 .puff::before, .puff::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
 .puff { width: 180px; height: 56px; }
 .puff::before { width: 80px; height: 80px; left: 28px; top: -38px; }
@@ -409,20 +411,19 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 /* ---------- live desktop preview (theme vars set on #preview by JS) ---------- */
 .preview {
   --accent: #8a93a6; --on-accent: #0b0d10; --g1: #2c323e; --g2: #3a3550; --g3: #1d2430; --base: #0a0b0e; --pv-win: #111318; --pv-text: #eef1f6;
-  transition: --accent 700ms var(--ease), --g1 900ms var(--ease), --g2 900ms var(--ease), --g3 900ms var(--ease);
   position: relative; margin: 0; width: 100%; aspect-ratio: 16 / 10;
   border-radius: 24px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.4);
   box-shadow: 0 40px 100px rgba(10, 30, 110, 0.28), 0 0 0 1px rgba(10, 22, 51, 0.08);
   container-type: inline-size;
 }
 .pv-wall { position: absolute; inset: 0; background: radial-gradient(60% 70% at 18% 22%, var(--g1), transparent 62%), radial-gradient(50% 60% at 85% 18%, var(--g2), transparent 62%), radial-gradient(70% 60% at 55% 105%, var(--g3), transparent 60%), var(--base); transition: background-color 900ms var(--ease); }
-.pv-bar { position: absolute; left: 1.2%; right: 1.2%; top: 1.6%; height: 5%; border-radius: 1.2cqw; display: flex; align-items: center; justify-content: space-between; padding: 0 1.4cqw; background: color-mix(in oklab, var(--pv-win) 60%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 1.25cqw; font-weight: 600; color: var(--pv-text); }
+.pv-bar { position: absolute; left: 1.2%; right: 1.2%; top: 1.6%; height: 5%; border-radius: 1.2cqw; display: flex; align-items: center; justify-content: space-between; padding: 0 1.4cqw; background: color-mix(in oklab, var(--pv-win) 80%, transparent); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 1.25cqw; font-weight: 600; color: var(--pv-text); }
 .pv-dots { display: flex; gap: 0.5cqw; }
 .pv-dots i { width: 1.8cqw; height: 1.5cqw; border-radius: 0.4cqw; background: color-mix(in oklab, var(--pv-text) 16%, transparent); }
 .pv-dots i:first-child { background: var(--accent); }
 .pv-clock { font-variant-numeric: tabular-nums; opacity: 0.8; }
 .pv-win { position: absolute; border-radius: 1.3cqw; overflow: hidden; background: var(--pv-win); color: var(--pv-text); border: 1px solid color-mix(in oklab, var(--pv-text) 10%, transparent); box-shadow: 0 1.6cqw 4cqw rgba(0, 0, 0, 0.35);
-  transition: left var(--spring-dur) var(--spring), top var(--spring-dur) var(--spring), width var(--spring-dur) var(--spring), height var(--spring-dur) var(--spring), background-color 700ms var(--ease), opacity 300ms ease-out; }
+  transform-origin: 0 0; transition: background-color 700ms var(--ease), opacity 300ms ease-out; }
 .pv-win header { height: 3.4cqw; display: flex; align-items: center; gap: 0.8cqw; padding: 0 1.1cqw; font-size: 1.2cqw; font-weight: 600; border-bottom: 1px solid color-mix(in oklab, var(--pv-text) 9%, transparent); background: color-mix(in oklab, var(--pv-win) 88%, var(--pv-text)); }
 .pv-win header b { width: 1.7cqw; height: 1.7cqw; border-radius: 0.5cqw; }
 .pv-win[data-app="terminal"] header b { background: linear-gradient(160deg, #323947, #0d1015); box-shadow: inset 0 0 0 0.3cqw #7ff0d8; }
@@ -438,13 +439,13 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 .pv-music { display: flex; align-items: center; gap: 1.6cqw; padding: 1.8cqw; }
 .pv-music > span:last-child { flex: 1; display: grid; gap: 1cqw; }
 .pv-art { width: 7cqw; aspect-ratio: 1; border-radius: 1cqw; background: linear-gradient(135deg, var(--g1), var(--accent)); flex: none; }
-.pv-dock { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); display: flex; gap: 0.8cqw; padding: 0.9cqw; border-radius: 1.8cqw; background: color-mix(in oklab, var(--pv-win) 55%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.08); }
+.pv-dock { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); display: flex; gap: 0.8cqw; padding: 0.9cqw; border-radius: 1.8cqw; background: color-mix(in oklab, var(--pv-win) 78%, transparent); border: 1px solid rgba(255, 255, 255, 0.08); }
 .pv-dock i { width: 3.6cqw; aspect-ratio: 1; border-radius: 1cqw; background: linear-gradient(160deg, #3a4150, #171b22); }
 .pv-dock i:nth-child(3) { background: linear-gradient(160deg, #ffd36e, #f0992b); }
 .pv-dock i:nth-child(4) { background: linear-gradient(160deg, #6eacff, #2e5fe3); }
 .pv-dock i:nth-child(5) { background: linear-gradient(160deg, #ff7d9f, #cf2e66); }
 .pv-dock i:nth-child(6) { background: linear-gradient(160deg, #82e8a6, #1c965c); }
-.pv-chip { position: absolute; right: 2%; bottom: 3%; padding: 0.6cqw 1.3cqw; border-radius: 999px; font-size: 1.3cqw; font-weight: 600; background: rgba(10, 12, 16, 0.7); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); color: #eef1f6; }
+.pv-chip { position: absolute; right: 2%; bottom: 3%; padding: 0.6cqw 1.3cqw; border-radius: 999px; font-size: 1.3cqw; font-weight: 600; background: rgba(10, 12, 16, 0.84); border: 1px solid rgba(255, 255, 255, 0.1); color: #eef1f6; }
 .preview.light .pv-bar, .preview.light .pv-dock { border-color: rgba(0, 0, 0, 0.08); }
 
 /* ---------- download + faq ---------- */
@@ -529,7 +530,7 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
   .faq-side { position: static; }
   .bento { grid-template-columns: 1fr; grid-template-areas: "tile" "launch" "qs" "bar" "dock"; }
   .story-grid { grid-template-columns: 1fr; gap: 0; }
-  .stage { position: sticky; top: 84px; z-index: 5; padding: 12px 0; background: color-mix(in oklab, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); order: -1; }
+  .stage { position: sticky; top: 84px; z-index: 5; padding: 12px 0; background: color-mix(in oklab, var(--bg) 96%, transparent); order: -1; }
   .step { min-height: 0; padding: 40px 0; }
   .themes { grid-template-columns: repeat(2, 1fr); }
 }
@@ -557,8 +558,8 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 
 /* ---------- riced templates: wallpaper image, bar styles, glass windows, widgets ---------- */
 .pv-wall { background-image: var(--wall, none), radial-gradient(60% 70% at 18% 22%, var(--g1), transparent 62%), radial-gradient(50% 60% at 85% 18%, var(--g2), transparent 62%), radial-gradient(70% 60% at 55% 105%, var(--g3), transparent 60%); background-size: cover; background-position: center; }
-.preview .pv-win { background: color-mix(in oklab, var(--pv-win) 80%, transparent); -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%); }
-.preview .pv-win[data-app="terminal"] { background: color-mix(in oklab, #0b0f14 84%, transparent); }
+.preview .pv-win { background: color-mix(in oklab, var(--pv-win) 97%, transparent); } /* no blur now, so overlapping windows must not show sharp ghost text */
+.preview .pv-win[data-app="terminal"] { background: color-mix(in oklab, #0b0f14 95%, transparent); }
 .preview[data-bar="pill"] .pv-bar { left: 32%; right: 32%; border-radius: 999px; justify-content: center; gap: 2cqw; }
 .preview[data-bar="pill"] .pv-dots { display: none; }
 .preview[data-bar="minimal"] .pv-bar { background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -570,13 +571,14 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 .w-thin { right: 6%; top: 12%; text-align: right; font: 200 9cqw/1 var(--font); letter-spacing: -0.05em; color: #2a2a2c; }
 .w-thin small { color: #6b6b70; }
 .w-music { left: 2%; bottom: 14%; display: flex; align-items: center; gap: 1.4cqw; padding: 1.2cqw 1.6cqw 1.2cqw 1.2cqw; border-radius: 2cqw; font-size: 1.4cqw;
-  background: color-mix(in oklab, var(--pv-win) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.12); }
+  background: color-mix(in oklab, var(--pv-win) 86%, transparent); border: 1px solid rgba(255, 255, 255, 0.12); }
 .w-music .art-sq { width: 5cqw; aspect-ratio: 1; border-radius: 1cqw; background: linear-gradient(135deg, var(--accent), #7a3a12); }
 .w-music b { display: block; font-size: 1.5cqw; } .w-music small { opacity: 0.7; font-size: 1.2cqw; }
 .w-music .bars { display: flex; align-items: flex-end; gap: 0.4cqw; height: 4cqw; }
-.w-music .bars i { width: 0.6cqw; border-radius: 0.3cqw; background: var(--accent); height: 40%; animation: eq 900ms ease-in-out infinite alternate; }
-.w-music .bars i:nth-child(2n) { animation-duration: 700ms; height: 70%; } .w-music .bars i:nth-child(3n) { animation-duration: 1100ms; height: 55%; }
-@keyframes eq { to { height: 100%; } }
+.w-music .bars i { width: 0.6cqw; border-radius: 0.3cqw; background: var(--accent); height: 100%; transform-origin: 50% 100%; transform: scaleY(0.4); animation: eq 900ms ease-in-out infinite alternate; } /* scaleY, not height: no layout per frame */
+.w-music .bars i:nth-child(2n) { animation-duration: 700ms; transform: scaleY(0.7); } .w-music .bars i:nth-child(3n) { animation-duration: 1100ms; transform: scaleY(0.55); }
+@keyframes eq { to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .w-music .bars i { animation: none; } }
 .w-stats { right: 2%; top: 9%; display: flex; gap: 1cqw; }
 .w-stats span { padding: 0.6cqw 1.2cqw; border-radius: 999px; font: 600 1.2cqw/1 var(--mono); color: #cfe9ff; background: rgba(8, 14, 28, 0.6); border: 1px solid rgba(92, 210, 255, 0.35); }
 
@@ -719,3 +721,6 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 .cur-ring.is-hot { background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 62%), color-mix(in oklab, var(--brand) 8%, transparent); } /* lighter glare so the label under it stays readable */
 .cur-splash { width: 36px; height: 36px; margin: -18px 0 0 -18px; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--brand) 55%, transparent); }
 .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* baked clouds (landing.js bakeCloud) have the shadow drawn into the bitmap, so the CSS drop-shadow filter goes */
+.cloud-hero.is-baked, .final .cloud-final.is-baked, .devices .cloud-perch.is-baked { filter: none; }
