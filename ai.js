@@ -174,6 +174,11 @@ async function runCalls(calls) {
       console.warn('[ai] action failed', name, err);
     }
   }
+  const shown = cur().order.filter((w) => !w.minimized && !w.closing).length;
+  if (state.layout === 'float' && shown >= 3 && !list.some((c) => c.name === 'set_layout') && !phone()) {
+    setState('layout', state.lastTiled);
+    done.push({ icon: 'lay_' + state.layout, text: `Tiled ${shown} windows` });
+  }
   return { done, say, themed };
 }
 
@@ -183,7 +188,9 @@ async function askAI(prompt) {
   prompt = String(prompt).trim().slice(0, 600);
   if (!prompt || aiBusy) return;
   aiBusy = true; lastPrompt = prompt;
-  const before = { wallpaper: state.wallpaper, custom: state.custom, layout: state.layout, gap: state.gap };
+  const allWins = () => workspaces.flatMap((x) => x.order);
+  const before = { wallpaper: state.wallpaper, custom: state.custom, layout: state.layout, gap: state.gap, ws: state.ws,
+    wins: new Map(allWins().map((w) => [w, w.minimized])) }; // window -> was it minimized
   showAICard({ thinking: true, prompt });
   let res = null, error = null;
   try {
@@ -205,13 +212,20 @@ async function askAI(prompt) {
 function undoAI() {
   if (!undoState) return;
   const u = undoState; undoState = null;
+  // windows: close what the AI opened, put minimized ones back as they were (windows it closed cannot come back)
+  for (const w of workspaces.flatMap((x) => x.order)) {
+    if (!u.wins.has(w)) closeWin(w);
+    else if (u.wins.get(w) && !w.minimized) minimizeWin(w);
+    else if (!u.wins.get(w) && w.minimized) restoreWin(w);
+  }
+  switchWs(u.ws);
   state.custom = u.custom;
   if (u.custom) store.set('tessera-theme', JSON.stringify(u.custom));
   state.wallpaper = u.wallpaper;
   setWallpaper(); applyState();
   setState('layout', u.layout); setState('gap', u.gap);
-  hud('Look restored');
-  $('#ai-undo').hidden = true;
+  hud('Undone');
+  closeAICard();
 }
 
 /* ---------- reply card ---------- */

@@ -838,6 +838,7 @@ function controlsHTML(prefix) {
 function applyTemplate(id) {
   const t = WALLPAPERS[id];
   if (!t) return;
+  if (!$('#ai-card').hidden) hideEl($('#ai-card')); // a new template replaces whatever the AI just did
   const ws = cur();
   state.ratio = t.ratio || 0.5;
   setState('wallpaper', id);
