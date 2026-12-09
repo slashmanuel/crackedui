@@ -1,0 +1,96 @@
+{
+  "format": "desktop-theme",
+  "schemaVersion": 1,
+  "metadata": {
+    "id": "midnight-city",
+    "name": "Midnight City",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#5cd2ff",
+      "background": "#070b14",
+      "surface": "#0b111d",
+      "text": "#f2f4f8"
+    },
+    "typography": {
+      "ui": "system"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "midnight-city.jpg",
+      "sha256": "048463237f78a72bf78096d58c0794e2b100234652d43ddf511b9231de806736",
+      "bytes": 219253
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    }
+  ]
+}

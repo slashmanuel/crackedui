@@ -1,0 +1,97 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 1,
+  "metadata": {
+    "id": "study-os",
+    "name": "Study OS",
+    "description": "Green northern lights over still water. Dark and calm.",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ffb38a",
+      "background": "#060a16",
+      "surface": "#0b1020",
+      "text": "#f2f4f8"
+    },
+    "typography": {
+      "ui": "system"
+    },
+    "radius": {
+      "md": 16
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "study-os.jpg",
+      "sha256": "3244fcca08fbffda4eab0796b72a79dd1e978cc851982ea62d5ac2a4a08b48c2",
+      "bytes": 63676
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    }
+  ]
+}

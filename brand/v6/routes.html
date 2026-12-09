@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · 3 rough routes</title>
+<style>
+:root{--display:"Segoe UI Variable Display","SF Pro Display",system-ui,sans-serif;--text:"Segoe UI Variable Text","SF Pro Text",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace;
+  --ink:#0b1b3a;--dim:rgba(11,27,58,.72);--faint:rgba(11,27,58,.5);--line:rgba(11,27,58,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{background:linear-gradient(180deg,#f4faff,#deefff);color:var(--ink);font:16px/1.45 var(--text);-webkit-font-smoothing:antialiased}
+.top{position:absolute;left:64px;right:64px;top:40px;display:flex;justify-content:space-between;font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+h1{position:absolute;left:64px;top:76px;margin:0;font:650 40px/1.1 var(--display);letter-spacing:-.02em}
+.cols{position:absolute;left:64px;right:64px;top:160px;bottom:48px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.col{border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.45);padding:22px 26px;display:flex;flex-direction:column}
+.tag{font:600 14px var(--mono);letter-spacing:.1em;color:#2563eb}
+h2{margin:6px 0 0;font:650 28px/1.15 var(--display);letter-spacing:-.015em}
+.hero{height:330px;display:grid;place-items:center}
+.hero svg{width:320px;height:320px;filter:drop-shadow(0 18px 30px rgba(28,70,201,.18))}
+.row{display:flex;align-items:center;gap:16px}
+.row svg{display:block}
+.chat{margin-left:auto;display:flex;align-items:center;gap:8px}
+.bub{background:#fff;border-radius:14px 14px 14px 4px;padding:6px 12px;font-size:15px;box-shadow:0 4px 12px rgba(28,70,201,.1)}
+p{margin:16px 0 0;font-size:18px;line-height:1.4}
+.watch{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:15px;color:var(--dim)}
+.watch b{color:var(--ink)}
+</style>
+<div class="top"><span>Moodshell · logo and agent</span><span>Rough routes · pick one · 08.12.2026</span></div>
+<h1>Shell = the layer around your screen</h1>
+<div class="cols">
+  <section class="col"><span class="tag">A</span><h2>Mood bubble</h2><div class="hero" data-r="A"></div>
+    <div class="row"><span data-i="A" data-s="64"></span><span data-i="A" data-s="32"></span><span data-i="A" data-s="16"></span><span class="chat"><span data-r="A" data-s="44"></span><span class="bub">Tell me a mood.</span></span></div>
+    <p>A soft glass bubble you put over your screen. Its inside glows in your mood's color.</p>
+    <p class="watch"><b>Watch:</b> closest to the cloud, but blobs with eyes are common.</p></section>
+  <section class="col"><span class="tag">B</span><h2>Squishy frame</h2><div class="hero" data-r="B"></div>
+    <div class="row"><span data-i="B" data-s="64"></span><span data-i="B" data-s="32"></span><span data-i="B" data-s="16"></span><span class="chat"><span data-r="B" data-s="44"></span><span class="bub">Tell me a mood.</span></span></div>
+    <p>A soft, thick frame that wraps your screen. The hole in the middle shows your mood.</p>
+    <p class="watch"><b>Watch:</b> most literal, but it can read as a photo-app icon with eyes.</p></section>
+  <section class="col"><span class="tag">C</span><h2>Peek-over</h2><div class="hero" data-r="C"></div>
+    <div class="row"><span data-i="C" data-s="64"></span><span data-i="C" data-s="32"></span><span data-i="C" data-s="16"></span><span class="chat"><span data-r="C" data-s="44"></span><span class="bub">Tell me a mood.</span></span></div>
+    <p>A little buddy lying on top of your screen like a cat on a warm laptop, paws over the edge.</p>
+    <p class="watch"><b>Watch:</b> the most playful, but the icon needs the screen to make sense.</p></section>
+</div>
+<script>
+const EYE = '#2f6bff', MOOD = ['#7ab8ff', '#2f6bf2'];
+let n = 0;
+// rough, flat sketches in a 400 box; no filters on purpose
+const ROUTES = {
+  A: (id) => `<defs><radialGradient id="${id}g" cx=".5" cy=".95" r=".7"><stop offset="0" stop-color="${MOOD[0]}" stop-opacity=".9"/><stop offset="1" stop-color="${MOOD[0]}" stop-opacity="0"/></radialGradient>
+<clipPath id="${id}c"><path d="M200 70C300 70 352 140 352 222C352 300 290 340 200 340S48 300 48 222C48 140 100 70 200 70Z"/></clipPath></defs>
+<path d="M200 70C300 70 352 140 352 222C352 300 290 340 200 340S48 300 48 222C48 140 100 70 200 70Z" fill="#fff"/>
+<g clip-path="url(#${id}c)"><ellipse cx="200" cy="350" rx="190" ry="120" fill="url(#${id}g)"/></g>
+<path d="M112 140Q140 104 184 96" fill="none" stroke="#dbe9ff" stroke-width="14" stroke-linecap="round"/>
+<g fill="${EYE}"><rect x="160" y="172" width="28" height="62" rx="14"/><rect x="214" y="172" width="28" height="62" rx="14"/></g>`,
+  B: (id) => `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe2ff"/><stop offset="1" stop-color="#ffd9c2"/></linearGradient>
+<clipPath id="${id}h"><rect x="122" y="150" width="156" height="136" rx="28"/></clipPath></defs>
+<g clip-path="url(#${id}h)"><rect x="122" y="150" width="156" height="136" fill="url(#${id}g)"/><circle cx="236" cy="196" r="18" fill="#fff6d8"/>
+<path d="M110 262Q160 222 210 250T300 240V300H110Z" fill="#7fb0ff"/><path d="M110 276Q170 246 230 270T300 262V300H110Z" fill="#3a74ee"/></g>
+<path fill="#fff" fill-rule="evenodd" d="M136 72H264A86 86 0 0 1 350 158V262A76 76 0 0 1 274 338H126A76 76 0 0 1 50 262V158A86 86 0 0 1 136 72ZM150 150A28 28 0 0 0 122 178V258A28 28 0 0 0 150 286H250A28 28 0 0 0 278 258V178A28 28 0 0 0 250 150Z"/>
+<g fill="${EYE}"><rect x="166" y="90" width="24" height="44" rx="12"/><rect x="210" y="90" width="24" height="44" rx="12"/></g>`,
+  C: (id) => `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${MOOD[0]}"/><stop offset="1" stop-color="${MOOD[1]}"/></linearGradient></defs>
+<rect x="56" y="200" width="288" height="164" rx="30" fill="url(#${id}g)"/>
+<rect x="84" y="112" width="232" height="108" rx="54" fill="#fff"/>
+<g fill="#fff"><ellipse cx="138" cy="220" rx="28" ry="20"/><ellipse cx="262" cy="220" rx="28" ry="20"/></g>
+<g fill="${EYE}"><rect x="168" y="138" width="24" height="48" rx="12"/><rect x="208" y="138" width="24" height="48" rx="12"/></g>`,
+};
+const svg = (r, size, tile) => {
+  const id = 'r' + (++n), art = ROUTES[r](id);
+  if (!tile) return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" aria-hidden="true">${art}</svg>`;
+  return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}t" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset="1" stop-color="#7AD7FF"/></linearGradient></defs><rect width="400" height="400" rx="90" fill="url(#${id}t)"/><g transform="translate(200 206) scale(.86) translate(-200 -206)">${art}</g></svg>`;
+};
+document.querySelectorAll('[data-r]').forEach((el) => { el.innerHTML = svg(el.dataset.r, +(el.dataset.s || 320), false); });
+document.querySelectorAll('[data-i]').forEach((el) => { el.innerHTML = svg(el.dataset.i, +el.dataset.s, true); });
+</script>
+</html>

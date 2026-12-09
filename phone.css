@@ -1,0 +1,86 @@
+/* Phone mode (phone.js sets html.phone for Android and iOS, html.ph-app while an app is open). */
+
+/* status bar: flush to the top, time on the left, status on the right */
+html.phone .topbar.glass { top: 0; left: 0; right: 0; height: var(--ph-status); display: flex; padding: 0 8px; border: 0; border-radius: 0; box-shadow: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+html.phone .tb-left, html.phone .tb-center { display: none; }
+html.phone .tb-right { flex: 1; justify-content: space-between; }
+html.phone .clock { order: -1; font-weight: 600; }
+html.phone .tb-btn { height: 26px; }
+html.phone.ph-app .topbar.glass { background: var(--win-bg); text-shadow: none; }
+
+/* apps fill the screen: no corners, no frame, no title bar to drag */
+html.phone .win { border: 0; border-radius: 0; box-shadow: none; }
+html.phone .win-bar { display: none; }
+
+/* the dock is the home screen's; it steps away while an app is open */
+html.phone .dock { bottom: calc(var(--ph-nav) + 8px); transition: opacity 180ms ease-out, translate 220ms var(--ease), visibility 0s; }
+html.phone.ph-app .dock { opacity: 0; translate: 0 16px; visibility: hidden; pointer-events: none; transition: opacity 140ms ease-out, translate 200ms var(--ease), visibility 0s 200ms; }
+html.phone .hint { display: none; } /* keyboard shortcuts; a phone has no keyboard */
+
+/* navigation */
+.ph-nav { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; height: var(--ph-nav); display: flex; align-items: center; justify-content: space-evenly; }
+html.ph-app .ph-nav { background: var(--win-bg); }
+.ph-nav button { height: 100%; width: 64px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); opacity: 0.85; border-radius: 12px; }
+.ph-nav button:active { background: var(--fill); }
+.ph-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.ph-nav svg { width: 17px; height: 17px; }
+.ph-nav .ph-pill { width: 160px; touch-action: none; }
+.ph-pill::before { content: ''; width: 128px; height: 5px; border-radius: 99px; background: var(--text); }
+
+/* overlays: open apps and the app drawer */
+.ph-ov { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 14px; padding: calc(var(--ph-status) + 18px) 16px calc(var(--ph-nav) + 16px); background: rgba(6, 8, 12, 0.72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow-y: auto; animation: ph-in 180ms ease-out; }
+.ph-ov-h { margin: 0; font-size: 15px; font-weight: 600; color: #fff; outline: 0; }
+.ph-sw-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ph-sw-list li { display: flex; align-items: center; gap: 6px; }
+.ph-card { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; height: 58px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 16px; background: var(--win-bg); color: var(--text); font: inherit; text-align: left; }
+.ph-card b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-card .win-glyph { width: 30px; height: 30px; border-radius: 9px; }
+.ph-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+.ph-x svg { width: 16px; height: 16px; }
+.ph-card:focus-visible, .ph-x:focus-visible, .ph-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ph-clear { align-self: center; height: 40px; padding: 0 18px; border: 1px solid var(--hair-strong); border-radius: 99px; background: var(--fill); color: var(--text); font: inherit; font-weight: 600; }
+.ph-sw-none { margin: auto; color: rgba(255, 255, 255, 0.75); }
+@keyframes ph-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ph-ov { animation: none; } html.phone .dock, html.phone.ph-app .dock { transition: opacity 140ms ease-out, visibility 0s; translate: none; } }
+html.phone .ck-day { display: none; } /* a phone status bar shows the time only */
+html.phone .ph-nav { z-index: 80; } /* above the open-apps list, so Back and Recents can close it */
+
+/* the dock holds the phone's favourites; the search tile and desktop apps are not on a phone */
+.dock-item.ph-off, html.phone .dock-sep { display: none; }
+
+/* the template's widget sits at the top of the home screen and hides behind an open app */
+html.phone #widget { top: calc(var(--ph-status) + 28px); left: 50%; right: auto; bottom: auto; transform: translateX(-50%); z-index: 1; max-width: calc(100vw - 32px); }
+html.phone #widget.w-sys, html.phone #widget.w-hud { display: flex; flex-wrap: wrap; justify-content: center; }
+html.phone #widget.w-bigclock { align-items: center; text-align: center; }
+html.phone #widget.w-bigclock b { font-size: 88px; }
+html.phone #widget.w-dial { width: 180px; }
+html.phone.ph-app #widget { visibility: hidden; }
+
+/* home screen: icons and search above the dock (iOS), or search and the drawer button (Android) */
+.ph-home { position: fixed; z-index: 2; left: 0; right: 0; top: var(--ph-status); bottom: var(--ph-nav); display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 0 16px 92px; }
+.ph-home[data-os="android"] { touch-action: none; } /* swipe up opens the app drawer */
+html.ph-app .ph-home { display: none; }
+.ph-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; margin: 0; padding: 0; list-style: none; }
+.ph-app-btn { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; border: 0; border-radius: 14px; background: none; color: #fff; font: inherit; font-size: 11.5px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.ph-app-btn:active .ph-ic { transform: scale(0.94); }
+.ph-ic { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 15px; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6); transition: transform 120ms ease-out; }
+html[data-os="android"] .ph-ic { border-radius: 50%; }
+.ph-ic svg { width: 26px; height: 26px; }
+.ph-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-search { display: flex; gap: 8px; }
+.ph-find, .ph-all { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border: 1px solid var(--hair); border-radius: 99px; background: var(--glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--text); font: inherit; font-weight: 500; }
+.ph-find { flex: 1; justify-content: flex-start; padding: 0 16px; color: var(--text-2); }
+.ph-all { width: 46px; flex: none; padding: 0; }
+.ph-find svg, .ph-all svg { width: 18px; height: 18px; }
+.ph-home[data-os="ios"] .ph-search { justify-content: center; }
+.ph-home[data-os="ios"] .ph-find { flex: none; height: 30px; padding: 0 12px; font-size: 12.5px; }
+.ph-home[data-os="ios"] .ph-find svg { width: 14px; height: 14px; }
+.ph-app-btn:focus-visible, .ph-find:focus-visible, .ph-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Android's app drawer */
+.ph-drawer .ph-grid { gap: 20px 6px; }
+.ph-filter { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 99px; background: var(--fill-2); color: var(--text-3); }
+.ph-filter:focus-within { outline: 2px solid var(--accent); }
+.ph-filter svg { width: 16px; height: 16px; flex: none; }
+.ph-filter input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+@media (prefers-reduced-motion: reduce) { .ph-ic { transition: none; } .ph-app-btn:active .ph-ic { transform: none; } }

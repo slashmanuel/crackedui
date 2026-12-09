@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · logo and agent</title>
+<style>
+:root{
+  --display:"Segoe UI Variable Display","SF Pro Display",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --text:"Segoe UI Variable Text","SF Pro Text",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code","SF Mono",Consolas,ui-monospace,monospace;
+  --ink:#0b1b3a;--dim:rgba(11,27,58,.74);--faint:rgba(11,27,58,.52);--line:rgba(11,27,58,.11);--blue:#2563eb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:1000px;overflow:hidden}
+body{position:relative;color:var(--ink);font:16px/1.5 var(--text);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(560px 420px at 1060px 360px,rgba(255,255,255,.95),rgba(255,255,255,0)),linear-gradient(180deg,#f4faff 0%,#dbeeff 100%)}
+.frame{position:absolute;inset:28px;border:1px solid var(--line);border-radius:6px;pointer-events:none}
+.frame i{position:absolute;width:9px;height:9px;border-color:rgba(11,27,58,.35);border-style:solid}
+.frame i:nth-child(1){left:-5px;top:-5px;border-width:1px 0 0 1px}.frame i:nth-child(2){right:-5px;top:-5px;border-width:1px 1px 0 0}
+.frame i:nth-child(3){left:-5px;bottom:-5px;border-width:0 0 1px 1px}.frame i:nth-child(4){right:-5px;bottom:-5px;border-width:0 1px 1px 0}
+.mono{font:500 14px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.top{position:absolute;left:72px;right:72px;top:54px;display:flex;justify-content:space-between;color:var(--faint)}
+.top b{color:var(--dim);font-weight:500}
+
+.left{position:absolute;left:72px;top:104px;width:610px}
+.lockup{display:flex;align-items:center;gap:24px}
+.lockup .icon{width:96px;height:96px;flex:none;filter:drop-shadow(0 14px 26px rgba(30,107,255,.35))}
+.lockup .word{height:68px;color:var(--ink)}
+h1{margin:30px 0 0;font:650 60px/1.0 var(--display);letter-spacing:-.035em}
+h1 span{display:block;color:var(--blue)}
+.points{margin-top:26px;border-top:1px solid var(--line)}
+.pt{display:grid;grid-template-columns:44px 92px 1fr;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.pt .n{color:var(--blue)}.pt .k{color:var(--faint)}
+.pt p{margin:0;font-size:18px;line-height:1.42;text-wrap:pretty}
+.origin{margin-top:18px;display:flex;align-items:center;gap:14px;color:var(--dim);font-size:16px;line-height:1.4}
+.origin .ic{width:58px;height:58px;flex:none}
+.origin .arrow{color:var(--faint);font:400 22px var(--text)}
+.origin p{margin:0 0 0 8px;max-width:330px}
+
+.hero{position:absolute;left:800px;top:130px;width:560px;height:560px}
+.callouts{position:absolute;left:0;top:0;width:1600px;height:1000px;pointer-events:none}
+.co{position:absolute;left:1300px;width:240px;color:var(--dim);font-size:16px;line-height:1.3}
+.co b{display:block;color:var(--ink);font-weight:600;font-size:17px}
+.co .tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:5px;background:rgba(37,99,235,.1);color:var(--blue);font:500 13px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.chat{position:absolute;left:1232px;top:150px;display:grid;gap:10px;justify-items:start}
+.bubble{padding:10px 16px;border-radius:18px 18px 18px 5px;background:#fff;box-shadow:0 8px 24px rgba(28,70,201,.12);font-size:17px}
+.bubble.me{justify-self:end;margin-left:60px;border-radius:18px 18px 5px 18px;background:var(--ink);color:#fff}
+
+.strip{position:absolute;left:72px;right:72px;top:708px;bottom:52px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 470px;gap:40px}
+.strip h2{margin:16px 0 0;color:var(--faint)}
+.moods{display:grid;grid-template-columns:repeat(4,1fr);margin-top:4px}
+.moods figure{margin:0;display:grid;justify-items:center}
+.moods .ic{width:170px;height:170px;margin-bottom:-10px}
+.moods figcaption{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--dim)}
+.moods figcaption i{width:9px;height:9px;border-radius:50%}
+.moods figcaption b{color:var(--ink);font-weight:600}
+.icons{display:flex;align-items:flex-end;gap:20px;margin-top:22px}
+.icons figure{margin:0;display:grid;justify-items:center;gap:8px;color:var(--faint)}
+.icons figcaption{font:500 14px/1 var(--mono);letter-spacing:.06em;color:var(--dim)}
+.dark{width:132px;height:132px;border-radius:18px;background:#060911;display:grid;place-items:center}
+</style>
+
+<div class="frame"><i></i><i></i><i></i><i></i></div>
+<div class="top mono"><span><b>Moodshell</b> · logo and agent</span><span>Brand proposal · 08.12.2026</span></div>
+
+<section class="left">
+  <div class="lockup">
+    <span class="icon" data-shell='{"tile":true,"open":0}'></span>
+    <svg class="word" viewBox="0 -72.8 429 73.6" role="img" aria-labelledby="wmt"><title id="wmt">moodshell</title><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <h1>A little shell<span>that wears your mood.</span></h1>
+  <div class="points">
+    <div class="pt"><span class="n mono">01</span><span class="k mono">Name</span><p>The shell is your desktop or home screen. The mood is the look you put on it.</p></div>
+    <div class="pt"><span class="n mono">02</span><span class="k mono">Logo</span><p>The app icon and the agent are the same character.</p></div>
+    <div class="pt"><span class="n mono">03</span><span class="k mono">Agent</span><p>Tell it a mood, like “cozy rainy night”, and it changes your theme, apps and layout.</p></div>
+  </div>
+  <div class="origin">
+    <span class="ic" id="cloudTile"></span><span class="arrow">→</span><span class="ic" data-shell='{"tile":true,"open":0}'></span>
+    <p>Same frosted body and blue eyes as the CrackedUI cloud. Only the shape is new.</p>
+  </div>
+</section>
+
+<section class="hero"><span data-shell='{"open":1,"mood":"cozy","look":[12,-8]}' style="position:absolute;inset:0;display:block"></span></section>
+<div class="chat"><span class="bubble me">cozy rainy night</span><span class="bubble">Cozy it is.</span></div>
+<svg class="callouts" aria-hidden="true"></svg>
+
+<section class="strip">
+  <div>
+    <h2 class="mono">The pearl is the mood</h2>
+    <div class="moods">
+      <figure><span class="ic" data-shell='{"mood":"study","open":0.75}'></span><figcaption><i style="background:#4d8dff"></i><b>Study</b> resting</figcaption></figure>
+      <figure><span class="ic" data-shell='{"mood":"gaming","open":0.75,"look":[14,-10]}'></span><figcaption><i style="background:#2fe0c4"></i><b>Gaming</b> watching</figcaption></figure>
+      <figure><span class="ic" data-shell='{"mood":"cozy","open":0.75,"eyes":"happy"}'></span><figcaption><i style="background:#ffa935"></i><b>Cozy</b> happy</figcaption></figure>
+      <figure><span class="ic" data-shell='{"mood":"anime","open":0.75,"eyes":"closed"}'></span><figcaption><i style="background:#ff5c9d"></i><b>Anime</b> napping</figcaption></figure>
+    </div>
+  </div>
+  <div>
+    <h2 class="mono">App icon</h2>
+    <div class="icons">
+      <figure><span data-shell='{"tile":true,"open":0}' style="width:132px;height:132px;display:block"></span><figcaption>132</figcaption></figure>
+      <figure><span data-shell='{"tile":true,"open":0}' style="width:64px;height:64px;display:block"></span><figcaption>64</figcaption></figure>
+      <figure><span data-shell='{"tile":true,"small":true}' style="width:32px;height:32px;display:block"></span><figcaption>32</figcaption></figure>
+      <figure><span data-shell='{"tile":true,"small":true}' style="width:16px;height:16px;display:block"></span><figcaption>16</figcaption></figure>
+      <figure><span data-shell='{"tile":true,"dark":true,"open":0}' style="width:132px;height:132px;display:block"></span><figcaption>DARK MODE</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<script src="cloud.js"></script>
+<script src="shell.js"></script>
+<script>
+document.querySelectorAll('[data-shell]').forEach((el) => { el.innerHTML = shellSVG(JSON.parse(el.dataset.shell)); });
+document.getElementById('cloudTile').innerHTML = cloudSVG('tile');
+// callouts: thin leader line to a dot on the feature (targets in the shell's 1024 drawing space, drawn with translate(0 -76))
+const H = { x: 800, y: 130, s: 560 / 1024 };
+const at = (x, y) => [H.x + x * H.s, H.y + (y - 76) * H.s];
+const eye = at(590, 499 - 56), corner = at(792, 650), cornerL = at(232, 650), pearl = at(476, 640);
+const svg = document.querySelector('.callouts'), ink = 'rgba(11,27,58,.4)';
+const dot = ([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#0b1b3a" stroke-opacity=".7" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="4" fill="#2563eb"/>`;
+const label = (x, y, w, align, html) => { const d = document.createElement('div'); d.className = 'co'; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;text-align:${align}`; d.innerHTML = html; document.body.appendChild(d); };
+let out = '';
+out += `<path d="M1288 ${eye[1]}H${eye[0]}" fill="none" stroke="${ink}"/>` + dot(eye);
+label(1300, eye[1] - 12, 240, 'left', '<b>Eyes follow your pointer</b>The cloud does this today.');
+out += `<path d="M1288 ${corner[1]}H${corner[0]}" fill="none" stroke="${ink}"/>` + dot(corner);
+label(1300, corner[1] - 12, 240, 'left', '<b>Opens up when it talks</b><span class="tag">proposed</span>');
+out += `<path d="M904 ${cornerL[1] + 58}H${cornerL[0] - 12}L${cornerL[0]} ${cornerL[1]}" fill="none" stroke="${ink}"/><path d="M${cornerL[0]} ${cornerL[1]}L${pearl[0]} ${pearl[1]}" stroke="rgba(255,255,255,.8)"/>` + `<circle cx="${pearl[0]}" cy="${pearl[1]}" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>`;
+label(724, cornerL[1] + 46, 170, 'right', '<b>The pearl glows</b>In your mood’s color.');
+svg.innerHTML = out;
+</script>
+</html>

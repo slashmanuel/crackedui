@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · whelk shell routes</title>
+<style>
+:root{--display:"Segoe UI Variable Display","SF Pro Display",system-ui,sans-serif;--text:"Segoe UI Variable Text",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace;--ink:#0b1b3a;--dim:rgba(11,27,58,.72);--faint:rgba(11,27,58,.5);--line:rgba(11,27,58,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{background:linear-gradient(180deg,#eef6ff,#d6e8ff);color:var(--ink);font:16px/1.45 var(--text)}
+body.blind h2,body.blind p,body.blind figcaption,body.blind .say{visibility:hidden}
+.top{position:absolute;left:64px;right:64px;top:34px;display:flex;justify-content:space-between;font:500 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.cols{position:absolute;left:64px;right:64px;top:76px;height:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.col{border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.5);padding:18px 24px;display:flex;flex-direction:column}
+.tag{font:600 13px var(--mono);letter-spacing:.12em;color:#2563eb}
+h2{margin:2px 0 0;font:650 26px/1.15 var(--display)}
+.hero{height:270px;display:grid;place-items:center}
+.hero svg{filter:drop-shadow(0 14px 24px rgba(28,70,201,.18))}
+.row{display:flex;align-items:center;gap:14px}
+.row svg{display:block}
+p{margin:12px 0 0;font-size:17px;line-height:1.4;color:var(--dim)}
+.story{position:absolute;left:64px;right:64px;top:568px;height:290px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.5);padding:16px 24px}
+.frames{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:4px}
+figure{margin:0;text-align:center;position:relative}
+figure svg{display:block;margin:0 auto}
+figcaption{font-size:16px;color:var(--dim)}
+figcaption b{color:var(--ink)}
+.say{position:absolute;right:14px;top:18px;background:#fff;border-radius:14px 14px 4px 14px;padding:5px 11px;font-size:15px;box-shadow:0 4px 12px rgba(28,70,201,.12)}
+.arrow{position:absolute;right:-14px;top:96px;color:#2563eb;font-size:22px}
+</style>
+<div class="top"><span>Moodshell · logo routes from your shell reference (rough)</span><span>08.12.2026</span></div>
+<div class="cols">
+  <section class="col"><span class="tag">A</span><h2>Peek-a-boo</h2><div class="hero" data-r="A"></div>
+    <div class="row"><span data-i="A" data-s="64"></span><span data-i="A" data-s="32"></span><span data-i="A" data-s="16"></span></div>
+    <p>The shell is the logo. Two little eyes peek out of the opening: someone lives in there.</p></section>
+  <section class="col"><span class="tag">B</span><h2>Shell with a face</h2><div class="hero" data-r="B"></div>
+    <div class="row"><span data-i="B" data-s="64"></span><span data-i="B" data-s="32"></span><span data-i="B" data-s="16"></span></div>
+    <p>The face sits on the shell itself, like the cloud's did. The crab only shows up when you tap.</p></section>
+  <section class="col"><span class="tag">C</span><h2>Crab out</h2><div class="hero" data-r="C"></div>
+    <div class="row"><span data-i="C" data-s="64"></span><span data-i="C" data-s="32"></span><span data-i="C" data-s="16"></span></div>
+    <p>Closest to your reference: the whole crab, out of its shell and waving.</p></section>
+</div>
+<section class="story"><span class="tag">Tap the agent</span>
+  <div class="frames">
+    <figure><span data-f="idle"></span><figcaption><b>1 · Resting</b> · eyes peek out</figcaption><span class="arrow">→</span></figure>
+    <figure><span data-f="tap"></span><figcaption><b>2 · Tap</b> · it ducks inside</figcaption><span class="arrow">→</span></figure>
+    <figure><span data-f="pop"></span><figcaption><b>3 · Pop</b> · out it comes</figcaption><span class="arrow">→</span></figure>
+    <figure><span data-f="talk"></span><span class="say">Tell me a mood.</span><figcaption><b>4 · Chat</b> · it opens the chat</figcaption></figure>
+  </div>
+</section>
+<script>
+if (location.hash === '#blind') document.body.classList.add('blind');
+let n = 0;
+const f = (v) => v.toFixed(1);
+// sideways whelk: big body whorl on the right, spire to the left with the tip a little higher, opening at the lower right
+function whelk(id, { B = [206, 222], Rb = 96 } = {}) {
+  const u = [-0.96, -0.28], nn = [0.28, -0.96]; // u points to the tip, nn points up
+  const at = (s, off) => [B[0] + s * u[0] + off * nn[0], B[1] + s * u[1] + off * nn[1]];
+  const W = [[0, 0, Rb], [Rb * .92, 16, Rb * .6], [Rb * 1.4, 16, Rb * .38], [Rb * 1.7, 12, Rb * .22], [Rb * 1.9, 7, Rb * .09]];
+  const top = W.map(([s, o, r]) => at(s, o + r * .9)), bot = W.map(([s, o, r]) => at(s, o - r * .86)).reverse();
+  const hull = 'M' + top.concat(bot).map(([x, y]) => f(x) + ' ' + f(y)).join('L') + 'Z';
+  const circles = W.map(([s, o, r]) => { const [x, y] = at(s, o); return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`; }).join('');
+  const sut = [[Rb * .5, 4, Rb * .78], [Rb * 1.16, 8, Rb * .5], [Rb * 1.54, 7, Rb * .3], [Rb * 1.78, 4, Rb * .16]].map(([s, o, r]) => {
+    const a = at(s, o + r), b = at(s, o - r), q = at(s + r * .5, o);
+    return `M${f(a[0])} ${f(a[1])}Q${f(q[0])} ${f(q[1])} ${f(b[0])} ${f(b[1])}`;
+  }).join('');
+  const O = at(-Rb * .5, -Rb * .2), deg = -16;
+  const lip = `<ellipse cx="${f(O[0])}" cy="${f(O[1])}" rx="${f(Rb * .5)}" ry="${f(Rb * .74)}" transform="rotate(${deg} ${f(O[0])} ${f(O[1])})"/>`;
+  const shape = `<path d="${hull}" stroke-width="10" stroke-linejoin="round"/>${circles}${lip}`;
+  const svg = `<defs><linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="60" y1="110" x2="300" y2="340"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d2e2ff"/></linearGradient>
+<radialGradient id="${id}o" cx=".55" cy=".45" r=".62"><stop offset="0" stop-color="#ffe6dc"/><stop offset=".6" stop-color="#ffb7a6"/><stop offset="1" stop-color="#f07f74"/></radialGradient>
+<clipPath id="${id}c"><path d="${hull}"/>${circles}</clipPath></defs>
+<g fill="#a8c2f4" stroke="#a8c2f4" stroke-width="18">${shape.replace(/stroke-width="10"/,'stroke-width="18"')}</g><g fill="url(#${id}b)" stroke="url(#${id}b)">${shape}</g>
+<path d="${sut}" fill="none" stroke="#a8c2f4" stroke-width="8" stroke-linecap="round" clip-path="url(#${id}c)"/>
+<ellipse cx="${f(O[0] + 4)}" cy="${f(O[1] + 4)}" rx="${f(Rb * .34)}" ry="${f(Rb * .56)}" transform="rotate(${deg} ${f(O[0])} ${f(O[1])})" fill="url(#${id}o)"/>`;
+  return { svg, O, at };
+}
+const EYE = (x, y, r, id) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 5)}" fill="#fff"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#${id}e)"/><circle cx="${f(x + r * .38)}" cy="${f(y - r * .4)}" r="${f(r * .34)}" fill="#fff"/>`;
+const eyeDef = (id) => `<defs><linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7dff"/><stop offset="1" stop-color="#1640c4"/></linearGradient>
+<linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa08f"/><stop offset="1" stop-color="#ff6b5c"/></linearGradient></defs>`;
+// kawaii hermit crab: round body, eyes on short stalks, chubby mitten claws, stubby feet. pose: out | up
+function crab(id, cx, cy, pose = 'out') {
+  const up = pose === 'up', K = `url(#${id}k)`;
+  const claw = (x, y, rot) => `<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="21" ry="17" fill="${K}"/><circle cx="${x + 8}" cy="${y - 14}" r="9" fill="${K}"/></g>`;
+  return `<g fill="${K}"><ellipse cx="${cx - 26}" cy="${cy + 36}" rx="9" ry="7"/><ellipse cx="${cx - 6}" cy="${cy + 40}" rx="9" ry="7"/><ellipse cx="${cx + 16}" cy="${cy + 39}" rx="9" ry="7"/></g>
+<path d="M${cx - 12} ${cy - 22}L${cx - 22} ${cy - 62}M${cx + 12} ${cy - 22}L${cx + 18} ${cy - 60}" stroke="#ff7b6b" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="${cx}" cy="${cy + 8}" rx="44" ry="34" fill="${K}"/>
+<ellipse cx="${cx - 24}" cy="${cy + 12}" rx="9" ry="5" fill="#ff4f7a" opacity=".35"/><ellipse cx="${cx + 24}" cy="${cy + 12}" rx="9" ry="5" fill="#ff4f7a" opacity=".35"/>
+<path d="M${cx - 8} ${cy + 6}Q${cx} ${cy + 14} ${cx + 8} ${cy + 6}" fill="none" stroke="#8a2a2a" stroke-width="4" stroke-linecap="round"/>
+${up ? claw(cx - 52, cy - 34, -24) + claw(cx + 54, cy - 38, 18) : claw(cx - 50, cy + 2, -10) + claw(cx + 52, cy - 6, 14)}
+${EYE(cx - 22, cy - 66, 12, id)}${EYE(cx + 18, cy - 64, 12, id)}`;
+}
+const ROUTES = {
+  A: (id) => { const w = whelk(id), [ox, oy] = w.O;
+    return eyeDef(id) + w.svg + `<path d="M${f(ox - 8)} ${f(oy - 22)}L${f(ox - 16)} ${f(oy - 62)}M${f(ox + 12)} ${f(oy - 26)}L${f(ox + 18)} ${f(oy - 62)}" stroke="#ff7b6b" stroke-width="7" stroke-linecap="round"/>
+${EYE(ox - 16, oy - 66, 13, id)}${EYE(ox + 19, oy - 64, 13, id)}
+<g fill="url(#${id}k)"><ellipse cx="${f(ox - 12)}" cy="${f(oy + 48)}" rx="14" ry="11"/><ellipse cx="${f(ox + 18)}" cy="${f(oy + 42)}" rx="14" ry="11"/></g>`; },
+  B: (id) => { const w = whelk(id), [x, y] = w.at(10, -14);
+    return eyeDef(id) + w.svg + `<g fill="#ff8fb3" opacity=".45"><ellipse cx="${f(x - 44)}" cy="${f(y + 30)}" rx="13" ry="7"/><ellipse cx="${f(x + 24)}" cy="${f(y + 34)}" rx="13" ry="7"/></g>
+<g fill="url(#${id}e)"><rect x="${f(x - 32)}" y="${f(y - 8)}" width="22" height="32" rx="11"/><rect x="${f(x + 0)}" y="${f(y - 6)}" width="22" height="32" rx="11"/></g>
+<g fill="#fff"><circle cx="${f(x - 17)}" cy="${f(y + 1)}" r="4.5"/><circle cx="${f(x + 15)}" cy="${f(y + 3)}" r="4.5"/></g>`; },
+  C: (id) => { const w = whelk(id, { B: [168, 220], Rb: 88 }), [ox, oy] = w.O;
+    return eyeDef(id) + w.svg + crab(id, ox + 46, oy + 30, 'up'); },
+};
+const FRAMES = {
+  idle: ROUTES.A,
+  tap: (id) => `<g transform="translate(0 30) scale(1.04 .9) translate(-8 0)">${whelk(id).svg}</g><g stroke="#2563eb" stroke-width="5" stroke-linecap="round" opacity=".5"><path d="M330 90l14-14M344 120h20M318 70v-20"/></g>`,
+  pop: (id) => { const w = whelk(id, { B: [150, 236], Rb: 80 }), [ox, oy] = w.O;
+    return eyeDef(id) + w.svg + crab(id, ox + 70, oy - 10, 'up') + `<g stroke="#ffb020" stroke-width="5" stroke-linecap="round"><path d="M330 70l12-12M352 104h18M300 50v-18"/></g>`; },
+  talk: (id) => { const w = whelk(id, { B: [150, 236], Rb: 80 }), [ox, oy] = w.O;
+    return eyeDef(id) + w.svg + crab(id, ox + 56, oy + 24, 'out'); },
+};
+const tile = (id, art, size) => `<svg viewBox="0 0 400 400" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}t" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset="1" stop-color="#7AD7FF"/></linearGradient></defs><rect width="400" height="400" rx="90" fill="url(#${id}t)"/><g transform="translate(200 210) scale(.86) translate(-200 -210)">${art}</g></svg>`;
+document.querySelectorAll('[data-r]').forEach((el) => { const id = 'r' + (++n); el.innerHTML = `<svg viewBox="0 0 400 400" width="290" height="290" aria-hidden="true"><g transform="rotate(-14 200 220)">${ROUTES[el.dataset.r](id)}</g></svg>`; });
+document.querySelectorAll('[data-i]').forEach((el) => { const id = 'r' + (++n); el.innerHTML = tile(id, `<g transform="rotate(-14 200 220)">${ROUTES[el.dataset.i](id)}</g>`, +el.dataset.s); });
+document.querySelectorAll('[data-f]').forEach((el) => { const id = 'r' + (++n); el.innerHTML = `<svg viewBox="0 0 400 400" width="210" height="210" aria-hidden="true"><g transform="rotate(-10 200 220)">${FRAMES[el.dataset.f](id)}</g></svg>`; });
+</script>
+</html>

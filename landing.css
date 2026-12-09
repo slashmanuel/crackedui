@@ -155,6 +155,10 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
   will-change: transform; /* measured: without it the blurred SVG re-rasterizes at every scale step (50-116 ms frames) */
 }
 .agent-dock.is-docked { pointer-events: auto; }
+.agent-dock { transition: translate 240ms cubic-bezier(0.23, 1, 0.32, 1); } /* own property, so it never fights the flight transform */
+@media (max-width: 960px) { .agent-dock.is-tucked { translate: 0 calc(100% + 32px); } }
+.agent-dock.is-tucked:focus-visible { translate: none; }
+@media (prefers-reduced-motion: reduce) { .agent-dock { transition: none; } } /* tucks instantly, stays focusable */
 .agent-dock:focus-visible { border-radius: 50%; }
 .dock-bob { display: block; width: 100%; height: 100%; transform-origin: 50% 78%; } /* squash and hop from the cloud's base */
 /* in flight the eyes squint shut: "wheee" */
@@ -290,8 +294,8 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 /* ---------- story: pinned stage ---------- */
 .story-grid { display: grid; grid-template-columns: 0.88fr 1.12fr; gap: 56px; margin-top: 24px; align-items: start; }
 .step { padding: 12vh 0; min-height: 60vh; }
-.step > h3, .step > p { opacity: 0.4; transition: opacity 400ms ease-out; }
-.step.active > h3, .step.active > p { opacity: 1; }
+.step > h3 { opacity: 0.5; transition: opacity 400ms ease-out; } /* only the heading dims: 3.3:1 is fine for large text, body stays readable */
+.step.active > h3 { opacity: 1; }
 .step p { margin: 12px 0 0; color: var(--ink-2); max-width: 30em; }
 .step:last-child { padding-bottom: 10vh; }
 .stage { position: sticky; top: 104px; padding-top: 14vh; }
@@ -308,7 +312,7 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 .manual li { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 15.5px; }
 .manual li::before { content: ""; width: 18px; height: 18px; flex: none; border-radius: 6px; border: 1.5px solid color-mix(in oklab, var(--ink) 25%, transparent); }
 .manual-foot { margin: 14px 0 0; color: var(--brand); font-weight: 650; font-size: 15px; }
-.step:not(.active) .manual { opacity: 0.55; }
+/* .manual stays full strength: it is body-size text, the heading carries the inactive cue */
 .manual { transition: opacity 400ms ease-out; }
 
 /* features bento: real screenshots of the app */
@@ -382,6 +386,10 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 .theme .nm { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 .theme .nm em { grid-column: 2; font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--ink-3); }
 .theme .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 22%, transparent); }
+/* an odd count leaves the last tile alone on its row: it spans both columns instead, picture left, name right */
+.theme:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.theme:last-child:nth-child(odd) .sw { margin: 8px 0 8px 8px; }
+.theme:last-child:nth-child(odd) .meta { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; }
 .theme .meta small { font-size: 11.5px; font-weight: 700; color: var(--brand); background: color-mix(in oklab, var(--brand) 12%, transparent); padding: 2px 8px; border-radius: 999px; }
 
 /* chat */
@@ -469,7 +477,7 @@ details[open] summary::after { transform: rotate(45deg); }
 details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 
 /* ---------- final ---------- */
-.final { position: relative; isolation: isolate; overflow: clip; margin: 120px 0 0; padding: 120px 20px 110px; text-align: center; color: var(--ink);
+.final { position: relative; isolation: isolate; overflow: clip; margin: 64px 0 0; padding: 96px 20px 110px; text-align: center; color: var(--ink);
   background: radial-gradient(40% 50% at 50% 35%, rgba(255, 255, 255, 0.95), transparent 70%), linear-gradient(180deg, #ffffff 0%, #d9eeff 40%, #b9e0ff 100%); }
 .final .cloud-final { filter: drop-shadow(0 30px 40px rgba(37, 99, 235, 0.2)); }
 .final h2 { max-width: 15ch; margin: 0 auto; }
@@ -477,6 +485,7 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 
 .foot { width: min(1160px, 100% - 40px); margin: 0 auto; display: flex; align-items: center; gap: 24px; padding: 28px 0 40px; color: var(--ink-3); font-size: 14px; }
 .foot .brand { color: var(--ink); margin-right: auto; }
+.foot a { padding-block: 5px; } /* 24 px minimum tap height */
 
 /* ---------- reveal fallback (used when scroll-driven animation is unsupported) ---------- */
 .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity 600ms ease-out, transform 900ms var(--spring); }

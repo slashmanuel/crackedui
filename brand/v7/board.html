@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · logo and agent</title>
+<style>
+:root{--display:"Segoe UI Variable Display","SF Pro Display",system-ui,sans-serif;--text:"Segoe UI Variable Text","SF Pro Text",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace;
+  --ink:#0b1b3a;--dim:rgba(11,27,58,.72);--faint:rgba(11,27,58,.52);--line:rgba(11,27,58,.12);--blue:#2563eb}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{background:linear-gradient(180deg,#eaf3ff,#cfe2ff);color:var(--ink);font:16px/1.45 var(--text);-webkit-font-smoothing:antialiased}
+.top{position:absolute;left:64px;right:64px;top:36px;display:flex;justify-content:space-between;font:500 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.lab{font:600 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+/* left */
+.lock{position:absolute;left:64px;top:92px;display:flex;align-items:center;gap:18px}
+.lock .m{width:76px;height:76px}
+.lock svg.wm{height:34px;width:auto}
+h1{position:absolute;left:64px;top:212px;width:480px;margin:0;font:680 50px/1.06 var(--display);letter-spacing:-.025em}
+.pts{position:absolute;left:64px;top:370px;width:470px;margin:0;padding:0;list-style:none}
+.pts li{padding:15px 0;border-top:1px solid var(--line);font-size:18px;line-height:1.4;color:var(--dim)}
+.pts b{display:block;color:var(--ink);font:650 19px/1.3 var(--display);margin-bottom:2px}
+.fam{position:absolute;left:64px;top:680px;width:450px;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.55);border:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.fam .c{width:104px;height:104px;position:relative;flex:none}
+.fam .c svg{position:absolute;inset:0;width:100%;height:100%}
+.fam .s{width:104px;height:104px;flex:none}
+.fam i{font-style:normal;font-size:24px;color:var(--blue)}
+.fam span{font-size:16px;line-height:1.35;color:var(--dim);margin-left:6px}
+.fam span b{display:block;color:var(--ink);font-weight:650}
+/* center */
+.hero{position:absolute;left:575px;top:104px;width:470px;height:470px}
+.chat{position:absolute;left:600px;top:616px;width:420px;padding:14px 16px 16px;border-radius:22px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 40px rgba(28,70,201,.14)}
+.head{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line);font-size:16px}
+.head .av{width:28px;height:28px;flex:none}
+.head small{margin-left:auto;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.me{width:fit-content;margin:0 0 10px auto;background:var(--blue);color:#fff;border-radius:18px 18px 4px 18px;padding:9px 15px;font-size:17px}
+.bot{display:flex;align-items:flex-end;gap:6px}
+.bot .a{width:76px;height:76px;flex:none;margin:0 -4px -10px -12px}
+.bot .msg{background:#fff;border-radius:18px 18px 18px 4px;padding:9px 15px;font-size:17px;box-shadow:0 4px 14px rgba(28,70,201,.1)}
+/* right */
+.moods{position:absolute;left:1120px;top:100px;width:416px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:10px}
+.mood{text-align:center;font-size:16px;color:var(--dim)}
+.mood div{width:190px;height:190px;margin:0 auto -6px}
+.icons{position:absolute;left:1120px;top:646px;width:416px}
+.irow{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.irow > span{display:flex;flex-direction:column;align-items:center;gap:8px}
+.irow small{font:500 12px var(--mono);color:var(--faint)}
+</style>
+<div class="top"><span>Moodshell · logo and agent</span><span>Brand proposal · 08.12.2026</span></div>
+
+<div class="lock"><div class="m" data-o='{"tile":true}'></div>
+  <svg class="wm" viewBox="0 -72.8 429 73.6" aria-label="moodshell"><path fill="none" stroke="#0b1b3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg></div>
+<h1>A spiral shell that wears your mood.</h1>
+<ul class="pts">
+  <li><b>The name, drawn.</b>Moodshell is a shell, so the agent is one too.</li>
+  <li><b>The spiral shows the mood.</b>Pick cozy and it turns amber. Pick gaming and it turns teal.</li>
+  <li><b>Same family as the cloud.</b>Frosted white body, blue eyes, blue app tile.</li>
+</ul>
+<div class="fam"><div class="c" id="cloud"></div><i>→</i><div class="s" data-o='{}'></div><span><b>Today's cloud</b>grows a shell.</span></div>
+
+<div class="hero" data-o='{}'></div>
+<div class="chat">
+  <div class="head"><span class="av" data-o='{"tile":true,"small":true}'></span><b>Moodshell</b><small>Agent</small></div>
+  <div class="me">cozy rainy night</div>
+  <div class="bot"><span class="a" data-o='{"mood":"cozy"}'></span><span class="msg">Cozy it is. Switching to warm colors.</span></div>
+</div>
+
+<section class="moods"><div class="lab">One shell, four moods</div><div class="grid">
+  <div class="mood"><div data-o='{"mood":"study"}'></div>Study</div>
+  <div class="mood"><div data-o='{"mood":"gaming"}'></div>Gaming</div>
+  <div class="mood"><div data-o='{"mood":"cozy"}'></div>Cozy</div>
+  <div class="mood"><div data-o='{"mood":"anime"}'></div>Anime</div>
+</div></section>
+<section class="icons"><div class="lab">App icon</div><div class="irow">
+  <span><span style="width:120px;height:120px" data-o='{"tile":true}'></span><small>120</small></span>
+  <span><span style="width:64px;height:64px" data-o='{"tile":true}'></span><small>64</small></span>
+  <span><span style="width:32px;height:32px" data-o='{"tile":true,"small":true}'></span><small>32</small></span>
+  <span><span style="width:16px;height:16px" data-o='{"tile":true,"tiny":true}'></span><small>16</small></span>
+  <span><span style="width:120px;height:120px" data-o='{"tile":true,"dark":true}'></span><small>dark</small></span>
+</div></section>
+<script src="spiral.js"></script>
+<script src="../v5/cloud.js"></script>
+<script>
+document.querySelectorAll('[data-o]').forEach((el) => { el.innerHTML = spiralSVG(JSON.parse(el.dataset.o)); });
+document.getElementById('cloud').innerHTML = cloudSVG('free');
+</script>
+</html>

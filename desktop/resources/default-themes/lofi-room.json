@@ -1,0 +1,97 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 1,
+  "metadata": {
+    "id": "lofi-room",
+    "name": "Lo-fi Room",
+    "description": "A sunlit room with plants and a record player. Warm and slow.",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ffb35c",
+      "background": "#1a100b",
+      "surface": "#1f140d",
+      "text": "#f2f4f8"
+    },
+    "typography": {
+      "ui": "system"
+    },
+    "radius": {
+      "md": 16
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "lofi-room.jpg",
+      "sha256": "857d3b00096988ff61f75f6955730ec5b96ee46b682f060ecd01e5b936f4184c",
+      "bytes": 179045
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -32,
+        "y": -120,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# reference art by other people, mood only, never shipped
+resources/wallpaper-src/refs/
+
+# kept out of the repo: Rust build output, TypeScript build files, other people's reference art, stray browser profiles
+target/
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+refs/
+*.prof/

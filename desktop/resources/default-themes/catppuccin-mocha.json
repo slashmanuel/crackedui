@@ -1,0 +1,164 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 3,
+  "metadata": {
+    "id": "catppuccin-mocha",
+    "name": "Catppuccin Mocha",
+    "description": "Soft pastels on a dark night sky.",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#cba6f7",
+      "background": "#1e1e2e",
+      "surface": "#181825",
+      "text": "#cdd6f4",
+      "pink": "#f5c2e7",
+      "peach": "#fab387",
+      "blue": "#89b4fa",
+      "green": "#a6e3a1"
+    },
+    "typography": {
+      "ui": "mono"
+    },
+    "radius": {
+      "md": 14,
+      "pill": 12
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "catppuccin-mocha.jpg",
+      "sha256": "6f43fc3239d085ec9dc72ab767e47d7410691993d2d2df76fb360c2576ca15a4",
+      "bytes": 234229
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "bottom-center", "x": 0, "y": -10, "width": "auto", "height": 64 },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}" },
+      "props": { "iconSize": 44, "autoHide": false, "pinned": [] }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "top-left", "x": 32, "y": 60, "width": 240, "height": 96 },
+      "style": { "color": "{color.text}", "font": "{typography.ui}" },
+      "props": { "hour12": false, "showDate": true }
+    },
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-center", "x": 0, "y": 0, "width": "auto", "height": 36 },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "text": "{color.text}", "radius": "{radius.pill}" },
+      "props": { "position": "top", "height": 36, "labels": false, "centered": true, "autoHide": false, "look": "pills" }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-center", "x": 0, "y": 160, "width": 620, "height": "auto" },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "hotkey": "alt+space", "width": 620, "results": 7, "webSearch": false }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-center", "x": 0, "y": 48, "width": 600, "height": 520 },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}" },
+      "props": { "columns": 5, "showRecent": true, "pinned": [] }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-right", "x": -12, "y": 48, "width": 360, "height": "auto" },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}" },
+      "props": { "toggles": ["wifi", "volume", "brightness", "night-light", "focus", "battery"], "showMedia": true }
+    },
+    {
+      "id": "calendar",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "top-left", "x": 32, "y": 172, "width": 300, "height": 200 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.blue}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "calendar", "look": "detailed", "weekStart": "monday" }
+    },
+    {
+      "id": "weather",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "top-left", "x": 32, "y": 388, "width": 230, "height": 86 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.peach}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "weather", "look": "small", "units": "c" }
+    },
+    {
+      "id": "music",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "bottom-right", "x": -32, "y": -96, "width": 230, "height": 86 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.pink}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "media", "look": "small" }
+    },
+    {
+      "id": "battery",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "bottom-right", "x": -32, "y": -198, "width": 230, "height": 86 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.green}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "battery", "look": "small" }
+    }
+  ],
+  "windows": { "border": "{color.accent}", "corners": "round" },
+  "desktop": {
+    "corner": "bottom-left",
+    "iconSize": 44,
+    "spacingX": 18,
+    "spacingY": 14,
+    "label": "{color.text}",
+    "labelShadow": true,
+    "tint": "{color.background}",
+    "tintStrength": 12
+  },
+  "shortcuts": [
+    { "id": "studio", "label": "Studio", "target": { "kind": "page", "value": "studio" }, "col": 0, "row": 0, "enabled": true },
+    { "id": "widgets", "label": "Widgets", "target": { "kind": "page", "value": "widgets" }, "col": 1, "row": 0, "enabled": true },
+    { "id": "themes", "label": "My themes", "target": { "kind": "page", "value": "themes" }, "col": 2, "row": 0, "enabled": true }
+  ]
+}

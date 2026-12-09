@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · spiral routes</title>
+<style>
+:root{--display:"Segoe UI Variable Display","SF Pro Display",system-ui,sans-serif;--text:"Segoe UI Variable Text",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace;--ink:#0b1b3a;--dim:rgba(11,27,58,.72);--faint:rgba(11,27,58,.5);--line:rgba(11,27,58,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{background:linear-gradient(180deg,#f4faff,#deefff);color:var(--ink);font:16px/1.45 var(--text)}
+.top{position:absolute;left:64px;right:64px;top:40px;display:flex;justify-content:space-between;font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.cols{position:absolute;left:64px;right:64px;top:96px;bottom:48px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.col{border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.45);padding:22px 26px;display:flex;flex-direction:column}
+.tag{font:600 14px var(--mono);letter-spacing:.1em;color:#2563eb}
+h2{margin:6px 0 0;font:650 28px/1.15 var(--display)}
+.hero{height:400px;display:grid;place-items:center}
+.hero svg{filter:drop-shadow(0 18px 30px rgba(28,70,201,.2))}
+.row{display:flex;align-items:center;gap:16px}
+.row svg{display:block}
+.bub{margin-left:auto;background:#fff;border-radius:14px 14px 14px 4px;padding:6px 12px;font-size:15px;box-shadow:0 4px 12px rgba(28,70,201,.1)}
+body.blind h2,body.blind p,body.blind .bub{visibility:hidden}
+p{margin:18px 0 0;font-size:18px;line-height:1.4}
+</style>
+<div class="top"><span>Moodshell · spiral shell routes (rough)</span><span>08.12.2026</span></div>
+<div class="cols">
+  <section class="col"><span class="tag">1</span><h2>Spiral shell</h2><div class="hero" data-r="1"></div>
+    <div class="row"><span data-i="1" data-s="64"></span><span data-i="1" data-s="32"></span><span data-i="1" data-s="16"></span><span data-r="1" data-s="48"></span><span class="bub">Tell me a mood.</span></div>
+    <p>A round spiral shell with the agent's face on it. The spiral turns while the agent thinks.</p></section>
+  <section class="col"><span class="tag">2</span><h2>Conch</h2><div class="hero" data-r="2"></div>
+    <div class="row"><span data-i="2" data-s="64"></span><span data-i="2" data-s="32"></span><span data-i="2" data-s="16"></span><span data-r="2" data-s="48"></span><span class="bub">Tell me a mood.</span></div>
+    <p>The seashell everyone knows from the beach, with the agent's face on it.</p></section>
+  <section class="col"><span class="tag">3</span><h2>Cloud snail</h2><div class="hero" data-r="3"></div>
+    <div class="row"><span data-i="3" data-s="64"></span><span data-i="3" data-s="32"></span><span data-i="3" data-s="16"></span><span data-r="3" data-s="48"></span><span class="bub">Tell me a mood.</span></div>
+    <p>Today's cloud agent, now carrying a spiral shell on its back.</p></section>
+</div>
+<script>if(location.hash==="#blind")document.body.classList.add("blind");
+const EYE = '#2f6bff', GROOVE = '#b7cfff';
+let n = 0;
+const f = (v) => v.toFixed(1);
+// a spiral shell outline: log spiral that grows by g each turn; the opening sits on the ray at angle rot.
+// returns the filled outline, the groove of the inner whorls, and the opening's inner/outer radius
+function shell(cx, cy, R, g, rot = 0) {
+  const pt = (t) => { const r = R * Math.pow(g, t / (2 * Math.PI)), a = rot - t; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  let out = '', groove = '';
+  for (let t = -2 * Math.PI; t <= 0.001; t += 0.05) { const [x, y] = pt(t); out += (out ? 'L' : 'M') + f(x) + ' ' + f(y); }
+  for (let t = -2 * Math.PI; t >= -3.9 * Math.PI; t -= 0.05) { const [x, y] = pt(t); groove += (groove ? 'L' : 'M') + f(x) + ' ' + f(y); }
+  return { out: out + 'Z', groove, r0: R / g, r1: R };
+}
+const body = (id) => `<linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="80" y1="60" x2="320" y2="360"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d3e3ff"/></linearGradient>`;
+const pills = (x, y, w, h, gap, fill) => `<g fill="${fill}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/><rect x="${x + w + gap}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/></g>`;
+// cloud from the current landing page (1024 box), scaled into the 400 box
+const PUFFS = '<rect x="262" y="520" width="500" height="250" rx="125"/><circle cx="382" cy="530" r="132"/><circle cx="522" cy="452" r="170"/><circle cx="664" cy="530" r="134"/><circle cx="304" cy="640" r="112"/><circle cx="728" cy="644" r="108"/>';
+
+const ROUTES = {
+  1: (id) => {
+    // snail-style spiral: coil at the top, face on the wide outer whorl, small glowing opening at the lower right
+    const cx = 200, cy = 166, rot = Math.PI / 4, s = shell(cx, cy, 172, 2.4, rot), mid = (s.r0 + s.r1) / 2, rx = (s.r1 - s.r0) / 2;
+    const ox = cx + mid * Math.cos(rot), oy = cy + mid * Math.sin(rot);
+    return `<defs>${body(id)}<radialGradient id="${id}m" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#9cc6ff"/><stop offset="1" stop-color="#2f6bf2"/></radialGradient><clipPath id="${id}c"><path d="${s.out}"/></clipPath></defs>
+<path d="${s.out}" fill="url(#${id}b)" stroke="#c4d8ff" stroke-width="6" stroke-linejoin="round"/>
+<path d="${s.groove}" fill="none" stroke="${GROOVE}" stroke-width="11" stroke-linecap="round" clip-path="url(#${id}c)"/>
+${pills(146, 248, 24, 54, 18, EYE)}`;
+  },
+  2: (id) => {
+    // conch on a diagonal: body whorl, then smaller whorls toward the tip; whorl shoulders bump out on the upper-left edge only
+    const B = [182, 242], T = [322, 72], d = Math.hypot(T[0] - B[0], T[1] - B[1]), u = [(T[0] - B[0]) / d, (T[1] - B[1]) / d], nn = [-u[1], u[0]];
+    const at = (sA, off) => [B[0] + sA * u[0] + off * nn[0], B[1] + sA * u[1] + off * nn[1]];
+    const whorls = [[0, 0, 116], [100, -12, 78], [156, -10, 50], [194, -7, 29], [216, -3, 14]];
+    const ua = Math.atan2(u[1], u[0]), k = Math.acos(116 / d);
+    const P1 = [B[0] + 116 * Math.cos(ua + k), B[1] + 116 * Math.sin(ua + k)], P2 = [B[0] + 116 * Math.cos(ua - k), B[1] + 116 * Math.sin(ua - k)];
+    const cone = `M${f(P2[0])} ${f(P2[1])}L${T[0]} ${T[1]}L${f(P1[0])} ${f(P1[1])}Z`;
+    const sil = `<path d="${cone}"/>` + whorls.map(([sA, off, r]) => { const [x, y] = at(sA, off); return `<circle cx="${f(x)}" cy="${f(y)}" r="${r}"/>`; }).join('');
+    const sutures = [[58, 100], [132, 64], [178, 40], [207, 22]].map(([sA, w]) => {
+      const a = at(sA - 6, -w - 10), b = at(sA + 6, w + 10), q = at(sA - 16, 0);
+      return `M${f(a[0])} ${f(a[1])}Q${f(q[0])} ${f(q[1])} ${f(b[0])} ${f(b[1])}`;
+    }).join('');
+    return `<defs>${body(id)}<clipPath id="${id}c">${sil}</clipPath></defs>
+<g fill="url(#${id}b)">${sil}</g>
+<path d="${sutures}" fill="none" stroke="${GROOVE}" stroke-width="9" stroke-linecap="round" clip-path="url(#${id}c)"/>
+${pills(146, 240, 26, 56, 22, EYE)}`;
+  },
+  3: (id) => {
+    const s = shell(270, 132, 92, 2.5, Math.PI / 2);
+    return `<defs>${body(id)}<linearGradient id="${id}cb" gradientUnits="userSpaceOnUse" x1="220" y1="280" x2="820" y2="780"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d3e3ff"/></linearGradient><clipPath id="${id}c"><path d="${s.out}"/></clipPath></defs>
+<g transform="translate(-6 14) scale(.39)" fill="url(#${id}cb)">${PUFFS}</g>
+<path d="${s.out}" fill="url(#${id}b)" stroke="#c4d8ff" stroke-width="6" stroke-linejoin="round"/>
+<path d="${s.groove}" fill="none" stroke="${GROOVE}" stroke-width="9" stroke-linecap="round" clip-path="url(#${id}c)"/>
+${pills(118, 214, 20, 46, 18, EYE)}`;
+  },
+};
+const svg = (r, size, tile) => {
+  const id = 'r' + (++n), art = ROUTES[r](id);
+  if (!tile) return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" aria-hidden="true">${art}</svg>`;
+  return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}t" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset="1" stop-color="#7AD7FF"/></linearGradient></defs><rect width="400" height="400" rx="90" fill="url(#${id}t)"/><g transform="translate(200 206) scale(.84) translate(-200 -206)">${art}</g></svg>`;
+};
+document.querySelectorAll('[data-r]').forEach((el) => { el.innerHTML = svg(el.dataset.r, +(el.dataset.s || 380), false); });
+document.querySelectorAll('[data-i]').forEach((el) => { el.innerHTML = svg(el.dataset.i, +el.dataset.s, true); });
+</script>
+</html>
