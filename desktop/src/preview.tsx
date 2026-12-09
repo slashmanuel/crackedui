@@ -1,6 +1,7 @@
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
 import { ImagePlus, Maximize2, Monitor } from "lucide-react";
 import { useTrial } from "./trial-state";
+import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
 import { assetOf, BUILT_IN, knownPicture, shippedWall, usePictures, useWallUrl } from "./pictures";
 import { resolve, TEMPLATES, type UiFont, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
 import { FONT, place, px, ScreenCtx, type Frame } from "./frame";
@@ -91,7 +92,8 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
     const ro = new ResizeObserver(fit); ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const chosen = useWallUrl(t, small ?? true), url = small === null ? null : chosen;
+  const sched = useScheduledWall(t, small ?? true); // the time-of-day picture, while that setting is on (Wallpaper page)
+  const chosen = useWallUrl(t, small ?? true), url = small === null ? null : sched ? sched.url : chosen;
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
   const dock = dockOf(t), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
@@ -104,6 +106,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
   const lift = dock.frame.anchor.startsWith("bottom") && !mac ? taskbarLift(t) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
   const clockPx = clock ? Math.max(1, clock.frame.height === "auto" ? 44 : clock.frame.height * 0.46) : 1; // the time's height in screen px
   const background = `${url ? `url("${url}")` : "none"} center / ${wall.fit === "cover" || wall.fit === "contain" ? wall.fit : "auto"} ${wall.fit === "tile" ? "repeat" : "no-repeat"}, ${color.background ?? "#000000"}`;
+  useSlotFade(fig, background, !!sched);
   usePreviewMotion(fig, t.metadata.id, background, { // what each part's look depends on: when one changes, a ring shows where
     ...Object.fromEntries(t.components.map((c) => [c.type, JSON.stringify(c)])),
     wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text]), clock: JSON.stringify([clock, text]),
@@ -157,7 +160,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
       className={`relative aspect-video w-full overflow-hidden rounded-[10px] border border-line [container-type:inline-size] ${canvas?.selected === "wallpaper" ? "outline-2 outline-offset-2 outline-accent-fill" : ""}`}
       style={{ background, fontFamily: FONT[clock ? (resolve(t, clock.style.font) as UiFont) : "system"], ...(own && { aspectRatio: `${screen.w} / ${screen.h}`, "--u": `calc(100cqw / ${screen.w})` } as CSSProperties) }}
     >
-      <Suspense fallback={null}><LiveWall t={t} url={url} /></Suspense>
+      <Suspense fallback={null}><LiveWall t={sched?.theme ?? t} url={url} /></Suspense>
       {mac ? <ScreenCtx.Provider value={area}><div data-screen="" data-inset={inset} className="absolute inset-x-0 bottom-0" style={{ top: px(inset) }}>{parts}</div></ScreenCtx.Provider> : parts}
       <ShellLayer t={t} open={open} now={now} mac={mac} />
       {!mac && <DashboardLayer t={t} now={now} start={dashboard} interactive={small === false} />}{/* over the taskbar, as before */}

@@ -10,6 +10,7 @@ import type { Theme } from "./schema/theme";
 import type { ReactNode } from "react";
 import { Monitor } from "lucide-react";
 import { useOs } from "./computer";
+import { ScheduleSection } from "./wall-schedule-ui";
 
 /*
  * Pages for one part of the theme (Dock, Wallpaper, Widgets): a large preview and only that part's settings.
@@ -63,8 +64,10 @@ export const DockPage = () => (
     onMac={{ notes: ["On a Mac, Apple's Dock stays, with its own glass and icons, so the preview draws it that way. The preview puts it where your theme says and at its icon size, to show how the desktop fits around it. The colours here are for Windows."] }} about="The app's own dock: where it sits, icon size, gap from the edge, auto-hide and colours." notes={["Magnification and the space between icons need a newer theme format, so they aren't here yet."]} />
 );
 
+// the time-of-day settings live on this page only; the Studio's wallpaper settings stay as they were
+const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><ScheduleSection /></>;
 export const WallpaperPage = () => (
-  <PartPage id="wallpaper" Inspector={INSPECTORS.wallpaper} title="Wallpaper" about="The picture behind your desktop and how it fills the screen."
+  <PartPage id="wallpaper" Inspector={WallpaperSettings} title="Wallpaper" about="The picture behind your desktop and how it fills the screen."
     notes={["One picture for your main screen. Different pictures per monitor come with the desktop app."]} />
 );
 
