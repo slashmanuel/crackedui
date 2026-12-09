@@ -27,7 +27,7 @@ describe("what's inside a theme", () => {
     for (const t of shipped) {
       const s = inside(t);
       expect(s.parts[0]).toBe("Wallpaper");
-      expect(s.parts.length + s.leavesAlone.length).toBe(14 + s.parts.filter((p) => ["Side rail", "Dashboard", "Screen frame", "Motion", "Island"].includes(p)).length);
+      expect(s.parts.length + s.leavesAlone.length).toBe(14 + s.parts.filter((p) => ["Side rail", "Dashboard", "Screen frame", "Motion", "Island", "Window layout"].includes(p)).length);
       expect(s.files.reduce((n, f) => n + parseInt(f), 0)).toBe(t.assets.length);
       expect(s.pins).toBe(t.components.reduce((n, c) => n + ("pinned" in c.props ? c.props.pinned.length : 0), 0));
     }

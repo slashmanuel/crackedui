@@ -4,17 +4,17 @@ import type { Theme } from "./schema/theme";
  * What a theme holds and what it can't do, worked out from the file alone, so the summary can't disagree with it.
  * The safety lines rest on the format: every field is checked, unknown fields are refused, and files are named, never linked.
  */
-type Part = Theme["components"][number]["type"] | "wallpaper" | "windows" | "cursor" | "sounds" | "desktop" | "shortcuts" | "edge" | "motion";
+type Part = Theme["components"][number]["type"] | "wallpaper" | "windows" | "cursor" | "sounds" | "desktop" | "shortcuts" | "edge" | "motion" | "layout";
 export const PART_NAME: Record<Part, string> = {
   wallpaper: "Wallpaper", dock: "Dock", clock: "Clock", taskbar: "Taskbar", launcher: "Launcher", start: "Start panel",
   tray: "Quick settings", windows: "Window style", cursor: "Cursor", sounds: "Sounds", desktop: "Desktop", shortcuts: "Desktop shortcuts", widget: "Widgets",
-  rail: "Side rail", dashboard: "Dashboard", edge: "Screen frame", motion: "Motion", notifications: "Notification panel", island: "Island",
+  rail: "Side rail", dashboard: "Dashboard", edge: "Screen frame", motion: "Motion", notifications: "Notification panel", island: "Island", layout: "Window layout",
 };
-/** Format 4 parts and the island add something Windows has no version of, so a theme without them leaves nothing alone. */
-export const EXTRAS: Part[] = ["rail", "dashboard", "edge", "motion", "island"];
+/** Format 4 parts, the island and a window layout add something a theme on Windows never had, so a theme without them leaves nothing alone. */
+export const EXTRAS: Part[] = ["rail", "dashboard", "edge", "motion", "island", "layout"];
 const FILE_NAME = { image: ["picture", "pictures"], cursor: ["cursor", "cursors"], sound: ["sound", "sounds"], icon: ["icon", "icons"] } as const;
 /** The fields this summary reads, and the ones it knowingly leaves out because they don't change what you see. */
-export const READS: (keyof Theme)[] = ["assets", "displays", "components", "windows", "cursor", "sounds", "desktop", "shortcuts", "edge", "motion"];
+export const READS: (keyof Theme)[] = ["assets", "displays", "components", "windows", "cursor", "sounds", "desktop", "shortcuts", "edge", "motion", "layout"];
 export const SKIPS: (keyof Theme)[] = ["format", "schemaVersion", "metadata", "compatibility", "designTokens"];
 
 export function inside(t: Theme) {
@@ -25,6 +25,7 @@ export function inside(t: Theme) {
   if (t.desktop) has.add("desktop");
   if (t.edge) has.add("edge");
   if (t.motion) has.add("motion");
+  if (t.layout) has.add("layout");
   const cuts = t.shortcuts ?? [];
   if (cuts.length) has.add("shortcuts");
   const all = Object.keys(PART_NAME) as Part[];

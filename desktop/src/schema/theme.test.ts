@@ -95,6 +95,28 @@ describe("theme contract v1", () => {
     expect(checkTheme({ ...v6, components: [...t.components, { ...notes, props: { showCalendar: true, extra: 1 } }] }).ok).toBe(false); // unknown fields are refused
   });
 
+  it("reads dock magnification and a window layout as format 6, within their limits", async () => {
+    const t = structuredClone(TEMPLATES[0]);
+    const dock = t.components.find((c) => c.type === "dock")!;
+    if (dock.type !== "dock") throw new Error("the first template has a dock");
+    dock.props.magnify = 160;
+    expect(settleVersion(structuredClone(t)).schemaVersion).toBe(6);
+    expect(checkTheme(settleVersion(structuredClone(t))).ok).toBe(true);
+    dock.props.magnify = 250;
+    expect(checkTheme(settleVersion(structuredClone(t))).ok).toBe(false);
+    delete dock.props.magnify;
+    expect(settleVersion(structuredClone(t)).schemaVersion).toBeLessThan(6);
+    const laid = settleVersion({ ...structuredClone(t), layout: { id: "main-notes", gap: 8 } });
+    expect(laid.schemaVersion).toBe(6);
+    expect(checkTheme(laid).ok).toBe(true);
+    expect(checkTheme({ ...laid, layout: { id: "made-up", gap: 8 } }).ok).toBe(false);
+    expect(checkTheme({ ...laid, layout: { id: "side", gap: 12 } }).ok).toBe(false);
+    expect(checkTheme({ ...laid, schemaVersion: 5 })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^schemaVersion: this theme uses theme format 6/)] });
+    const { LAYOUTS, GAPS } = await import("../layouts"); // the file can name only layouts and gaps the app has
+    expect(LAYOUTS.map((l) => l.id)).toEqual(["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"]);
+    expect(GAPS.map((g) => g.v)).toEqual([0, 8, 16]);
+  });
+
   it("follows token links, and leaves literals alone", () => {
     const t = TEMPLATES.find((x) => x.metadata.id === "midnight-city")!;
     const dock = t.components.find((c) => c.type === "dock")!;

@@ -71,7 +71,8 @@ export const DockComponent = z.strictObject({
   ...base,
   type: z.literal("dock"),
   style: z.strictObject({ background: colorValue, accent: colorValue, radius: radiusValue }),
-  props: z.strictObject({ iconSize: whole(32, 80), autoHide: z.boolean(), pinned: z.array(PinnedApp).max(24) }),
+  // magnify (format 6): how big the icon under the pointer grows, in percent of iconSize, as on a Mac. Left out, icons stay still
+  props: z.strictObject({ iconSize: whole(32, 80), autoHide: z.boolean(), pinned: z.array(PinnedApp).max(24), magnify: whole(110, 200).optional() }),
 });
 export const ClockComponent = z.strictObject({
   ...base,
@@ -195,6 +196,11 @@ const STYLE_GROUP: Record<Component["type"], Record<string, keyof Theme["designT
   island: { background: "color", accent: "color", text: "color" },
 };
 
+/** The window layouts the app ships (src/layouts.ts LAYOUTS, kept equal by a test), and the gaps it offers between windows. */
+export const LAYOUT_IDS = ["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"] as const;
+/** A theme's window layout (format 6): one of the app's layouts and its gap. Windows are arranged by the app, never by the file. */
+const ThemeLayout = z.strictObject({ id: z.enum(LAYOUT_IDS), gap: z.union([z.literal(0), z.literal(8), z.literal(16)]) });
+
 /** Border colour and corner style, for the app's own windows only: Windows lets an app set these on its own windows and no others. */
 export const WindowCorners = z.enum(["default", "round", "small", "square"]);
 const WindowStyle = z.strictObject({ border: colorValue, corners: WindowCorners });
@@ -271,6 +277,7 @@ const Shape = z.strictObject({
   shortcuts: z.array(Shortcut).max(48).optional(),
   edge: EdgeStyle.optional(),
   motion: MotionStyle.optional(),
+  layout: ThemeLayout.optional(),
 });
 export type Theme = z.infer<typeof Shape>;
 /** Every top-level field a theme can have, so summaries of a theme can prove they cover all of them. */
@@ -292,9 +299,10 @@ export const usesV4 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "edge"
   || t.components.some((c) => (V4_TYPES as readonly string[]).includes(c.type) || (c.type === "taskbar" && (c.props.items !== undefined || c.props.trayIcons !== undefined)));
 /** True when a theme uses anything from version 5, so it must say schemaVersion 5: so far, listing "macos" as a platform. */
 export const usesV5 = (t: Partial<Pick<Theme, "compatibility">>) => !!t.compatibility?.platforms.includes("macos");
-/** True when a theme uses anything from version 6, so it must say schemaVersion 6: a clock face, the notification panel or the island. */
-export const usesV6 = (t: Pick<Theme, "components">) =>
-  t.components.some((c) => (V6_TYPES as readonly string[]).includes(c.type) || (c.type === "clock" && c.props.face !== undefined));
+/** True when a theme uses anything from version 6, so it must say schemaVersion 6: a clock face, the notification panel, the
+ *  island, dock magnification or a window layout. */
+export const usesV6 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "layout">>) => !!t.layout
+  || t.components.some((c) => (V6_TYPES as readonly string[]).includes(c.type) || (c.type === "clock" && c.props.face !== undefined) || (c.type === "dock" && c.props.magnify !== undefined));
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
