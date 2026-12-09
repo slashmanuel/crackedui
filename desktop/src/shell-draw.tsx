@@ -1,15 +1,16 @@
 import { WidgetView, type WidgetPart } from "./widgets-draw";
 import { createContext, Fragment, useContext, type CSSProperties } from "react";
-import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
+import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { MENU_H, TrafficLights } from "./mac-draw";
+import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
 import { resolve, type Component, type LauncherComponent, type StartComponent, type TaskbarComponent, type TaskbarItem, type Theme, type TrayComponent, type UiFont } from "./schema/theme";
 
 /*
  * How the format 2 parts look in a preview. All of them are drawn by the app itself; none of this touches the real
  * Windows taskbar or Start menu. Placeholder apps are plain shapes, never invented app names or icons.
  */
-export type Popup = "launcher" | "start" | "tray" | "windows";
+export type Popup = "launcher" | "start" | "tray" | "windows" | "overflow";
 type Of<T extends Component["type"]> = Extract<Component, { type: T }>;
 export const partOf = <T extends Component["type"]>(t: Theme, type: T) => t.components.find((c): c is Of<T> => c.type === type);
 
@@ -77,12 +78,41 @@ const bar = (w: string, n: number, color: string): CSSProperties => ({ width: w,
 /** Your language as a short tag, as a custom top bar shows it: "EN", "IT". */
 const lang = () => (typeof navigator === "object" && navigator.language ? navigator.language.slice(0, 2).toUpperCase() : "EN");
 
+/** Other apps' tray icons, as plain shapes (never real apps' icons): the pinned ones sit beside Quick settings, the rest wait in a flyout
+ *  behind the chevron. Hidden ones aren't drawn. The flyout hangs off the chevron so it opens where the chevron is, in the bar's colours. */
+const SHAPE: Record<Shape, CSSProperties> = {
+  circle: { borderRadius: "50%" }, square: { borderRadius: "22%" },
+  triangle: { clipPath: "polygon(50% 8%, 96% 92%, 4% 92%)" }, diamond: { clipPath: "polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%)" },
+};
+function TrayApps({ b, bg, accent, text, size, open, style, className }: { b: TaskbarComponent; bg: string; accent: string; text: string; size: number; open?: Popup; style?: CSSProperties; className?: string }) {
+  const place = useTrayApps((s) => s.place), pinned = trayAppsAt(place, "taskbar"), rest = trayAppsAt(place, "overflow"), top = b.props.position === "top";
+  if (!pinned.length && !rest.length) return null;
+  const shape = (a: { id: string; shape: Shape }, i: number) => <span key={a.id} data-tray-app={a.id} style={{ ...icon(size), ...SHAPE[a.shape], background: i % 2 ? `${text}b0` : accent }} />;
+  const Chevron = top ? ChevronDown : ChevronUp;
+  return (
+    <span data-tray-apps className={`flex items-center ${className ?? ""}`} style={{ gap: px(8), ...style }}>
+      {pinned.map(shape)}
+      {rest.length > 0 && (
+        <span data-tray-chevron className="relative flex">
+          <Chevron aria-hidden style={icon(size)} />
+          {open === "overflow" && (
+            <span data-part="overflow" className="absolute flex items-center" style={{
+              [top ? "top" : "bottom"]: `calc(100% + ${px((b.props.height - size) / 2 + 10)})`, left: "50%", transform: "translateX(-50%)", gap: px(10), padding: px(10), borderRadius: px(10),
+              background: `${bg}f2`, color: text, boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(12)} ${px(32)} rgba(0,0,0,.4)`, backdropFilter: "blur(18px)",
+            }}>{rest.map(shape)}</span>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /*
  * The pills look (format 3): no bar, just floating capsules, the way many custom top bars look. The date and time sit on the
  * left, the apps in the middle, and each quick settings button in its own pill on the right, ending with the pill that opens
  * Quick settings. Shapes only, no invented numbers: the battery shows its icon, not a made-up charge.
  */
-function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
+function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
   const ons = useContext(TogglesCtx);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
@@ -98,6 +128,7 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
     : k === "start" ? <span key={k} data-item={k} style={pill(tall * 0.32)}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
+        <TrayApps b={b} bg={bg} accent={accent} text={text} size={size} open={open} style={pill(tall * 0.32)} />
         {keys.map((x) => { const I = iconOf(x, ons); return <span key={x} data-toggle={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
         <span data-item="tray" style={{ ...pill(tall * 0.32), background: `${accent}e6`, color: bg }}><SlidersHorizontal aria-hidden style={icon(size)} /></span>
       </Fragment>
@@ -123,16 +154,17 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
   );
 }
 
-function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
+function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
   const ons = useContext(TogglesCtx);
-  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} />;
+  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} />;
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap" };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
-    : k === "tray" ? <span key={k} data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons); return <I key={x} data-toggle={x} aria-hidden style={icon(h * 0.3)} />; }) : <SlidersHorizontal aria-hidden style={icon(h * 0.3)} />/* none picked: still something that opens Quick settings */}</span>
+    : k === "tray" ? <Fragment key={k}><TrayApps b={b} bg={bg} accent={accent} text={text} size={h * 0.3} open={open} />{/* beside Quick settings, not inside it, so its button doesn't cover them */}
+        <span data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons); return <I key={x} data-toggle={x} aria-hidden style={icon(h * 0.3)} />; }) : <SlidersHorizontal aria-hidden style={icon(h * 0.3)} />/* none picked: still something that opens Quick settings */}</span></Fragment>
     : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
     : null;
   return (
@@ -298,7 +330,7 @@ export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now:
     <>
       {/* widgets sit on the wallpaper, under the taskbar and any pop-up */}
       {!mac && <WidgetsLayer t={t} now={now} />}
-      {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} /></div> : <Taskbar t={t} b={bar} now={now} />)}
+      {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} open={open} /></div> : <Taskbar t={t} b={bar} now={now} open={open} />)}
       {pop && open !== "windows" && <div aria-hidden className="absolute inset-0 bg-black/25" />}
       {pop}
     </>

@@ -112,6 +112,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
       add('[data-part="taskbar"] [data-item="search"]', "search", "Search", "launcher", !mac && !!partOf(t, "launcher"));
       add('[data-part="taskbar"] [data-item="tray"]', "tray", "Quick settings", "tray", !mac && !!partOf(t, "tray"));
       add('[data-part="taskbar"] [data-toggle="volume"]', "volume", "Volume", "tray", !mac); // after the tray, so it sits on top of it in the bar look
+      add('[data-part="taskbar"] [data-tray-chevron]', "overflow", "Show hidden icons", "overflow"); // after the tray and volume, so it sits on top; on a Mac too, other apps' icons aren't Windows only
       add('[data-part="window"] [data-item="close"]', "close", "Close window", "close");
       if (pop === "tray" && canToggle) all('[data-part="tray"] [data-switch]').forEach((e) => { // last, so they sit on top
         const k = e.getAttribute("data-switch") as Toggle;
@@ -139,7 +140,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
     <button key={s.key} type="button" aria-label={s.label} aria-pressed={ons.has(s.toggle)} onClick={(e) => { e.stopPropagation(); onToggle?.(s.toggle!); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ) : (
-    <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
+    <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" || s.act === "overflow" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
       onClick={(e) => { e.stopPropagation(); if (s.act === "windows") setWin(s.key); onPick(s.act, e.currentTarget); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ))}
