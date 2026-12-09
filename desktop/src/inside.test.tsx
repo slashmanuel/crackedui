@@ -79,7 +79,8 @@ describe("previewing templates with the keyboard", () => {
     await open("/dashboard");
     const group = await screen.findByRole("radiogroup", { name: "Start from a template" });
     const radios = within(group).getAllByRole("radio");
-    const now = radios.find((r) => (r as HTMLInputElement).checked)!, i = radios.indexOf(now), next = TEMPLATES[(i + 1) % TEMPLATES.length];
+    expect(radios.filter((r) => (r as HTMLInputElement).checked)).toHaveLength(0); // a first visit: the app starts on Midnight City, but nothing is picked yet
+    const now = radios.find((r) => (r as HTMLInputElement).value === "midnight-city")!, i = radios.indexOf(now), next = TEMPLATES[(i + 1) % TEMPLATES.length];
     now.focus();
     fireEvent.keyDown(now, { key: "ArrowRight" });
     expect(document.activeElement).toBe(radios[(i + 1) % radios.length]);
