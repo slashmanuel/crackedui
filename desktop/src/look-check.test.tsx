@@ -166,8 +166,12 @@ describe("look check card", () => {
     expect(folded.querySelectorAll("li[data-ok=true]").length).toBe(card.querySelectorAll("li").length);
   });
 
-  it("Cloud Nine's own dock passes: its pink reaches 3:1 on its pale surface (9 Dec 2026, was 2.4:1)", () => {
-    expect(findings(templateById("cloud-nine"), plain([250, 240, 250])).find((f) => f.id === "dock")!.ok).toBe(true);
+  it("Cloud Nine's own dock passes the edit bar's check: its pink reaches 3:1 on the dock as drawn (9 Dec 2026, was 2.4:1)", () => {
+    const t = templateById("cloud-nine"), c = t.designTokens.color;
+    const under = [212, 160, 183]; // its wallpaper under the dock, measured in Chrome with under() on 9 Dec 2026
+    const dock = rgb(c.surface).map((v, i) => v * 0.8 + under[i] * 0.2); // as useDockContrast draws it: the surface at 80%
+    expect(ratio(rgb(c.accent), dock)).toBeGreaterThanOrEqual(3);
+    expect(findings(t, plain([250, 240, 250])).find((f) => f.id === "dock")!.ok).toBe(true);
   });
 
   it("offers the wallpaper's own colours as accents, names them for screen readers, and marks the one in use", async () => {

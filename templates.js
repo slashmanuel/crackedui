@@ -469,7 +469,7 @@ window.CRACKEDUI_TEMPLATES = [
     },
     "designTokens": {
       "color": {
-        "accent": "#ff2991",
+        "accent": "#ec2f8a",
         "background": "#f6eaf3",
         "surface": "#fff7fb",
         "text": "#3a2546"
