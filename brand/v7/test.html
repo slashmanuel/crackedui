@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+body{margin:0;width:1600px;height:900px;background:linear-gradient(180deg,#f4faff,#deefff);display:flex;align-items:center;gap:40px;padding:40px;box-sizing:border-box;flex-wrap:wrap}
+.b{width:440px;height:440px}.i{display:inline-block}
+.row{display:flex;gap:24px;align-items:center}
+</style>
+<div class="b" id="hero"></div>
+<div>
+  <div class="row"><span class="i" style="width:132px;height:132px" data-o='{"tile":true}'></span><span class="i" style="width:64px;height:64px" data-o='{"tile":true}'></span><span class="i" style="width:32px;height:32px" data-o='{"tile":true,"small":true}'></span><span class="i" style="width:16px;height:16px" data-o='{"tile":true,"small":true}'></span><span class="i" style="width:132px;height:132px" data-o='{"tile":true,"dark":true}'></span></div>
+  <div class="row" style="margin-top:40px"><span class="i" style="width:150px;height:150px" data-o='{"mood":"study"}'></span><span class="i" style="width:150px;height:150px" data-o='{"mood":"gaming"}'></span><span class="i" style="width:150px;height:150px" data-o='{"mood":"cozy","eyes":"happy"}'></span><span class="i" style="width:150px;height:150px" data-o='{"mood":"anime","eyes":"closed"}'></span></div>
+</div>
+<script src="spiral.js"></script>
+<script>
+document.getElementById('hero').innerHTML = spiralSVG({});
+document.querySelectorAll('[data-o]').forEach((el) => { el.innerHTML = spiralSVG(JSON.parse(el.dataset.o)); });
+</script>

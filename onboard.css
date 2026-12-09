@@ -55,6 +55,42 @@
 .ob-seg button em { position: absolute; top: 9px; right: calc(50% - 21px); width: 7px; height: 7px; border-radius: 50%; background: var(--ob-acc); box-shadow: 0 0 0 2px rgba(10, 13, 19, 0.6); }
 .ob-does { min-height: 4.6em; margin: 16px 0 22px; font-size: 14px; line-height: 1.55; color: rgba(238, 241, 246, 0.62); }
 
+/* hover card: glides between devices, lists what each OS lets CrackedUI change */
+.ob-segwrap { position: relative; }
+.ob-hov { position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--hw, 0); transform: translateX(var(--hx, 0)); border-radius: 12px; background: rgba(255, 255, 255, 0.07);
+  opacity: 0; transition: opacity 200ms var(--ease), transform 460ms var(--ob-spring), width 460ms var(--ob-spring); pointer-events: none; }
+.ob-seg.hovering .ob-hov { opacity: 1; }
+.ob-tip { position: absolute; z-index: 5; top: calc(100% + 12px); left: 0; width: 304px; max-width: 100%;
+  transform: translate3d(var(--x, 0), -6px, 0) scale(0.97); transform-origin: var(--nub, 50%) 0; opacity: 0; pointer-events: none;
+  padding: 14px 16px 12px; border-radius: 16px; color: #eef1f6;
+  background: rgba(14, 17, 23, 0.96); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 48px rgba(0, 0, 0, 0.5);
+  transition: opacity 180ms var(--ease), transform 520ms var(--ob-spring); }
+.ob-tip.on { opacity: 1; transform: translate3d(var(--x, 0), 0, 0) scale(1); }
+.ob-tip.jump { transition: none; }
+.ob-tip-nub { position: absolute; top: -6px; left: var(--nub, 50%); width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); border-radius: 3px 0 0 0;
+  background: rgba(14, 17, 23, 0.96); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1); transition: left 520ms var(--ob-spring); }
+.ob-tip.jump .ob-tip-nub { transition: none; }
+.ob-tip-in.swap { animation: ob-swap 300ms var(--ease) both; }
+@keyframes ob-swap { from { opacity: 0.2; filter: blur(3px); } }
+.ob-tip header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.ob-tip header b { font-size: 14px; letter-spacing: -0.01em; }
+.ob-meter { display: flex; gap: 3px; }
+.ob-meter i { width: 14px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
+.ob-meter .m-y { background: var(--ob-acc); }
+.ob-meter .m-p { background: linear-gradient(90deg, var(--ob-acc) 50%, rgba(255, 255, 255, 0.14) 0); }
+.ob-tip ul { margin: 0; padding: 0; list-style: none; }
+.ob-tip li { display: grid; grid-template-columns: 16px 74px 1fr; align-items: center; gap: 8px; padding: 5px 0; font-size: 12.5px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.ob-tip li b { font-weight: 600; }
+.ob-tip li small { font-size: 12px; color: rgba(238, 241, 246, 0.66); }
+.ob-tip li.r-n b, .ob-tip li.r-n small { color: rgba(238, 241, 246, 0.42); }
+.ob-mk { position: relative; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22); }
+.r-y .ob-mk { background: var(--ob-acc); box-shadow: none; }
+.r-y .ob-mk::after { content: ""; position: absolute; left: 4.6px; top: 2.6px; width: 3px; height: 6px; border: solid var(--ob-on-acc); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.r-p .ob-mk { background: linear-gradient(90deg, var(--ob-acc) 50%, transparent 0); box-shadow: inset 0 0 0 1.5px var(--ob-acc); }
+.r-n .ob-mk::after { content: ""; position: absolute; left: 4px; right: 4px; top: 6.25px; height: 1.5px; border-radius: 1px; background: rgba(255, 255, 255, 0.32); }
+.ob-tip footer { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 11.5px; color: rgba(238, 241, 246, 0.5); }
+
 /* template list: one row per look, accent ring marks the pick */
 .ob-tpls { display: grid; gap: 6px; margin-bottom: 26px; }
 .ob-tpls button { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 14px; padding: 7px 14px 7px 7px; border: 0; border-radius: 14px; cursor: pointer; text-align: left;
@@ -196,3 +232,15 @@
 @media (prefers-reduced-transparency: reduce) {
   .ob { -webkit-backdrop-filter: none; backdrop-filter: none; background: #07090d; }
 }
+
+/* macOS: window controls move to the left as three coloured dots (close, minimize, float), the way Mac windows do it */
+html[data-os="macos"] .win-actions { gap: 0; margin-left: -4px; } /* onboard.js moves them first in the bar */
+html[data-os="macos"] .win-actions .wbtn { width: 22px; height: 22px; padding: 0; border-radius: 50%; color: transparent; background: radial-gradient(circle, var(--dot) 0 6px, transparent 6.5px); }
+html[data-os="macos"] .win-actions .wbtn:hover, html[data-os="macos"] .win-actions .wbtn[data-act="close"]:hover { background: radial-gradient(circle, var(--dot) 0 6px, transparent 6.5px); color: rgba(0, 0, 0, 0.6); }
+html[data-os="macos"] .win-bar:hover .wbtn, html[data-os="macos"] .wbtn:focus-visible { color: rgba(0, 0, 0, 0.6); }
+html[data-os="macos"] .win-actions .wbtn svg { width: 9px; height: 9px; stroke-width: 2.8; }
+html[data-os="macos"] .wbtn[data-act="close"] { --dot: #ff5f57; }
+html[data-os="macos"] .wbtn[data-act="min"] { --dot: #febc2e; }
+html[data-os="macos"] .wbtn[data-act="float"] { --dot: #28c840; }
+html[data-os="macos"] .win:not(.focused) .wbtn { --dot: rgba(128, 128, 128, 0.45); }
+html[data-os="macos"] .wbtn:disabled { opacity: 0.4; }

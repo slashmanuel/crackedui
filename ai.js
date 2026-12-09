@@ -57,6 +57,7 @@ function generatedTheme(prompt) {
 const APP_WORDS = {
   terminal: /terminal|shell|console|command line/, notes: /\bnotes?\b|journal|todo|to-do|writ/, files: /\bfiles?\b|folders?|finder/,
   music: /music|song|playlist|lofi|lo-fi|tunes/, monitor: /monitor|cpu|stats|performance|system load/, settings: /settings|preferences/,
+  tasks: /tasks?|to-?do list|checklist/, study: /study app|flashcards?|exams?/, focus: /timer|pomodoro|focus (app|timer|session)/, reflex: /reflex|aim (game|trainer)|game/,
 };
 const PRESETS = [
   [/cod(e|ing)|program|develop|dev setup|hack/, ['terminal', 'notes', 'monitor']],
@@ -93,7 +94,7 @@ function offlinePlan(prompt) {
     said.push(`set ${layout || state.layout} layout${gap != null ? `, ${gap}px gaps` : ''}`);
   }
 
-  const named = APP_IDS.filter((id) => APP_WORDS[id].test(p));
+  const named = APP_IDS.filter((id) => APP_WORDS[id]?.test(p)); // apps without words (Studio, Search) are never opened by name
   if (closing) {
     const all = /\b(all|everything|every window)\b/.test(p);
     calls.push({ name: 'close_apps', input: { apps: all ? ['all'] : named } });
@@ -178,29 +179,39 @@ async function runCalls(calls) {
 }
 
 /* ---------- ask ---------- */
-let aiBusy = false, lastPrompt = '', undoState = null;
+let aiBusy = false, lastPrompt = '', undoState = null, aiRun = 0; // aiRun numbers each request, so an Undo knows if it is still the latest
+// plan and act; returns { run, mode, error, model, done, say }, or null when busy or empty
+async function runAI(prompt) {
+  prompt = String(prompt).trim().slice(0, 600);
+  if (!prompt || aiBusy) return null;
+  aiBusy = true; lastPrompt = prompt;
+  const run = ++aiRun;
+  try {
+    const before = { wallpaper: state.wallpaper, custom: state.custom, layout: state.layout, gap: state.gap };
+    let res = null, error = null;
+    try {
+      const r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, screen: snapshotScreen() }) });
+      const j = await r.json().catch(() => null);
+      if (r.ok) res = j; else if (j?.error) error = j.error;
+    } catch { /* no server: offline */ }
+    let mode = 'offline', calls;
+    if (res?.mode === 'live') {
+      mode = 'live';
+      calls = Array.isArray(res.calls) ? res.calls : [];
+      if (!calls.some((c) => c.name === 'say')) calls.push({ name: 'say', input: { message: res.text || 'Done.' } });
+    } else calls = offlinePlan(prompt);
+    const out = await runCalls(calls);
+    const looked = state.wallpaper !== before.wallpaper || state.custom !== before.custom || state.layout !== before.layout || state.gap !== before.gap;
+    undoState = looked ? before : null; // Undo restores the look only (theme, wallpaper, layout), so it is offered only when that changed
+    return { run, mode, error, model: res?.model, ...out };
+  } finally { aiBusy = false; }
+}
 async function askAI(prompt) {
   prompt = String(prompt).trim().slice(0, 600);
   if (!prompt || aiBusy) return;
-  aiBusy = true; lastPrompt = prompt;
-  const before = { wallpaper: state.wallpaper, custom: state.custom, layout: state.layout, gap: state.gap };
   showAICard({ thinking: true, prompt });
-  let res = null, error = null;
-  try {
-    const r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, screen: snapshotScreen() }) });
-    const j = await r.json().catch(() => null);
-    if (r.ok) res = j; else if (j?.error) error = j.error;
-  } catch { /* no server: offline */ }
-  let mode = 'offline', calls;
-  if (res?.mode === 'live') {
-    mode = 'live';
-    calls = Array.isArray(res.calls) ? res.calls : [];
-    if (!calls.some((c) => c.name === 'say')) calls.push({ name: 'say', input: { message: res.text || 'Done.' } });
-  } else calls = offlinePlan(prompt);
-  const out = await runCalls(calls);
-  undoState = out.done.length ? before : null;
-  showAICard({ mode, error, model: res?.model, ...out });
-  aiBusy = false;
+  const r = await runAI(prompt);
+  if (r) showAICard(r);
 }
 function undoAI() {
   if (!undoState) return;

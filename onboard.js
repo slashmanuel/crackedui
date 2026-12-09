@@ -15,6 +15,15 @@
       icon: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5h3"/>' },
   };
   const ORDER = Object.keys(OS);
+  // the hover card: what CrackedUI can change on each OS, from docs/platform-plan.md (y planned, p partly, n no)
+  const ROWS = [['bar', 'Top bar'], ['dock', 'Dock'], ['tiling', 'Tiling'], ['launcher', 'Launcher'], ['widgets', 'Widgets'], ['wallpaper', 'Wallpaper']];
+  const CAN = {
+    windows: { bar: ['y', 'Replaces the taskbar'], dock: ['y', 'Your own dock'], tiling: ['y', 'Windows snap into tiles'], launcher: ['y', 'Search apps and actions'], widgets: ['y', 'On the desktop'], wallpaper: ['y', 'Any template'] },
+    macos: { bar: ['p', 'Sits beside Apple’s menu bar'], dock: ['n', 'Apple’s Dock stays'], tiling: ['y', 'Windows snap into tiles'], launcher: ['n', 'Not in the plan yet'], widgets: ['y', 'On the desktop'], wallpaper: ['y', 'Any template'] },
+    android: { bar: ['n', 'The status bar stays'], dock: ['y', 'Home screen dock'], tiling: ['n', 'Phone apps stay full screen'], launcher: ['y', 'Home screen and app drawer'], widgets: ['y', 'On the home screen'], wallpaper: ['y', 'Any template'] },
+    ios: { bar: ['n', 'iOS keeps its own'], dock: ['n', 'iOS keeps its own'], tiling: ['n', 'Not possible on iOS'], launcher: ['n', 'Apple allows no other home screen'], widgets: ['y', 'Matching widgets'], wallpaper: ['y', 'Wallpapers and icon sets'] },
+  };
+  const MARK = { y: 'Planned', p: 'Partly', n: 'No' };
   const KEY = 'crackedui-os';
 
   function detect() {
@@ -82,8 +91,11 @@
           <section class="ob-page" data-page="os">
             <h1 id="ob-title-os">${change ? 'Switch device' : 'Which screen are we dressing up?'}</h1>
             <p class="ob-lede">${here ? `You’re on ${OS[here].name}, so we started there. Pick another to design for a different screen.` : 'Pick the screen you want to design for.'}</p>
-            <div class="ob-seg" role="radiogroup" aria-label="Device"><span class="ob-pill" aria-hidden="true"></span>
-              ${ORDER.map((k) => `<button role="radio" data-os="${k}" aria-checked="false" tabindex="-1">${ico(OS[k].icon)}<span>${OS[k].name}</span>${k === here ? '<em role="img" aria-label="this device"></em>' : ''}</button>`).join('')}
+            <div class="ob-segwrap">
+            <div class="ob-seg" role="radiogroup" aria-label="Device"><span class="ob-pill" aria-hidden="true"></span><span class="ob-hov" aria-hidden="true"></span>
+              ${ORDER.map((k) => `<button role="radio" data-os="${k}" aria-checked="false" tabindex="-1" aria-describedby="ob-tip">${ico(OS[k].icon)}<span>${OS[k].name}</span>${k === here ? '<em role="img" aria-label="this device"></em>' : ''}</button>`).join('')}
+            </div>
+            <div class="ob-tip" id="ob-tip" role="tooltip"><i class="ob-tip-nub" aria-hidden="true"></i><div class="ob-tip-in"></div></div>
             </div>
             <p class="ob-does" aria-live="polite"></p>
             <div class="ob-row">
@@ -117,6 +129,7 @@
     el.addEventListener('keydown', onKey);
     document.addEventListener('keydown', guard, true);
     addEventListener('resize', pill);
+    tip();
     paintWall(false);
     setDevice(false);
     sync();
@@ -154,6 +167,49 @@
     setTimeout(() => olds.forEach((o) => o.remove()), 760);
   }
 
+  // hover card + a ghost highlight that glide between devices; shown for mouse hover and keyboard focus
+  function tip() {
+    const wrap = $o('.ob-segwrap'), seg = $o('.ob-seg'), card = $o('.ob-tip'), inner = $o('.ob-tip-in'), hov = $o('.ob-hov');
+    let shown = null, tShow = 0, tHide = 0;
+    const fill = (os) => {
+      const can = CAN[os], yes = ROWS.filter(([k]) => can[k][0] !== 'n').length;
+      inner.innerHTML = `<header><b>On ${OS[os].name}</b><span class="ob-meter" aria-label="${yes} of ${ROWS.length} planned">${ROWS.map(([k]) => `<i class="m-${can[k][0]}"></i>`).join('')}</span></header>
+        <ul>${ROWS.map(([k, n]) => `<li class="r-${can[k][0]}"><span class="ob-mk" aria-hidden="true"></span><b>${n}</b><small>${can[k][1]}</small><em class="sr">${MARK[can[k][0]]}</em></li>`).join('')}</ul>
+        <footer>Planned. Nothing here is built yet.</footer>`;
+    };
+    const place = (btn) => {
+      const w = wrap.getBoundingClientRect(), b = btn.getBoundingClientRect(), cw = card.offsetWidth;
+      const cx = b.left - w.left + b.width / 2;
+      const x = Math.max(0, Math.min(w.width - cw, cx - cw / 2));
+      card.style.setProperty('--x', `${x}px`); card.style.setProperty('--nub', `${cx - x}px`);
+      hov.style.cssText = `--hx:${btn.offsetLeft}px;--hw:${btn.offsetWidth}px`;
+    };
+    const show = (btn) => {
+      clearTimeout(tHide);
+      const os = btn.dataset.os;
+      if (shown === os) return;
+      const first = !shown;
+      clearTimeout(tShow);
+      tShow = setTimeout(() => {
+        if (first) card.classList.add('jump'); // appear in place, glide only between devices
+        fill(os); place(btn);
+        void card.offsetWidth;
+        card.classList.remove('jump');
+        card.classList.add('on'); seg.classList.add('hovering');
+        inner.classList.remove('swap'); void inner.offsetWidth; if (!first) inner.classList.add('swap');
+        shown = os;
+      }, first ? 140 : 0);
+    };
+    const hide = () => {
+      clearTimeout(tShow);
+      tHide = setTimeout(() => { card.classList.remove('on'); seg.classList.remove('hovering'); shown = null; }, 120);
+    };
+    seg.addEventListener('pointerover', (e) => { const b = e.target.closest('[data-os]'); if (b && e.pointerType === 'mouse') show(b); });
+    wrap.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
+    seg.addEventListener('focusin', (e) => { const b = e.target.closest('[data-os]'); if (b?.matches(':focus-visible')) show(b); });
+    seg.addEventListener('focusout', (e) => { if (!seg.contains(e.relatedTarget)) hide(); });
+    seg.addEventListener('click', () => { const b = $o('.ob-seg [data-os]:focus-visible'); if (b) show(b); });
+  }
   function pill() {
     if (!el) return;
     const on = $o('.ob-seg [aria-checked="true"]');
@@ -229,6 +285,7 @@
     if (save) {
       store.set(KEY, pick.os);
       document.documentElement.dataset.os = pick.os;
+      bars();
     }
     const node = el;
     for (const n of document.body.children) n.inert = n === node; // the fading picker takes no more input
@@ -259,9 +316,26 @@
   }
 
   document.addEventListener('click', (e) => { if (e.target.closest('[data-os-open]')) open(); });
+  // a phone picked on a wide screen moves into the phone frame (device.html); leaving the phones moves back out
+  const phone = (os) => os === 'android' || os === 'ios';
+  document.addEventListener('crackedui:os', (e) => {
+    if (window !== top) { if (!phone(e.detail)) top.location.replace('/app'); return; } // inside the frame; device.html swaps its own frame between phones
+    if (phone(e.detail) && innerWidth >= 700) setTimeout(() => location.replace('/device.html'), RM() ? 0 : 1000); // after the picker's closing animation
+  });
+  // macOS puts the window buttons first (close, minimize, float); moving them in the page, not only on screen, keeps Tab order matching what people see
+  function bars(root = document) {
+    const mac = document.documentElement.dataset.os === 'macos';
+    for (const bar of root.querySelectorAll('.win-bar')) {
+      const a = bar.querySelector(':scope > .win-actions');
+      if (!a) continue;
+      if (mac !== (bar.firstElementChild === a)) { if (mac) bar.prepend(a); else bar.append(a); }
+      if (mac !== (a.firstElementChild?.dataset.act === 'close')) a.append(...[...a.children].reverse());
+    }
+  }
   const saved = store.get(KEY);
   if (OS[saved]) document.documentElement.dataset.os = saved;
+  bars();
   const start = () => { if (!OS[saved] || new URLSearchParams(location.search).has('welcome')) open(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.CrackedOS = { OS, open, current: () => document.documentElement.dataset.os || null };
+  window.CrackedOS = { OS, open, bars, current: () => document.documentElement.dataset.os || null };
 })();

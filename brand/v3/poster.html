@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · brand concept</title>
+<style>
+:root{
+  --display:"Segoe UI Variable Display","SF Pro Display",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --text:"Segoe UI Variable Text","SF Pro Text",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code","SF Mono",Consolas,ui-monospace,monospace;
+  --bg:#060911;--fg:#f2f5fb;--dim:rgba(226,234,250,.78);--faint:rgba(226,234,250,.55);--line:rgba(226,234,250,.12);
+  --blue:#3b82ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:1000px;overflow:hidden;background:var(--bg)}
+body{position:relative;color:var(--fg);font:16px/1.5 var(--text);-webkit-font-smoothing:antialiased}
+
+/* light: one big blue glow behind the hero, a faint cool wash top-left */
+.glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none}
+.g1{width:800px;height:680px;left:790px;top:80px;background:radial-gradient(closest-side,rgba(37,99,235,.55),rgba(37,99,235,0))}
+.g2{width:700px;height:500px;left:-200px;top:-220px;background:radial-gradient(closest-side,rgba(122,215,255,.16),rgba(122,215,255,0))}
+.grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;pointer-events:none}
+
+/* frame with corner ticks */
+.frame{position:absolute;inset:28px;border:1px solid var(--line);border-radius:6px;pointer-events:none}
+.frame i{position:absolute;width:9px;height:9px;border-color:rgba(226,234,250,.45);border-style:solid}
+.frame i:nth-child(1){left:-5px;top:-5px;border-width:1px 0 0 1px}.frame i:nth-child(2){right:-5px;top:-5px;border-width:1px 1px 0 0}
+.frame i:nth-child(3){left:-5px;bottom:-5px;border-width:0 0 1px 1px}.frame i:nth-child(4){right:-5px;bottom:-5px;border-width:0 1px 1px 0}
+
+.mono{font:500 14px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.top{position:absolute;left:72px;right:72px;top:56px;display:flex;justify-content:space-between;color:var(--faint)}
+.top b{color:var(--dim);font-weight:500}
+
+.left{position:absolute;left:72px;top:118px;width:640px}
+.lockup{display:flex;align-items:center;gap:26px}
+.lockup .icon{width:92px;height:92px;flex:none;filter:drop-shadow(0 14px 30px rgba(37,99,235,.45))}
+.lockup .word{height:80px;color:var(--fg)}
+h1{margin:46px 0 0;font:650 76px/0.98 var(--display);letter-spacing:-.035em}
+h1 span{display:block;color:#8fb4ff}
+
+.points{margin-top:46px;border-top:1px solid var(--line)}
+.pt{display:grid;grid-template-columns:48px 104px 1fr;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.pt .n{color:var(--blue)}
+.pt .k{color:var(--dim)}
+.pt p{margin:0;color:var(--fg);font-size:18.5px;line-height:1.4;text-wrap:balance}
+
+.hero{position:absolute;left:830px;top:104px;width:720px;height:720px}
+.caption{position:absolute;right:72px;top:112px;color:var(--faint);text-align:right}
+.callouts{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.co{position:absolute;color:var(--dim);white-space:nowrap}
+.co.head{color:var(--faint)}
+
+.lineup{position:absolute;left:72px;right:72px;top:770px;height:180px;border-top:1px solid var(--line);display:grid;grid-template-columns:260px repeat(4,1fr);align-items:end}
+.lineup .intro{align-self:center;padding-right:20px}
+.lineup .intro h2{margin:0;font:600 25px/1.2 var(--display);letter-spacing:-.01em}
+.lineup .intro p{margin:8px 0 0;color:var(--dim);font-size:16.5px;line-height:1.45}
+.slot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.slot .crab{width:176px;height:176px;margin:-34px 0 -30px}
+.slot .mono{display:flex;align-items:center;gap:8px;color:var(--dim)}
+.slot .mono i{width:8px;height:8px;border-radius:50%}
+</style>
+
+<div class="glow g1"></div><div class="glow g2"></div>
+<svg class="grain" width="1600" height="1000" aria-hidden="true"><filter id="nz"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#nz)"/></svg>
+<div class="frame"><i></i><i></i><i></i><i></i></div>
+
+<div class="top mono"><span><b>Moodshell</b> · proposed rebrand of CrackedUI</span><span>Brand concept · draft 02 · 08.12.2026</span></div>
+
+<section class="left">
+  <div class="lockup">
+    <span class="icon" data-crab="study" data-tile></span>
+    <svg class="word" viewBox="0 -72.8 429 73.6" role="img" aria-labelledby="wm"><title id="wm">moodshell</title><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <h1>One mood.<span>Every screen.</span></h1>
+  <div class="points">
+    <div class="pt"><span class="n mono">01</span><span class="k mono">Name</span><p>A shell is the desktop you see and touch. A mood is the template you put on it.</p></div>
+    <div class="pt"><span class="n mono">02</span><span class="k mono">Logo</span><p>Hermit crabs move into a new shell when they need one. Your screens do the same when your mood changes.</p></div>
+    <div class="pt"><span class="n mono">03</span><span class="k mono">Agent</span><p>Tell the crab a mood, like “rainy night, coding”, and it sets up your screen.</p></div>
+  </div>
+</section>
+
+<div class="caption mono">Agent · proposed behavior</div>
+<section class="hero">
+  <span class="crab" data-crab="study" style="position:absolute;inset:0"></span>
+  <svg class="callouts" width="720" height="720" aria-hidden="true"></svg>
+</section>
+
+<section class="lineup">
+  <div class="intro"><h2>Same crab, new shell</h2><p>Every template recolors the shell. The crab never changes.</p></div>
+  <div class="slot"><span class="crab" data-crab="study"></span><span class="mono"><i style="background:#9fbcf2"></i>Study</span></div>
+  <div class="slot"><span class="crab" data-crab="gaming"></span><span class="mono"><i style="background:#2fe0c4"></i>Gaming</span></div>
+  <div class="slot"><span class="crab" data-crab="cozy"></span><span class="mono"><i style="background:#ffa935"></i>Cozy</span></div>
+  <div class="slot"><span class="crab" data-crab="anime"></span><span class="mono"><i style="background:#ff5c9d"></i>Anime</span></div>
+</section>
+
+<script src="crab.js"></script>
+<script>
+document.querySelectorAll('[data-crab]').forEach((el) => {
+  el.innerHTML = crabSVG(el.dataset.crab, { tile: el.hasAttribute('data-tile'), glow: !el.hasAttribute('data-tile') });
+});
+// callouts: a label, a thin leader line and a dot on the feature (targets are in the crab's drawing space)
+const hero = document.querySelector('.hero'), svg = hero.querySelector('.callouts'), S = 720;
+const CALLOUTS = [
+  { lines: ['Eyes follow', 'your pointer'], box: [-84, 392, 150], align: 'right', to: [379, 612] },
+  { lines: ['Tap the claw', 'to chat'], box: [-84, 560, 150], align: 'right', to: [232, 736] },
+  { lines: ['Hides in', 'its shell', 'when idle'], box: [596, 452, 102], align: 'left', to: [826, 690] },
+];
+let out = '';
+for (const c of CALLOUTS) {
+  const [tx, ty] = crabPoint(c.to[0], c.to[1], S), [bx, by, bw] = c.box, onLeft = bx + bw < tx;
+  const ex = onLeft ? bx + bw + 12 : bx - 12, ey = by + 10;
+  out += `<path d="M${ex} ${ey}H${onLeft ? ex + 26 : ex - 26}L${tx} ${ty}" fill="none" stroke="rgba(226,234,250,.5)" stroke-width="1"/>
+<circle cx="${tx}" cy="${ty}" r="10" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/><circle cx="${tx}" cy="${ty}" r="4.5" fill="#3b82ff"/>`;
+  const d = document.createElement('div'); d.className = 'co mono';
+  d.style.cssText = `left:${bx}px;top:${by}px;width:${bw}px;text-align:${c.align}`;
+  d.innerHTML = c.lines.join('<br>'); hero.appendChild(d);
+}
+svg.innerHTML = out;
+</script>
+</html>

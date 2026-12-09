@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>CrackedUI and Moodshell, side by side</title>
+<style>
+:root{--display:"Segoe UI Variable Display","SF Pro Display",system-ui,sans-serif;--text:"Segoe UI Variable Text","SF Pro Text",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace;
+  --ink:#0b1b3a;--dim:rgba(11,27,58,.72);--faint:rgba(11,27,58,.52);--line:rgba(11,27,58,.12);--blue:#2563eb}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{background:linear-gradient(180deg,#eaf3ff,#cfe2ff);color:var(--ink);font:16px/1.45 var(--text);-webkit-font-smoothing:antialiased}
+.top{position:absolute;left:64px;right:64px;top:36px;display:flex;justify-content:space-between;font:500 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.col{position:absolute;top:84px;width:704px;height:776px;padding:28px 32px;border-radius:28px;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.8)}
+.col.a{left:64px}.col.b{left:832px}
+.tag{display:inline-block;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid var(--line)}
+.lock{display:flex;align-items:center;gap:16px;margin-top:20px;height:76px}
+.lock .m{width:76px;height:76px;flex:none}
+.lock .word{font:800 44px/1 var(--display);letter-spacing:-.02em}
+.lock svg.wm{height:38px;width:auto}
+.stage{position:absolute;left:32px;top:200px;width:300px;height:300px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.chat{position:absolute;left:356px;top:250px;width:316px;padding:14px 16px 16px;border-radius:22px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 40px rgba(28,70,201,.12)}
+.head{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line);font-size:16px}
+.head .av{width:28px;height:28px;flex:none;position:relative}
+.head small{margin-left:auto;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.me{width:fit-content;margin:0 0 10px auto;background:var(--blue);color:#fff;border-radius:18px 18px 4px 18px;padding:8px 14px;font-size:16px}
+.bot{display:flex;align-items:flex-end;gap:6px}
+.bot .a{width:64px;height:64px;flex:none;margin:0 -2px -8px -10px;position:relative}
+.bot .a svg{position:absolute;inset:0;width:100%;height:100%}
+.bot .msg{background:#fff;border-radius:18px 18px 18px 4px;padding:8px 14px;font-size:16px;box-shadow:0 4px 14px rgba(28,70,201,.1)}
+.icons{position:absolute;left:32px;right:32px;top:560px}
+.lab{font:600 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.irow{display:flex;align-items:flex-end;gap:40px;margin-top:16px}
+.irow > span{display:flex;flex-direction:column;align-items:center;gap:10px}
+.irow small{font:500 12px var(--mono);color:var(--faint)}
+.irow svg{display:block;width:100%;height:100%}
+.tab{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 10px;border-radius:10px 10px 0 0;background:#fff;font-size:13px;color:var(--dim);align-self:flex-end;margin-left:auto;box-shadow:0 -2px 10px rgba(28,70,201,.08)}
+.tab span{width:16px;height:16px;flex:none}
+</style>
+<div class="top"><span>CrackedUI and Moodshell · side by side</span><span>08.12.2026</span></div>
+
+<section class="col a">
+  <span class="tag">Today · CrackedUI</span>
+  <div class="lock"><div class="m" id="aTile"></div><span class="word">CrackedUI</span></div>
+  <div class="stage" id="aHero"></div>
+  <div class="chat">
+    <div class="head"><span class="av" id="aAv"></span><b>CrackedUI</b><small>Agent</small></div>
+    <div class="me">cozy rainy night</div>
+    <div class="bot"><span class="a" id="aBot"></span><span class="msg">Cozy it is. Switching to warm colors.</span></div>
+  </div>
+  <div class="icons"><div class="lab">App icon</div><div class="irow">
+    <span><span style="width:120px;height:120px" id="a120"></span><small>120</small></span>
+    <span><span style="width:64px;height:64px" id="a64"></span><small>64</small></span>
+    <span><span style="width:32px;height:32px" class="fav"></span><small>32</small></span>
+    <span><span style="width:16px;height:16px" class="fav"></span><small>16</small></span>
+    <div class="tab"><span class="fav"></span>CrackedUI</div>
+  </div></div>
+</section>
+
+<section class="col b">
+  <span class="tag">Proposal · Moodshell</span>
+  <div class="lock"><div class="m" data-o='{"tile":true}'></div>
+    <svg class="wm" viewBox="0 -72.8 429 73.6" aria-label="moodshell"><path fill="none" stroke="#0b1b3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg></div>
+  <div class="stage" data-o='{}'></div>
+  <div class="chat">
+    <div class="head"><span class="av" data-o='{"tile":true,"small":true}'></span><b>Moodshell</b><small>Agent</small></div>
+    <div class="me">cozy rainy night</div>
+    <div class="bot"><span class="a" data-o='{"mood":"cozy"}'></span><span class="msg">Cozy it is. Switching to warm colors.</span></div>
+  </div>
+  <div class="icons"><div class="lab">App icon</div><div class="irow">
+    <span><span style="width:120px;height:120px" data-o='{"tile":true}'></span><small>120</small></span>
+    <span><span style="width:64px;height:64px" data-o='{"tile":true}'></span><small>64</small></span>
+    <span><span style="width:32px;height:32px" data-o='{"tile":true,"small":true}'></span><small>32</small></span>
+    <span><span style="width:16px;height:16px" data-o='{"tile":true,"tiny":true}'></span><small>16</small></span>
+    <div class="tab"><span data-o='{"tile":true,"tiny":true}'></span>Moodshell</div>
+  </div></div>
+</section>
+
+<script src="spiral.js"></script>
+<script src="../v5/cloud.js"></script>
+<script>
+document.querySelectorAll('[data-o]').forEach((el) => { el.innerHTML = spiralSVG(JSON.parse(el.dataset.o)); });
+// CrackedUI as it ships today: the landing page's cloud tile and cloud agent, and the favicon from landing.html
+['aTile', 'a120', 'a64', 'aAv'].forEach((id) => { document.getElementById(id).innerHTML = cloudSVG('tile'); });
+['aHero', 'aBot'].forEach((id) => { document.getElementById(id).innerHTML = cloudSVG('free'); });
+const FAV = `<svg viewBox="0 0 64 64"><defs><linearGradient id="fg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1E5BFF"/><stop offset="1" stop-color="#8EDBFF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#fg)"/><g fill="#fff"><rect x="14" y="31" width="36" height="17" rx="8.5"/><circle cx="24" cy="32" r="9"/><circle cx="33" cy="27" r="11"/><circle cx="42" cy="32" r="9"/></g><rect x="27" y="31" width="4" height="8" rx="2" fill="#1E5BFF"/><rect x="34" y="31" width="4" height="8" rx="2" fill="#1E5BFF"/></svg>`;
+document.querySelectorAll('.fav').forEach((el) => { el.innerHTML = FAV; });
+</script>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell · logo directions</title>
+<style>
+:root{
+  --display:"Segoe UI Variable Display","SF Pro Display",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --text:"Segoe UI Variable Text","SF Pro Text",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code","SF Mono",Consolas,ui-monospace,monospace;
+  --bg:#060911;--fg:#f2f5fb;--dim:rgba(226,234,250,.76);--faint:rgba(226,234,250,.54);--line:rgba(226,234,250,.12);--blue:#4d8dff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:1000px;overflow:hidden;background:var(--bg)}
+body{position:relative;color:var(--fg);font:16px/1.5 var(--text);-webkit-font-smoothing:antialiased}
+.glow{position:absolute;border-radius:50%;filter:blur(100px);pointer-events:none}
+.grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;pointer-events:none}
+.frame{position:absolute;inset:28px;border:1px solid var(--line);border-radius:6px;pointer-events:none}
+.frame i{position:absolute;width:9px;height:9px;border-color:rgba(226,234,250,.45);border-style:solid}
+.frame i:nth-child(1){left:-5px;top:-5px;border-width:1px 0 0 1px}.frame i:nth-child(2){right:-5px;top:-5px;border-width:1px 1px 0 0}
+.frame i:nth-child(3){left:-5px;bottom:-5px;border-width:0 0 1px 1px}.frame i:nth-child(4){right:-5px;bottom:-5px;border-width:0 1px 1px 0}
+.mono{font:500 16px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.top{position:absolute;left:72px;right:72px;top:56px;display:flex;justify-content:space-between;color:var(--faint)}
+.top b{color:var(--dim);font-weight:500}
+
+.cards{position:absolute;left:72px;right:72px;top:104px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.card{position:relative;border:1px solid var(--line);border-radius:22px;padding:28px 30px 26px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));overflow:hidden}
+.card .tag{display:flex;align-items:center;gap:12px;color:var(--faint)}
+.card .tag b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(77,141,255,.16);color:#9cc2ff;font-weight:600;letter-spacing:0}
+.card h2{margin:12px 0 0;font:650 34px/1.1 var(--display);letter-spacing:-.025em}
+.card .idea{margin:10px 0 0;color:var(--dim);font-size:17.5px;line-height:1.45;max-width:600px;text-wrap:balance}
+
+.show{display:grid;grid-template-columns:236px 1fr;gap:32px;align-items:center;margin-top:26px}
+.big{width:236px;height:236px;filter:drop-shadow(0 22px 44px rgba(37,99,235,.38))}
+.side{display:grid;gap:22px}
+.lockup{display:flex;align-items:center;gap:16px}
+.lockup .ic{width:62px;height:62px;flex:none}
+.lockup .word{height:44px;color:var(--fg)}
+.small{display:flex;align-items:flex-end;gap:14px;color:var(--faint)}
+.small canvas{width:64px;height:64px;image-rendering:pixelated;border-radius:6px;outline:1px solid var(--line)}
+.small span{display:block}
+.agent{display:flex;align-items:center;gap:14px}
+.agent .who{width:78px;height:66px;flex:none}
+.bubble{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:9px 14px;font-size:15.5px;color:var(--fg)}
+
+.moods{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+.moods figure{margin:0;display:grid;justify-items:center;gap:10px}
+.moods .ic{width:132px;height:132px}
+.moods figcaption{color:var(--dim)}
+.watch{margin:22px 0 0;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:12px;color:var(--dim);font-size:15.5px}
+.watch .mono{color:#ffb86b;flex:none}
+
+.explored{position:absolute;left:72px;right:72px;bottom:56px;display:flex;align-items:center;gap:30px}
+.explored>.mono{color:var(--faint);width:150px;flex:none}
+.explored figure{margin:0;display:flex;align-items:center;gap:12px}
+.explored .ic{width:46px;height:46px;opacity:.55;filter:grayscale(.35)}
+.explored figcaption{font-size:14.5px;color:var(--faint);line-height:1.3}
+.explored figcaption b{display:block;color:var(--dim);font-weight:600}
+</style>
+
+<div class="glow" style="width:700px;height:500px;left:40px;top:220px;background:radial-gradient(closest-side,rgba(37,99,235,.28),rgba(37,99,235,0))"></div>
+<div class="glow" style="width:700px;height:500px;left:860px;top:220px;background:radial-gradient(closest-side,rgba(37,99,235,.22),rgba(37,99,235,0))"></div>
+<svg class="grain" width="1600" height="1000" aria-hidden="true"><filter id="nz"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#nz)"/></svg>
+<div class="frame"><i></i><i></i><i></i><i></i></div>
+
+<div class="top mono"><span><b>Moodshell</b> · logo directions · draft 03</span><span>Pick one to finish · 08.12.2026</span></div>
+
+<div class="cards">
+  <section class="card" data-kind="meyes">
+    <div class="tag mono"><b>A</b>Letter + character</div>
+    <h2>The m has a mood</h2>
+    <p class="idea">The m of Moodshell has two eyes under its arches. They change with each mood, and the same m is the agent.</p>
+    <div class="show">
+      <span class="big" data-mark="meyes"></span>
+      <div class="side">
+        <div class="lockup"><span class="ic" data-mark="meyes"></span><svg class="word" viewBox="0 -72.8 429 73.6"><use href="#wm"/></svg></div>
+        <div class="agent"><span class="who" data-agent="m"></span><span class="bubble">Tell me a mood.</span></div>
+        <div class="small"><span data-mark="meyes" style="width:32px;height:32px"></span><span data-mark="meyes" style="width:16px;height:16px"></span><canvas width="16" height="16" data-px="meyes"></canvas><span class="mono">32 · 16 px<br>and 16 px at 4×</span></div>
+      </div>
+    </div>
+    <div class="moods" data-moods="meyes"></div>
+    <p class="watch"><span class="mono">Check</span>Mastodon also uses a rounded white m. The eyes set it apart at full size, but at 16 px it needs its own simpler drawing.</p>
+  </section>
+
+  <section class="card" data-kind="look">
+    <div class="tag mono"><b>B</b>Character</div>
+    <h2>The screen has a face</h2>
+    <p class="idea">Two eyes on a screen-shaped tile. Each mood changes the color and the expression, and the tile floats on your screen as the agent.</p>
+    <div class="show">
+      <span class="big" data-mark="look"></span>
+      <div class="side">
+        <div class="lockup"><span class="ic" data-mark="look"></span><svg class="word" viewBox="0 -72.8 429 73.6"><use href="#wm"/></svg></div>
+        <div class="agent"><span class="who" style="width:66px" data-mark="look"></span><span class="bubble">Tell me a mood.</span></div>
+        <div class="small"><span data-mark="look" style="width:32px;height:32px"></span><span data-mark="look" style="width:16px;height:16px"></span><canvas width="16" height="16" data-px="look"></canvas><span class="mono">32 · 16 px<br>and 16 px at 4×</span></div>
+      </div>
+    </div>
+    <div class="moods" data-moods="look"></div>
+    <p class="watch"><span class="mono">Check</span>Two eyes alone read like the eyes emoji, and nothing in the mark says Moodshell.</p>
+  </section>
+</div>
+
+<div class="explored">
+  <span class="mono">Also tried</span>
+  <figure><span class="ic" data-mark="peek"></span><figcaption><b>Peek</b>reads as two legs</figcaption></figure>
+  <figure><span class="ic" data-mark="dome"></span><figcaption><b>Dome shell</b>reads as a jellyfish</figcaption></figure>
+  <figure><span class="ic" data-mark="grow"></span><figcaption><b>Growing m</b>reads as “rn”</figcaption></figure>
+  <figure><span class="ic" data-mark="dial"></span><figcaption><b>Mood dial</b>reads as a camera lens</figcaption></figure>
+</div>
+
+<svg width="0" height="0" style="position:absolute"><defs><path id="wm" d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></defs></svg>
+
+<script src="marks.js"></script>
+<script>
+const NAMES = { study: 'Study', gaming: 'Gaming', cozy: 'Cozy', anime: 'Anime' };
+document.querySelectorAll('[data-moods]').forEach((el) => {
+  el.innerHTML = Object.keys(NAMES).map((m) => `<figure><span class="ic">${mark(el.dataset.moods, m)}</span><figcaption class="mono">${NAMES[m]}</figcaption></figure>`).join('');
+});
+document.querySelectorAll('[data-mark]').forEach((el) => { el.style.display = 'block'; el.innerHTML = mark(el.dataset.mark); });
+document.querySelectorAll('[data-px]').forEach((cv) => {
+  const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, 16, 16);
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mark(cv.dataset.px).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" '));
+});
+document.querySelectorAll('[data-agent]').forEach((el) => { el.style.display = 'block'; el.innerHTML = agentM(); });
+</script>
+</html>
