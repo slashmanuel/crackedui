@@ -211,8 +211,9 @@ export function Dashboard() {
     <>
       <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div ref={page} className="@container space-y-4 px-8 pt-6">
-        {Welcome && <Welcome />}
+        {/* the computer first (Shimul, 9 Dec 2026): the quiz's previews are then drawn for the right system from the start */}
         <ComputerPicker t={t} />
+        {Welcome && <Welcome />}
         {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
         <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
           <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>

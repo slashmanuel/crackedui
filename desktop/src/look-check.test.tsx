@@ -145,6 +145,8 @@ describe("look check card", () => {
 
   it("lists problems first with their fix, and one press is one undo step that clears the problem", async () => {
     vi.spyOn(fit, "screenPixels").mockResolvedValue(plain([250, 240, 250]));
+    const d = structuredClone(templateById("cloud-nine")); d.designTokens.color.accent = "#ff6fb5"; // Cloud Nine's old pale pink: dock icons at 2.4:1, a problem to fix
+    useDraft.setState({ draft: d });
     render(<LookCheck />);
     const card = await screen.findByRole("region", { name: "Look check" });
     await within(card).findByText(/could look better/);
@@ -162,6 +164,10 @@ describe("look check card", () => {
     expect(folded.open).toBe(false);
     expect(folded.querySelector("summary")!.textContent).toMatch(/^Show the \d+ checks/);
     expect(folded.querySelectorAll("li[data-ok=true]").length).toBe(card.querySelectorAll("li").length);
+  });
+
+  it("Cloud Nine's own dock passes: its pink reaches 3:1 on its pale surface (9 Dec 2026, was 2.4:1)", () => {
+    expect(findings(templateById("cloud-nine"), plain([250, 240, 250])).find((f) => f.id === "dock")!.ok).toBe(true);
   });
 
   it("offers the wallpaper's own colours as accents, names them for screen readers, and marks the one in use", async () => {

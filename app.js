@@ -96,7 +96,7 @@ const WALLPAPERS = {
   cloud: {
     name: 'Cloud Nine', use: 'For writing', img: '/assets/tpl-cloud-nine.svg', live: 'cloud', base: '#f6eaf3',
     bar: 'pill', widget: 'dial', layout: 'float', only: true, order: ['notes'], free: { notes: [0.22, 0.38, 0.56, 0.58] },
-    theme: { scheme: 'light', accent: '#ff6fb5', ink: '#3a2546', glass_tint: '#fff7fb', glass_opacity: 0.62, blur: 28, radius: 20, window_bg: '#fff7fb', font: 'rounded' },
+    theme: { scheme: 'light', accent: '#ff2991', ink: '#3a2546', glass_tint: '#fff7fb', glass_opacity: 0.62, blur: 28, radius: 20, window_bg: '#fff7fb', font: 'rounded' },
   },
   lofi: {
     name: 'Lo-fi Room', use: 'For music and chill', img: '/assets/tpl-lofi-room.svg', live: 'lofi', base: '#1a100b',
