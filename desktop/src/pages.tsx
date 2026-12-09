@@ -13,9 +13,9 @@ const APPLY_LATER_MAC = "Your theme is saved on this computer. Applying it to yo
 export function Header({ m, children, standIn }: { m: Module; children?: ReactNode; standIn?: boolean }) {
   const Title = standIn ? "p" : "h1";
   return (
-    <header aria-hidden={standIn || undefined} className="border-b border-line px-8 pb-5 pt-7 [&>p]:min-h-[2lh] [&>p]:max-w-[68ch] [&>p]:text-[14px]">
+    <header aria-hidden={standIn || undefined} className="px-8 pb-6 pt-9 [&>p]:mt-1 [&>p]:min-h-[2lh] [&>p]:max-w-[64ch] [&>p]:text-[15px] [&>p]:leading-[1.5] [&>p]:text-ink-2">
       <div className="flex items-start justify-between gap-3">
-        <Title tabIndex={standIn ? undefined : -1} className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] focus:outline-none">{m.name}</Title>
+        <Title tabIndex={standIn ? undefined : -1} className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.025em] focus:outline-none">{m.name}</Title>
         <PreviewChip standIn={standIn} />
       </div>
       {children}

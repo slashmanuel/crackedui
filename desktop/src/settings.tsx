@@ -138,7 +138,6 @@ const BUILT_WITH: { name: string; licence: string; href?: string }[] = [
   { name: "Tailwind CSS", licence: "MIT" },
   { name: "Lucide icons", licence: "ISC" },
   { name: "Catppuccin Mocha colours, in the template of that name, by the Catppuccin project", licence: "MIT", href: "/licenses/catppuccin-MIT.txt" },
-  { name: "Figtree, the app's own font, by the Figtree Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/figtree-OFL.txt" },
   { name: "Nunito, the Rounded font, by the Nunito Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/nunito-OFL.txt" },
   { name: "Playfair Display, the Display font, by the Playfair Display Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/playfair-display-OFL.txt" },
   { name: "Caveat, the Handwritten font, by the Caveat Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/caveat-OFL.txt" },
