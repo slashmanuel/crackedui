@@ -1,9 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, Pause, Undo2, X } from "lucide-react";
+import { useNavigate } from "react-router";
+import type { LauncherComponent, Theme } from "./schema/theme";
 import { useDraft } from "./theme-state";
+import { goToSetting } from "./settings-index";
+import { LauncherSearch, type Cmd } from "./launcher-play";
 import { Preview } from "./preview";
-import { partOf, TOGGLES_ON, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
+import { LauncherPlayCtx, partOf, TOGGLES_ON, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
 import { launcherKeys, playHint, Spots, withWindow, type Act } from "./desktop-play";
 import { useOs } from "./computer";
 
@@ -34,6 +38,19 @@ export function TrialLayer() {
   useEffect(() => { if (!open) { setPop(undefined); setBar(false); setOns(TOGGLES_ON); } }, [open]);
   const putAway = () => { setPop(undefined); requestAnimationFrame(() => { if (opener.current?.isConnected) opener.current.focus(); }); };
   const pick = (act: Act, from: HTMLElement) => { if (act === "close") return putAway(); opener.current = from; setPop((now) => (now === act ? undefined : act)); };
+  // what the launcher can do here: act in the view, then put itself away (or switch to the panel it opened)
+  const go = useNavigate(), say = (text: string) => useTrial.setState((s) => ({ said: { text, n: s.said.n + 1 } }));
+  const done = (text: string, f: () => void): Cmd["run"] => () => { f(); putAway(); say(text); };
+  const night = ons.has("night-light"), sound = ons.has("volume");
+  const commands: Cmd[] = [
+    ...(partOf(t, "start") ? [{ id: "start", label: "Open Start", words: "menu", run: () => setPop("start") }] : []),
+    ...(partOf(t, "tray") ? [{ id: "tray", label: "Open Quick settings", words: "tray switches", run: () => setPop("tray") }] : []),
+    { id: "night", label: `Turn Night light ${night ? "off" : "on"}`, words: "warm screen", run: done(`Night light ${night ? "off" : "on"}.`, () => flip("night-light")) },
+    { id: "sound", label: `Turn the sound ${sound ? "off" : "on"}`, words: "volume mute speaker", run: done(`Sound ${sound ? "off" : "on"}.`, () => flip("volume")) },
+    { id: "window", label: "Open a window", words: "app", run: () => setPop("windows") },
+  ];
+  // settings only in View full size: picking one leaves the view for that page and row, as Ctrl+K does
+  const search = (t: Theme, l: LauncherComponent) => <LauncherSearch t={t} l={l} commands={commands} onSetting={open?.mode === "view" ? (s) => { close(); goToSetting(go, s); } : undefined} />;
   const desk = (e: MouseEvent) => { if (!(e.target as Element).closest('[data-part="start"], [data-part="tray"], [data-part="launcher"], [data-part="window"], [data-part="overflow"]')) setPop(undefined); }; // the desktop itself puts it away
   // the countdown waits while something is open on the desktop, the bar is being read (pointer or keyboard), or the window
   // is hidden (minimised, or the browser reports it covered), so none of them costs the choice
@@ -95,7 +112,7 @@ export function TrialLayer() {
       {open && <div role="dialog" aria-modal="true" aria-label={open.mode === "trial" ? `Trying ${open.name}` : `${open.name} at full size`} aria-describedby="trial-what" className="trial fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black">
         {/* the whole 16:9 desktop, as big as the window allows: cropping it would hide the dock or the clock */}
         <div ref={stage} data-stage onClick={desk} className="relative w-[min(100vw,calc(100vh*16/9))]"><TogglesCtx.Provider value={ons}>
-          <Preview t={withWindow(t, pop)} open={pop} />
+          <LauncherPlayCtx.Provider value={mac ? null : search}><Preview t={withWindow(t, pop)} open={pop} /></LauncherPlayCtx.Provider>
           {/* Night light warms the whole screen, open panels too, as Windows does; the bar here isn't part of the desktop */}
           <div aria-hidden data-night-light={ons.has("night-light") || undefined} className={`pointer-events-none absolute inset-0 z-20 bg-[#ffb070] mix-blend-multiply transition-opacity duration-500 motion-reduce:transition-none ${ons.has("night-light") ? "opacity-60" : "opacity-0"}`} />
           <Spots t={t} pop={pop} onPick={pick} onToggle={flip} />

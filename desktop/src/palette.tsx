@@ -15,7 +15,7 @@ import { applyMood, MOODS } from "./moods";
 import { nameChange } from "./change-words";
 import { matchNow, useMatchWall } from "./match-wall";
 import { SHAPES, useScreenFit, yourScreen, type Shape } from "./screen-fit";
-import { focusRow, SETTINGS } from "./settings-index";
+import { goToSetting, SETTINGS } from "./settings-index";
 import { early, isPaletteKey } from "./palette-gate";
 import { combo, redoKeys } from "./keys";
 import { hereOs } from "./computer";
@@ -61,7 +61,7 @@ function useItems(built: Set<string>, q: string): Item[] {
           return changed ? `${m.did}. Undo with ${combo("Ctrl", "Z")}.` : `It's already as ${m.name.toLowerCase()} as this mood makes it.`;
         } })),
       ...SETTINGS.map((s, n) => ({ id: `set-${n}`, group: "Settings", label: s.name, hint: MODULES.find((m) => m.id === s.page)?.name, icon: SlidersHorizontal, words: `${s.row} ${s.words ?? ""} setting`,
-        run: () => { go(`/${s.page}`); focusRow(s.row, s.nth, s.gate, MODULES.find((m) => m.id === s.page)?.name); } })),
+        run: () => goToSetting(go, s) })),
       ...MODULES.map((m) => ({ id: `go-${m.id}`, group: "Pages", label: m.name, hint: built.has(m.id) ? undefined : "Coming soon", icon: m.icon, words: m.section,
         run: () => { go(`/${m.id}`); } })),
       ...TEMPLATES.map((t) => ({ id: `tpl-${t.metadata.id}`, group: "Templates", label: `Start from ${t.metadata.name}`, icon: Palette, words: "template switch",
