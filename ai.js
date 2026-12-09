@@ -159,7 +159,7 @@ function offlinePlan(prompt) {
   // words that named a widget or the folders were about the desktop, not an app to open
   const pApps = p.replace(/(music|song) widgets?|now playing|\b(system|cpu|ram|memory)( (stats|load|usage))? widgets?|\bstats widgets?/g, ' ')
     .replace(/\b(folders?|icons?)\b/g, (m) => (/\b(classic|flat|outlined?|glassy?)\b/.test(p) ? ' ' : m));
-  const named = APP_IDS.filter((id) => APP_WORDS[id].test(pApps));
+  const named = APP_IDS.filter((id) => APP_WORDS[id]?.test(pApps)); // apps without keywords (added by other modules) are skipped
   const all = /\b(all|everything|every window)\b/.test(p);
   if (deskAny && !named.length && !/\bwindows?\b/.test(p)) { /* "hide the clock", "remove all widgets": nothing to close */ } else if (closing) {
     calls.push({ name: 'close_apps', input: { apps: all ? ['all'] : named } });
