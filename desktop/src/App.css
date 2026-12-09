@@ -30,19 +30,19 @@
   --bg: #eef6ff;
   /* the landing's sky: pale at the bottom, sky blue drifting in from the top corners; the wallpaper only tints it */
   --veil: radial-gradient(90% 70% at 88% -15%, rgba(185, 224, 255, 0.92), transparent 62%), radial-gradient(60% 50% at 0% -5%, rgba(214, 236, 255, 0.85), transparent 60%), linear-gradient(180deg, rgba(244, 250, 255, 0.93), rgba(250, 252, 255, 0.96));
-  --surface: rgba(255, 255, 255, 0.8);
-  --surface-2: rgba(29, 64, 150, 0.06);
-  --line: rgba(29, 52, 120, 0.11);
+  --surface: #ffffff; /* the landing's cards are plain white, lifted by a blue-tinted shadow */
+  --surface-2: #f1f7ff; /* the landing's --card-2 */
+  --line: rgba(11, 27, 58, 0.08);
   --control: #717c92; /* 3.7:1 or more on every light surface */
   --text: #0b1b3a;
   --text-2: #45506a;
-  --text-3: #5a6580;
+  --text-3: #56617c;
   --accent: #1d4ed8;
-  --accent-fill: #2563eb;
+  --accent-fill: #2563eb; /* the landing's --brand */
   --on-accent: #ffffff;
   --ok: #18774a;
   --warn: #8a5800;
-  --edge: inset 0 1px 0 #ffffff, 0 1px 2px rgba(11, 27, 58, 0.05), 0 18px 44px -20px rgba(37, 99, 235, 0.22); /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(37, 99, 235, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
   --scrim: rgba(13, 21, 38, 0.32);
   --btn-edge: rgba(15, 23, 42, 0.22);
   color-scheme: light;
@@ -146,8 +146,8 @@
   /* softer corners everywhere: rounded-md fields, rounded-lg rows, rounded-xl cards, rounded-2xl big panels */
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-2xl: 24px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px; /* the landing's card radius */
 }
 .bg-accent-fill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); } /* a lit top edge, nothing more */
 
@@ -193,7 +193,6 @@
 @media (prefers-reduced-transparency: reduce) { .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; } } /* after .scrim, so it wins */
 
 /* light mode: a solid sidebar, and the sliding pill under the current page tinted lighter on white (accent text stays above 4.5:1) */
-[data-theme="light"] aside [data-pill] { background: color-mix(in oklab, var(--accent-fill) 13%, #ffffff); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 24%, transparent), 0 1px 2px rgba(37, 99, 235, 0.12); }
 
 /* Light effects, for slower computers (Settings, Effects). Blur is the costliest thing a page can ask an old graphics chip
    for, so it goes everywhere, inline styles included; so do the endless bob and the full-screen wipes. Panels that relied on
@@ -447,3 +446,57 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .cur-cloud, .cur-puff { display: none; } .has-cursor, .has-cursor * { cursor: auto !important; } }
+
+/* ---------- Light, the main look: the landing page's sky ----------
+   Pale sky at the top, white at the bottom, a bank of soft clouds along the foot of the window and two small ones drifting
+   high up, all painted as gradients (no image, no animation). The theme's wallpaper stays out of it: the page is the sky. */
+[data-theme="light"] .backdrop { background: linear-gradient(180deg, #cde6ff 0%, #e4f2ff 28%, #f4f9ff 58%, #ffffff 100%); }
+[data-theme="light"] .backdrop > div { display: none; }
+[data-theme="light"] .backdrop::after {
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.75) 60%, transparent) 78% 7% / 220px 90px no-repeat,
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.7) 60%, transparent) 84% 4% / 140px 80px no-repeat,
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6) 60%, transparent) 30% 12% / 180px 70px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 2% 104% / 520px 300px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 26% 108% / 560px 320px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 52% 104% / 600px 300px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 78% 108% / 560px 330px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 100% 104% / 520px 300px no-repeat,
+    linear-gradient(to top, #fff 0, rgba(255, 255, 255, 0) 120px);
+}
+
+/* titles weigh what the landing's do: heavy and tight on the page, bold on a card */
+main h1 { font-weight: 800; letter-spacing: -0.035em; }
+main h2 { font-weight: 700; letter-spacing: -0.02em; }
+[data-theme="light"] main h1 { color: #0b1b3a; }
+
+@layer components {
+  /* the landing's buttons: the primary is the cloud blue with a lit rim, the secondary a pane of white glass */
+  [data-theme="light"] .btn-primary {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--accent-fill) 92%, #fff), var(--accent-fill) 30%, var(--accent-fill) 62%, color-mix(in oklab, var(--accent-fill) 88%, #000));
+    text-shadow: 0 1px 1px rgba(0, 20, 80, 0.25);
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.7), inset 0 -1px 1px rgba(0, 20, 80, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 16px -4px color-mix(in oklab, var(--accent-fill) 60%, transparent);
+  }
+  [data-theme="light"] .btn-secondary {
+    color: var(--text); border-color: rgba(255, 255, 255, 0.95);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.8) 45%, rgba(225, 239, 255, 0.85));
+    box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgba(37, 99, 235, 0.14), 0 0 0 1px rgba(11, 27, 58, 0.07), 0 6px 16px -6px rgba(37, 99, 235, 0.22);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-theme="light"] .btn-primary:not(:disabled, [aria-disabled="true"]):hover { filter: none; box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(0, 20, 80, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 10px 24px -8px color-mix(in oklab, var(--accent-fill) 75%, transparent); }
+    [data-theme="light"] .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.9) 45%, rgba(225, 239, 255, 0.95)); box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgba(37, 99, 235, 0.16), 0 0 0 1px rgba(11, 27, 58, 0.08), 0 10px 22px -8px rgba(37, 99, 235, 0.3); }
+  }
+}
+/* the sidebar is the landing's nav bar: white glass with a bright edge, floating over the sky */
+@media (min-width: 640px) {
+  [data-theme="light"] aside:not(dialog aside) { background: rgba(255, 255, 255, 0.72); border-color: rgba(255, 255, 255, 0.95);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(11, 27, 58, 0.05), 0 18px 50px -20px rgba(37, 99, 235, 0.28); }
+}
+[data-theme="light"] aside [data-pill] { background: linear-gradient(180deg, #ffffff, #eaf3ff); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(37, 99, 235, 0.16), 0 4px 12px -4px rgba(37, 99, 235, 0.3); }
+@media (prefers-reduced-transparency: reduce) { [data-theme="light"] .backdrop::after { background: none; } }
+@media (forced-colors: active) { [data-theme="light"] .backdrop::after { background: none; } }
+/* the cloud button on the pale sky: the landing's soft blue shadow under it, so white on white still reads as a cloud */
+[data-theme="light"] .cloud-button > span { filter: drop-shadow(0 8px 16px rgba(37, 99, 235, 0.28)) drop-shadow(0 1px 2px rgba(11, 27, 58, 0.12)); }
+[data-lite][data-theme="light"] .cloud-button > span { filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.35)); }
+/* the muted primary on the welcome screen stays muted in light too: no lit rim, glow or text shadow */
+[data-theme="light"] .welcome ~ section .btn-primary, [data-theme="light"] .welcome ~ section .btn-primary:hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }

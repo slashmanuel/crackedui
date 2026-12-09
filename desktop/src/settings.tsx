@@ -18,9 +18,9 @@ import { useClicks } from "./click-sounds";
  * Start over has an Undo instead of an "are you sure?" box, like deleting a theme.
  */
 const MODES: { v: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { v: "system", label: "Match Windows", icon: Laptop }, // drawn as "Match macOS" on a Mac: it follows the system the app runs on, whatever the previews are drawn for
+  { v: "light", label: "Light", icon: Sun }, // the main look, the landing page's sky
   { v: "dark", label: "Dark", icon: Moon },
-  { v: "light", label: "Light", icon: Sun },
+  { v: "system", label: "Match Windows", icon: Laptop }, // drawn as "Match macOS" on a Mac: it follows the system the app runs on, whatever the previews are drawn for
 ];
 
 function Appearance() {

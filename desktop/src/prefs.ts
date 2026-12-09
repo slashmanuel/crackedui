@@ -11,9 +11,9 @@ const KEY = "theme";
 async function readMode(): Promise<ThemeMode> {
   try {
     const raw = isTauri() ? await (await import("@tauri-apps/plugin-store")).load("settings.json").then((s) => s.get(KEY)) : localStorage.getItem(KEY);
-    return ThemeMode.catch("system").parse(raw); // anything unknown or hand-edited falls back to system
+    return ThemeMode.catch("light").parse(raw); // nothing saved, or anything unknown or hand-edited: the main look, light
   } catch {
-    return "system";
+    return "light";
   }
 }
 async function writeMode(mode: ThemeMode) {
@@ -31,7 +31,7 @@ const paint = (mode: ThemeMode) => {
 
 let touched = false;
 export const usePrefs = create<{ mode: ThemeMode; setMode: (m: ThemeMode) => void }>((set) => ({
-  mode: "system",
+  mode: "light",
   setMode: (mode) => {
     touched = true;
     set({ mode });
@@ -40,7 +40,7 @@ export const usePrefs = create<{ mode: ThemeMode; setMode: (m: ThemeMode) => voi
   },
 }));
 
-paint(ThemeMode.catch("system").parse((() => { try { return localStorage.getItem(KEY); } catch { return null; } })()));
+paint(ThemeMode.catch("light").parse((() => { try { return localStorage.getItem(KEY); } catch { return null; } })()));
 dark.addEventListener("change", () => paint(usePrefs.getState().mode));
 readMode().then((mode) => { if (touched) return; usePrefs.setState({ mode }); paint(mode); });
 

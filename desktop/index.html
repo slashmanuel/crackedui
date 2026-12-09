@@ -7,7 +7,7 @@
     <!-- fetch the app font with the page, so the first layout uses it instead of laying out twice -->
     <link rel="icon" type="image/png" href="/favicon.png" />
     <!-- apply the last theme mode before first paint (prefs.ts keeps this copy in sync) -->
-    <script>try { var m = localStorage.getItem("theme"); document.documentElement.dataset.theme = m === "light" || m === "dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; var fx = localStorage.getItem("effects"); if (fx === "light" || (fx !== "full" && localStorage.getItem("effects-slow"))) document.documentElement.setAttribute("data-lite", ""); } catch (e) {}</script>
+    <script>try { var m = localStorage.getItem("theme"); document.documentElement.dataset.theme = m === "dark" ? "dark" : m === "system" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; var fx = localStorage.getItem("effects"); if (fx === "light" || (fx !== "full" && localStorage.getItem("effects-slow"))) document.documentElement.setAttribute("data-lite", ""); } catch (e) {}</script>
   </head>
 
   <body>
