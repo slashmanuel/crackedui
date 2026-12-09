@@ -87,7 +87,7 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
     : k === "start" ? <span key={k} data-item={k} style={pill(tall * 0.32)}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
-        {keys.map((x) => { const I = TOGGLE[x].icon; return <span key={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
+        {keys.map((x) => { const I = TOGGLE[x].icon; return <span key={x} data-toggle={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
         <span data-item="tray" style={{ ...pill(tall * 0.32), background: `${accent}e6`, color: bg }}><SlidersHorizontal aria-hidden style={icon(size)} /></span>
       </Fragment>
     : null;
@@ -120,7 +120,7 @@ function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
-    : k === "tray" ? <span key={k} data-item={k} className="flex items-center" style={{ gap: px(8) }}>{(trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => TOGGLE[x].icon) : [SlidersHorizontal]).map((I, n) => <I key={n} aria-hidden style={icon(h * 0.3)} />)/* none picked: still something that opens Quick settings */}</span>
+    : k === "tray" ? <span key={k} data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = TOGGLE[x].icon; return <I key={x} data-toggle={x} aria-hidden style={icon(h * 0.3)} />; }) : <SlidersHorizontal aria-hidden style={icon(h * 0.3)} />/* none picked: still something that opens Quick settings */}</span>
     : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
     : null;
   return (

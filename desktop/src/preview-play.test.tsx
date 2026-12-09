@@ -126,3 +126,133 @@ describe("the full-size preview works like a desktop", () => {
     expect(q(d, '[data-part="launcher"]')).toBeTruthy();
   });
 });
+
+describe("the volume icon answers a scroll, as on Windows", () => {
+  const level = (d: HTMLElement) => within(d).getByRole("slider", { name: "Volume" });
+
+  it("scrolling or the arrow keys change it in steps of 2, from 0 to 100, and the flyout and a screen reader say the level", async () => {
+    const d = await view("catppuccin-mocha");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // only now: finding the page waits on real timers
+    try {
+      const v = level(d);
+      expect(v.getAttribute("aria-valuenow")).toBe("50");
+      expect(q(d, "[data-volume-flyout]")).toBeNull(); // nothing shows until it changes
+      fireEvent.wheel(v, { deltaY: -100 });
+      expect(v.getAttribute("aria-valuenow")).toBe("52");
+      expect(q(d, "[data-volume-flyout]")!.textContent).toContain("52");
+      fireEvent.keyDown(v, { key: "ArrowDown" });
+      fireEvent.keyDown(v, { key: "ArrowDown" });
+      expect(v.getAttribute("aria-valuenow")).toBe("48");
+      fireEvent.keyDown(v, { key: "End" });
+      fireEvent.wheel(v, { deltaY: -100 });
+      expect(v.getAttribute("aria-valuenow")).toBe("100");
+      fireEvent.keyDown(v, { key: "Home" });
+      fireEvent.keyDown(v, { key: "ArrowLeft" });
+      expect(v.getAttribute("aria-valuenow")).toBe("0");
+      expect(v.getAttribute("aria-valuetext")).toBe("Muted");
+      act(() => { vi.advanceTimersByTime(2000); });
+      expect(q(d, "[data-volume-flyout]")).toBeNull(); // it goes away by itself
+      expect(v.getAttribute("aria-description") ?? "").toContain("Preview only");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("touchpad scrolls add up to a notch, Firefox's line scrolls count, a turn the other way starts fresh, and the other keys work", async () => {
+    const d = await view("catppuccin-mocha"), v = level(d), now = () => v.getAttribute("aria-valuenow");
+    for (let i = 0; i < 9; i++) fireEvent.wheel(v, { deltaY: -10 });
+    expect(now()).toBe("50"); // 90 of 100: not a notch yet
+    fireEvent.wheel(v, { deltaY: -10 });
+    expect(now()).toBe("52");
+    fireEvent.wheel(v, { deltaY: -60 });
+    fireEvent.wheel(v, { deltaY: 60 }); // the other way: the 60 up is dropped, so this 60 down starts a fresh notch
+    fireEvent.wheel(v, { deltaY: 40 });
+    expect(now()).toBe("50");
+    fireEvent.wheel(v, { deltaY: 3, deltaMode: 1 }); // one Firefox notch down, 3 lines, with nothing left over: one step
+    expect(now()).toBe("48");
+    fireEvent.keyDown(v, { key: "ArrowUp" }); fireEvent.keyDown(v, { key: "ArrowRight" }); fireEvent.keyDown(v, { key: "PageUp" });
+    expect(now()).toBe("62");
+    fireEvent.keyDown(v, { key: "PageDown" });
+    expect(now()).toBe("52");
+    expect(v.getAttribute("aria-valuetext")).toBe("52%");
+    fireEvent.keyDown(v, { key: "ArrowLeft", altKey: true }); // the browser's Back: left alone
+    expect(now()).toBe("52");
+  });
+
+  it("Enter on it opens Quick settings, and Escape gives focus back to it", async () => {
+    const d = await view("catppuccin-mocha"), v = level(d);
+    v.focus();
+    fireEvent.keyDown(v, { key: "Enter" });
+    expect(q(d, '[data-part="tray"]')).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(q(d, '[data-part="tray"]')).toBeNull();
+    await frames();
+    expect(document.activeElement).toBe(level(d));
+  });
+
+  it("a click on it opens Quick settings, like the icon on Windows", async () => {
+    const d = await view("catppuccin-mocha");
+    fireEvent.click(level(d));
+    expect(q(d, '[data-part="tray"]')).toBeTruthy();
+  });
+
+  it("works on a plain bar at the top too, and the flyout opens below it", async () => {
+    const t = structuredClone(templateById("catppuccin-mocha"));
+    const bar = t.components.find((c) => c.type === "taskbar")!;
+    if (bar.type === "taskbar") { bar.props.look = "bar"; bar.props.position = "top"; }
+    useDraft.setState({ baseId: "catppuccin-mocha", draft: t, undo: null, parkedClock: null, past: [], future: [] });
+    const { createMemoryRouter, RouterProvider } = await import("react-router");
+    const { routes } = await import("./App");
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
+    await screen.findByRole("heading", { level: 1, name: "Dashboard" });
+    act(() => useTrial.getState().view());
+    const d = screen.getByRole("dialog"), v = level(d);
+    fireEvent.wheel(v, { deltaY: 100 });
+    expect(v.getAttribute("aria-valuenow")).toBe("48");
+    expect(q(d, "[data-volume-flyout]")!.style.transform).toBe(""); // below the bar, not lifted above it
+  });
+
+  it("a taskbar without the volume icon has no volume control", async () => {
+    const t = structuredClone(templateById("catppuccin-mocha"));
+    const tray = t.components.find((c) => c.type === "tray")!;
+    if (tray.type === "tray") tray.props.toggles = ["wifi", "battery"];
+    useDraft.setState({ baseId: "catppuccin-mocha", draft: t, undo: null, parkedClock: null, past: [], future: [] });
+    const { createMemoryRouter, RouterProvider } = await import("react-router");
+    const { routes } = await import("./App");
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
+    await screen.findByRole("heading", { level: 1, name: "Dashboard" });
+    act(() => useTrial.getState().view());
+    expect(within(screen.getByRole("dialog")).queryByRole("slider", { name: "Volume" })).toBeNull();
+  });
+});
+
+describe("the bar of the trial and View full size", () => {
+  it("sits below a taskbar at the top, so it never covers Start or the apps, and stays at the top otherwise", async () => {
+    const real = Element.prototype.getBoundingClientRect;
+    const rect = (top: number, h: number) => ({ x: 0, y: top, left: 0, top, width: 1280, height: h, right: 1280, bottom: top + h, toJSON() {} }) as DOMRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return this.matches('[data-part="taskbar"]') ? rect(6, 40) : this.matches("[data-stage]") ? rect(0, 720) : real.call(this);
+    };
+    try {
+      const d = await view("catppuccin-mocha"); // its taskbar is at the top
+      expect(q(d, ".trial-bar")!.style.top).toBe("54px"); // 6 + 40 + 8
+      fireEvent.click(b(d, "Quick settings")); // it opens right under the taskbar: the bar goes to the bottom, over the dock nobody can press now
+      expect(q(d, ".trial-bar")!.style.bottom).toBe("16px");
+      fireEvent.click(q(d, "figure")!);
+      expect(q(d, ".trial-bar")!.style.top).toBe("54px");
+      act(() => useTrial.getState().close());
+      cleanup();
+      const t = structuredClone(templateById("catppuccin-mocha"));
+      const bar = t.components.find((c) => c.type === "taskbar")!;
+      if (bar.type === "taskbar") bar.props.position = "bottom";
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        return this.matches('[data-part="taskbar"]') ? rect(674, 40) : this.matches("[data-stage]") ? rect(0, 720) : real.call(this);
+      };
+      useDraft.setState({ baseId: "catppuccin-mocha", draft: t, undo: null, parkedClock: null, past: [], future: [] });
+      const { createMemoryRouter, RouterProvider } = await import("react-router");
+      const { routes } = await import("./App");
+      render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
+      await screen.findByRole("heading", { level: 1, name: "Dashboard" });
+      act(() => useTrial.getState().view());
+      expect(q(screen.getByRole("dialog"), ".trial-bar")!.style.top).toBe(""); // its usual place, 16 px from the top
+    } finally { Element.prototype.getBoundingClientRect = real; }
+  });
+});

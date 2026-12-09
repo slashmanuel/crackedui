@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type WheelEvent } from "react";
+import { Volume, Volume1, Volume2, VolumeX } from "lucide-react";
 import { HOTKEY, partOf, type Popup } from "./shell-draw";
 import type { Theme } from "./schema/theme";
 import { useOs } from "./computer";
@@ -27,10 +28,67 @@ export function playHint(t: Theme, mac = false) { // drawn as on a Mac, only the
 /** An open window shows the theme's border and corners, or Windows' plain ones when the theme sets none. Drawn only, never saved. */
 export const withWindow = (t: Theme, pop?: Popup): Theme => (pop === "windows" && !t.windows ? { ...t, windows: { border: "{color.surface}", corners: "default" } } : t);
 
+/*
+ * The volume icon answers a scroll, as Windows does with the Windhawk mod many people install for it (feature demand 6):
+ * 2 per wheel notch, from 0 to 100, with a small flyout that says the level. A preview only: the computer's volume stays.
+ */
+export const VOLUME_START = 50, VOLUME_STEP = 2, FLYOUT_MS = 1500;
+const NOTCH = 100; // the deltaY of one mouse wheel notch; a touchpad's small deltas add up to it
+const clampVol = (n: number) => Math.min(100, Math.max(0, n));
+const VOLUME_KEYS: Record<string, (v: number) => number> = {
+  ArrowUp: (v) => v + VOLUME_STEP, ArrowRight: (v) => v + VOLUME_STEP, ArrowDown: (v) => v - VOLUME_STEP, ArrowLeft: (v) => v - VOLUME_STEP,
+  PageUp: (v) => v + 10, PageDown: (v) => v - 10, Home: () => 0, End: () => 100,
+};
+
+function useVolume() {
+  const [vol, setVol] = useState(VOLUME_START), [shown, setShown] = useState(false), timer = useRef(0), acc = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const set = (next: (v: number) => number) => {
+    setVol((v) => clampVol(next(v))); setShown(true);
+    clearTimeout(timer.current); timer.current = window.setTimeout(() => setShown(false), FLYOUT_MS);
+  };
+  const onWheel = (e: WheelEvent) => {
+    const dy = e.deltaY * (e.deltaMode === 1 ? NOTCH / 3 : e.deltaMode === 2 ? NOTCH : 1); // Firefox counts 3 lines a notch; pages count one each
+    if (dy * acc.current < 0) acc.current = 0; // a turn the other way starts fresh: no half notch left over from before
+    acc.current += dy;
+    const notches = Math.trunc(acc.current / NOTCH);
+    if (!notches) return;
+    acc.current -= notches * NOTCH;
+    set((v) => v - notches * VOLUME_STEP); // up (negative deltaY) is louder
+  };
+  const onKeyDown = (e: KeyEvent) => { // with Alt, Ctrl or Win held the keys are the browser's (Alt + Left goes back)
+    const f = e.altKey || e.ctrlKey || e.metaKey ? undefined : VOLUME_KEYS[e.key];
+    if (f) { e.preventDefault(); set(f); }
+  };
+  return { vol, shown, onWheel, onKeyDown };
+}
+
+/** The level, drawn the way Windows shows it: a speaker, a bar and the number. Its words are on the slider, so this is hidden. */
+function VolumeFlyout({ vol, near, below, width }: { vol: number; near: CSSProperties; below: boolean; width: number }) {
+  const Icon = vol === 0 ? VolumeX : vol < 34 ? Volume : vol < 67 ? Volume1 : Volume2;
+  const l = Number(near.left), w = Number(near.width), t = Number(near.top), h = Number(near.height), fw = 196;
+  const left = Math.min(Math.max(8, l + w / 2 - fw / 2), width - fw - 8), me = useRef<HTMLDivElement>(null), [drop, setDrop] = useState(0);
+  useLayoutEffect(() => { // the bar of the trial or View full size sits on top of the desktop: never cover its buttons, go below it
+    const el = me.current, bar = el?.closest('[role="dialog"]')?.querySelector(".trial-bar");
+    if (!el || !bar) return;
+    const a = el.getBoundingClientRect(), b = bar.getBoundingClientRect(), hit = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    if (hit) setDrop((d) => d + b.bottom + 8 - a.top);
+  }, [vol, left, below]);
+  return (
+    <div ref={me} data-volume-flyout aria-hidden className="pointer-events-none absolute z-10 flex items-center gap-3 rounded-xl border border-white/15 bg-neutral-950/80 px-3.5 py-2.5 text-[13px] font-medium tabular-nums text-white shadow-[0_12px_32px_rgba(0,0,0,.45)] backdrop-blur-xl"
+      style={{ width: fw, left, ...(below ? { top: t + h + 10 + drop } : { top: t - 10 + drop, transform: "translateY(-100%)" }) }}>
+      <Icon className="size-4 flex-none" />
+      <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-white" style={{ width: `${vol}%` }} /></span>
+      <span className="w-7 text-right">{vol}</span>
+    </div>
+  );
+}
+
 /** Real buttons over the drawn Start, tray, search, apps and window close, each at least 24 px. */
-export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act: Act, from: HTMLButtonElement) => void }) {
+export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act: Act, from: HTMLElement) => void }) {
   const mac = useOs() === "mac";
   const [spots, setSpots] = useState<Spot[]>([]), [win, setWin] = useState<string>(), mark = useRef<HTMLSpanElement>(null); // win: the app that opened the window
+  const [stageW, setStageW] = useState(0), volume = useVolume(), tray = !mac && !!partOf(t, "tray"), below = partOf(t, "taskbar")?.props.position === "top";
   useLayoutEffect(() => {
     const el = mark.current?.parentElement; // the box around the preview: its ref would only be set after this runs
     if (!el) return;
@@ -50,8 +108,9 @@ export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act:
       add('[data-part="taskbar"] [data-item="start"]', "start", "Start", "start", !mac && !!partOf(t, "start"));
       add('[data-part="taskbar"] [data-item="search"]', "search", "Search", "launcher", !mac && !!partOf(t, "launcher"));
       add('[data-part="taskbar"] [data-item="tray"]', "tray", "Quick settings", "tray", !mac && !!partOf(t, "tray"));
+      add('[data-part="taskbar"] [data-toggle="volume"]', "volume", "Volume", "tray", !mac); // after the tray, so it sits on top of it in the bar look
       add('[data-part="window"] [data-item="close"]', "close", "Close window", "close");
-      setSpots(out);
+      setSpots(out); setStageW(o.width);
     };
     find();
     // the clock's text and a late font move the tray and apps without resizing the stage, so each drawn group is watched too
@@ -62,10 +121,18 @@ export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act:
   }, [t, pop, mac]);
   return <>
     <span ref={mark} hidden />
-    {spots.map((s) => (
+    {spots.map((s) => s.key === "volume" ? (
+    <div key={s.key} role="slider" tabIndex={0} aria-label="Volume" aria-valuemin={0} aria-valuemax={100} aria-valuenow={volume.vol}
+      aria-valuetext={volume.vol === 0 ? "Muted" : `${volume.vol}%`} aria-description="Preview only, your computer's volume stays as it is. Scroll or use the arrow keys."
+      onWheel={volume.onWheel}
+      onKeyDown={(e) => { if (tray && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); onPick("tray", e.currentTarget); } else volume.onKeyDown(e); }}
+      onClick={(e) => { e.stopPropagation(); if (tray) onPick("tray", e.currentTarget); }} // as on Windows, a click (or Enter) opens Quick settings
+      className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
+    ) : (
     <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
       onClick={(e) => { e.stopPropagation(); if (s.act === "windows") setWin(s.key); onPick(s.act, e.currentTarget); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ))}
+    {volume.shown && spots.some((s) => s.key === "volume") && <VolumeFlyout vol={volume.vol} near={spots.find((s) => s.key === "volume")!.box} below={below} width={stageW} />}
   </>;
 }

@@ -7,6 +7,17 @@
 - **Which first-run question comes first.** A fresh profile shows the theme quiz, then "Which computer is this for?" below the templates. Asking about the computer first helps Mac users and adds a step for Windows users. Found in first-run walkthrough 3 (crackedui/docs/research/first-run-walkthrough-3.md).
 - **A layout inside a theme.** Layouts are kept on this computer for now. Carrying one in the theme file needs a new field in the format, so it waits for a yes.
 
+## Scroll on the volume icon, and the trial bar moves off a top taskbar, 9 Dec 2026
+
+Feature demand item 6 (crackedui/docs/research/feature-demand.md): Windhawk's "Taskbar Volume Control" mod has 185.7K installs, and Seelen has issue #263, "scroll to change volume".
+
+- **Scroll for volume.** In View full size and the trial, scroll over the volume icon on the taskbar. Each wheel notch moves the level by 2, from 0 to 100. Touchpad scrolls add up to a notch, Firefox's line scrolls count the same, and a turn the other way starts fresh. A small panel near the icon shows the level and fades after 1.5 seconds. The icon also works as a slider from the keyboard: the arrow keys, Page Up and Down, Home and End (with Alt or Ctrl held, the keys stay the browser's). A screen reader reads the level and "Muted" at 0. A click or Enter opens Quick settings, as on Windows, and Escape brings focus back to the icon. The control works in both taskbar looks (bar and pills) and only when the taskbar shows a volume icon. Your computer's volume stays as it is; the control says so to screen readers.
+- **The bar no longer covers a top taskbar.** Catppuccin's taskbar sits at the top, and the trial and View full size bar covered Start and Open an app at every window size, and the volume icon below 1280. The bar now measures the taskbar and sits 8 px under it when the taskbar is in the top half. While Start, Quick settings or the launcher is open under that taskbar, the bar moves to the bottom, over the dock, which can't be pressed then. At 760 px it covers the clock widget instead, which can't be clicked.
+
+Checked: a fresh review found the Firefox and leftover-scroll bugs, the missing Enter, the bar over open panels and test gaps; all fixed. 803 tests pass, tsc clean. New tests cover wheel steps, keys, limits, the panel fading, a click opening Quick settings, the bar look at the top, no control without the icon, and where the bar sits. I broke each rule once (no limits, wrong wheel direction, panel never fading, click doing nothing, missing icon marks in either look, Firefox lines off by one, no fresh start on a turn, keys taken with Alt, no Enter, bar never or always moving, bar left over an open panel) and a test caught each. In Chrome at 1280, 1024 and 760: real wheel events changed the level, and every control in the preview was the top element under its own centre, and the open Start and Quick settings panels didn't touch the bar.
+
+Not checked: the real system volume needs native code (Rust), which Smart App Control still blocks.
+
 ## Widgets keep their own space on the landing page, and a trial waits while you're away, 9 Dec 2026
 
 Two fixes that needed no decision:
