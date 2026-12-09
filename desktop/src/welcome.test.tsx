@@ -4,7 +4,6 @@ import { templateById, useDraft } from "./theme-state";
 import { TEMPLATES } from "./schema/theme";
 import { useTrial } from "./trial";
 import { pickFor } from "./welcome";
-import { loneTile } from "./lone-tile";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 beforeEach(() => {
@@ -88,18 +87,20 @@ describe("the first visit", () => {
     } finally { delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView; }
   });
 
-  it("lets you pick any template's picture by name", async () => {
+  it("lists the templates once: no second grid in the card, a way down to the gallery instead", async () => {
     await open();
     await screen.findByRole("button", { name: "Skip" });
-    const pics = screen.getByRole("group", { name: "Or pick one you like the look of" });
-    for (const t of TEMPLATES) expect(screen.getByRole("button", { name: `${t.metadata.name}, try this one` })).toBeTruthy();
-    expect(pics.textContent).toContain("Ink & Paper"); // the names show, not only in the button's name
-    const tiles = [...pics.querySelectorAll("button")], last = tiles[tiles.length - 1];
-    expect(last.className).toContain(loneTile(TEMPLATES.length, "welcome") || "rounded-[12px]"); // the last picture sits like the Dashboard's: centred when alone on its row
-    expect(tiles.slice(0, -1).every((b) => !b.className.includes("col-span"))).toBe(true);
-    expect(tiles.every((b) => b.className.includes("flex-col"))).toBe(true); // a button centres its content: in a row with a two-line name, pictures would sit at different heights
-    fireEvent.click(screen.getByRole("button", { name: "Ink & Paper, try this one" }), { detail: 1 });
-    expect(document.getElementById("welcome-h")!.textContent).toBe("Try Ink & Paper");
+    expect(screen.queryByRole("group", { name: "Or pick one you like the look of" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /, try this one$/ })).toBeNull();
+    const seen = vi.fn();
+    Element.prototype.scrollIntoView = seen;
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Or browse all templates" }));
+      const title = screen.getByRole("heading", { name: "Start from a template" });
+      expect(seen.mock.contexts[0]).toBe(title.closest("section"));
+      expect(document.activeElement).toBe(title);
+      expect(document.getElementById("welcome-h")).not.toBeNull(); // the questions stay for later
+    } finally { delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView; }
   });
 
   it("stops asking once a theme is chosen anywhere, and stays away after a reload", async () => {
