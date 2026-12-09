@@ -1,6 +1,6 @@
 import { WidgetView, type WidgetPart } from "./widgets-draw";
-import { Fragment, type CSSProperties } from "react";
-import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, Wifi, X } from "lucide-react";
+import { createContext, Fragment, useContext, type CSSProperties } from "react";
+import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { resolve, type Component, type LauncherComponent, type StartComponent, type TaskbarComponent, type TaskbarItem, type Theme, type TrayComponent, type UiFont } from "./schema/theme";
@@ -29,6 +29,16 @@ export const TOGGLE: Record<TrayComponent["props"]["toggles"][number], { label: 
   battery: { label: "Battery", icon: BatteryMedium }, notifications: { label: "Notifications", icon: Bell }, language: { label: "Language", icon: Languages },
   power: { label: "Power", icon: Power },
 };
+
+export type Toggle = TrayComponent["props"]["toggles"][number];
+/** Language and Power open menus on Windows, not switches: they're drawn, never turned on or off. */
+export const isSwitch = (k: Toggle) => k !== "language" && k !== "power";
+/** What's on when Quick settings first opens, as on a fresh Windows: connected, sound and notifications on, the rest off. */
+export const TOGGLES_ON: ReadonlySet<Toggle> = new Set<Toggle>(["wifi", "bluetooth", "volume", "brightness", "notifications"]);
+/** Which switches are on. The full-size view gives its own, so a press shows in the drawing; everywhere else it's TOGGLES_ON. */
+export const TogglesCtx = createContext<ReadonlySet<Toggle>>(TOGGLES_ON);
+/** A switch's icon, the speaker crossed out when the sound is off. */
+const iconOf = (k: Toggle, on: ReadonlySet<Toggle>) => (k === "volume" && !on.has("volume") ? VolumeX : TOGGLE[k].icon);
 
 /** What a taskbar can hold, as the Taskbar page lists them. */
 export const TASKBAR_ITEM: Record<TaskbarItem, { label: string; icon: typeof Wifi }> = {
@@ -73,6 +83,7 @@ const lang = () => (typeof navigator === "object" && navigator.language ? naviga
  * Quick settings. Shapes only, no invented numbers: the battery shows its icon, not a made-up charge.
  */
 function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
+  const ons = useContext(TogglesCtx);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
   const pill = (pad = tall * 0.42): CSSProperties => ({
@@ -87,7 +98,7 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
     : k === "start" ? <span key={k} data-item={k} style={pill(tall * 0.32)}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
-        {keys.map((x) => { const I = TOGGLE[x].icon; return <span key={x} data-toggle={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
+        {keys.map((x) => { const I = iconOf(x, ons); return <span key={x} data-toggle={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
         <span data-item="tray" style={{ ...pill(tall * 0.32), background: `${accent}e6`, color: bg }}><SlidersHorizontal aria-hidden style={icon(size)} /></span>
       </Fragment>
     : null;
@@ -113,6 +124,7 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
 }
 
 function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
+  const ons = useContext(TogglesCtx);
   if (b.props.look === "pills") return <Pills t={t} b={b} now={now} />;
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
@@ -120,7 +132,7 @@ function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
-    : k === "tray" ? <span key={k} data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = TOGGLE[x].icon; return <I key={x} data-toggle={x} aria-hidden style={icon(h * 0.3)} />; }) : <SlidersHorizontal aria-hidden style={icon(h * 0.3)} />/* none picked: still something that opens Quick settings */}</span>
+    : k === "tray" ? <span key={k} data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons); return <I key={x} data-toggle={x} aria-hidden style={icon(h * 0.3)} />; }) : <SlidersHorizontal aria-hidden style={icon(h * 0.3)} />/* none picked: still something that opens Quick settings */}</span>
     : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
     : null;
   return (
@@ -220,16 +232,16 @@ function Start({ t, s }: { t: Theme; s: StartComponent }) {
 }
 
 function Tray({ t, r }: { t: Theme; r: TrayComponent }) {
-  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, r.style.accent), rad = Number(resolve(t, r.style.radius));
+  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, r.style.accent), rad = Number(resolve(t, r.style.radius)), ons = useContext(TogglesCtx);
   return (
     <div data-part="tray" className="flex flex-col" style={{ ...panel(t, r), gap: px(14) }}>
       {r.props.toggles.length > 0 && (
         <div className="grid" style={{ gap: px(10), gridTemplateColumns: `repeat(${trayColumns(r)}, 1fr)` }}>
-          {r.props.toggles.map((k, i) => {
-            const { label, icon: Icon } = TOGGLE[k], on = i % 2 === 0;
+          {r.props.toggles.map((k) => {
+            const { label } = TOGGLE[k], Icon = iconOf(k, ons), on = isSwitch(k) && ons.has(k);
             return (
               <div key={k} className="flex flex-col items-center" style={{ gap: px(6), fontSize: px(11) }}>
-                <span className="flex w-full items-center justify-center" style={{ height: px(44), borderRadius: px(Math.max(4, rad - 6)), background: on ? accent : `${text}14`, color: on ? resolve(t, r.style.background) : text }}>
+                <span data-switch={isSwitch(k) ? k : undefined} data-on={on || undefined} className="flex w-full items-center justify-center" style={{ height: px(44), borderRadius: px(Math.max(4, rad - 6)), background: on ? accent : `${text}14`, color: on ? resolve(t, r.style.background) : text }}>
                   <Icon aria-hidden style={icon(18)} />
                 </span>
                 <span className="whitespace-nowrap" style={{ opacity: 0.8 }}>{label}</span>

@@ -7,6 +7,24 @@
 - **Which first-run question comes first.** A fresh profile shows the theme quiz, then "Which computer is this for?" below the templates. Asking about the computer first helps Mac users and adds a step for Windows users. Found in first-run walkthrough 3 (crackedui/docs/research/first-run-walkthrough-3.md).
 - **A layout inside a theme.** Layouts are kept on this computer for now. Carrying one in the theme file needs a new field in the format, so it waits for a yes.
 
+## Quick settings buttons turn on and off, 9 Dec 2026
+
+Feature demand item 6 also asks for fast quick controls. Seelen wants more quick-settings options (#329), and an Apr 2026 r/windows post wishes for a light/dark switch there.
+
+- **Real switches.** In View full size and the trial, each Quick settings button is now a button that turns on and off, says so to screen readers, and leaves the panel open, as on Windows. Escape closes the panel and puts focus back on the button that opened it. Language and Power open menus on Windows, so they stay drawn only.
+- **A fresh Windows to start.** Five switches start on everywhere a Quick settings panel is drawn (Wi-Fi, Bluetooth, Volume, Brightness, Notifications) and the rest start off. Before, the panel drew every other button as on, a pattern that meant nothing. Each time the view opens, the switches start fresh.
+- **Night light** warms the whole desktop, open panels too, with a half-second fade (none with reduced motion).
+- **Volume** turns the sound off and keeps the level. The speaker is crossed out on the taskbar and in the panel, the volume icon says "Muted", and a scroll on it turns the sound back on, as Windows does.
+
+Checked:
+- tsc is clean, and the play and trial tests pass (32).
+- The new tests cover the defaults, that only the pressed switch changes, the panel staying open, Night light, the mute and its icon, two quick scroll notches not muting again, the fresh start, Escape's focus, and Language and Power.
+- I broke each rule once and a test caught each break. The breaks were: Wi-Fi off at start, Power as a switch, the tile never drawn on, no way to turn off, no fresh start, no tint, scroll keeping the mute, mute not said, a press closing the panel, the speaker not crossed out, and unmute flipping instead of setting.
+- A fresh review found the unmute race and the test gaps, and all are fixed.
+- In Chrome at 1280 and 760, real clicks turned Night light on and muted the sound, and no switch button was covered.
+
+The last full run passed all 806 tests. Two earlier full runs had page tests (page title, welcome trial) hit their 15-second limit while other sessions kept the CPU at 62 to 67%. Each passes alone in 3 to 4 seconds.
+
 ## Scroll on the volume icon, and the trial bar moves off a top taskbar, 9 Dec 2026
 
 Feature demand item 6 (crackedui/docs/research/feature-demand.md): Windhawk's "Taskbar Volume Control" mod has 185.7K installs, and Seelen has issue #263, "scroll to change volume".

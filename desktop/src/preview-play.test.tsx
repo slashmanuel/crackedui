@@ -256,3 +256,79 @@ describe("the bar of the trial and View full size", () => {
     } finally { Element.prototype.getBoundingClientRect = real; }
   });
 });
+
+describe("Quick settings buttons turn on and off in the full-size view", () => {
+  async function viewOf(edit: (t: ReturnType<typeof templateById>) => void) {
+    const t = structuredClone(templateById("catppuccin-mocha"));
+    edit(t);
+    useDraft.setState({ baseId: "catppuccin-mocha", draft: t, undo: null, parkedClock: null, past: [], future: [] });
+    const { createMemoryRouter, RouterProvider } = await import("react-router");
+    const { routes } = await import("./App");
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
+    await screen.findByRole("heading", { level: 1, name: "Dashboard" });
+    act(() => useTrial.getState().view());
+    return screen.getByRole("dialog");
+  }
+  const tile = (d: HTMLElement, k: string) => q(d, `[data-part="tray"] [data-switch="${k}"]`)!;
+
+  it("they start as on a fresh Windows, say whether they're on, and Night light warms the desktop", async () => {
+    const d = await view("catppuccin-mocha");
+    fireEvent.click(b(d, "Quick settings"));
+    const night = within(d).getByRole("button", { name: "Night light" });
+    expect(within(d).getByRole("button", { name: "Wi-Fi" }).getAttribute("aria-pressed")).toBe("true");
+    expect(night.getAttribute("aria-pressed")).toBe("false");
+    expect(tile(d, "night-light").hasAttribute("data-on")).toBe(false);
+    expect(q(d, "[data-night-light]")).toBeNull();
+    fireEvent.click(night);
+    expect(within(d).getByRole("button", { name: "Night light" }).getAttribute("aria-pressed")).toBe("true");
+    expect(["Wi-Fi", "Volume", "Brightness", "Focus", "Battery"].map((n) => within(d).getByRole("button", { name: n }).getAttribute("aria-pressed")))
+      .toEqual(["true", "true", "true", "false", "false"]); // only the one pressed changes
+    expect(tile(d, "night-light").hasAttribute("data-on")).toBe(true);
+    expect(q(d, "[data-night-light]")).toBeTruthy();
+    expect(q(d, '[data-part="tray"]')).toBeTruthy(); // the panel stays open, as on Windows
+    fireEvent.click(within(d).getByRole("button", { name: "Night light" }));
+    expect(q(d, "[data-night-light]")).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" }); // the panel goes, and focus goes back to the button that opened it
+    expect(q(d, '[data-part="tray"]')).toBeNull();
+    await frames();
+    expect(document.activeElement).toBe(b(d, "Quick settings"));
+  });
+
+  it("Volume turns the sound off and keeps its level, and a scroll on the volume icon turns it back on", async () => {
+    const d = await view("catppuccin-mocha");
+    fireEvent.click(b(d, "Quick settings"));
+    fireEvent.click(within(d).getByRole("button", { name: "Volume" }));
+    expect(within(d).getByRole("button", { name: "Volume" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(q(d, "figure")!);
+    const v = within(d).getByRole("slider", { name: "Volume" });
+    expect(v.getAttribute("aria-valuetext")).toBe("Muted");
+    expect(v.getAttribute("aria-valuenow")).toBe("50"); // the level is kept for when the sound comes back
+    expect(q(d, '[data-part="taskbar"] [data-toggle="volume"] .lucide-volume-x')).toBeTruthy(); // the speaker is crossed out
+    act(() => { // two notches before the page draws again (a quick touchpad flick): the sound comes on and stays on
+      v.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true }));
+      v.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true }));
+    });
+    expect(v.getAttribute("aria-valuetext")).toBe("54%");
+    expect(q(d, '[data-part="taskbar"] [data-toggle="volume"] .lucide-volume-x')).toBeNull();
+    fireEvent.click(b(d, "Quick settings"));
+    expect(within(d).getByRole("button", { name: "Volume" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("start fresh each time the view opens", async () => {
+    let d = await view("catppuccin-mocha");
+    fireEvent.click(b(d, "Quick settings"));
+    fireEvent.click(within(d).getByRole("button", { name: "Night light" }));
+    act(() => useTrial.getState().close());
+    act(() => useTrial.getState().view());
+    d = screen.getByRole("dialog");
+    expect(q(d, "[data-night-light]")).toBeNull();
+  });
+
+  it("Language and Power open menus on Windows, not switches, so they stay drawn only", async () => {
+    const d = await viewOf((t) => { const r = t.components.find((c) => c.type === "tray")!; if (r.type === "tray") r.props.toggles = ["wifi", "language", "power"]; });
+    fireEvent.click(b(d, "Quick settings"));
+    expect(within(d).getByRole("button", { name: "Wi-Fi" })).toBeTruthy();
+    expect(within(d).queryByRole("button", { name: "Language" })).toBeNull();
+    expect(within(d).queryByRole("button", { name: "Power" })).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type WheelEvent } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type WheelEvent } from "react";
 import { Volume, Volume1, Volume2, VolumeX } from "lucide-react";
-import { HOTKEY, partOf, type Popup } from "./shell-draw";
+import { HOTKEY, partOf, TOGGLE, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
 import type { Theme } from "./schema/theme";
 import { useOs } from "./computer";
 
@@ -10,7 +10,7 @@ import { useOs } from "./computer";
  * clicks land on real, named buttons laid over what it drew, so the keyboard and screen readers can do the same.
  */
 export type Act = Popup | "close";
-type Spot = { key: string; label: string; act: Act; box: CSSProperties };
+type Spot = { key: string; label: string; act: Act; box: CSSProperties; toggle?: Toggle }; // toggle: a Quick settings switch
 
 /** The keys a launcher hotkey names ("alt+space"), pressed with no other modifier. */
 export const launcherKeys = (e: KeyboardEvent, hotkey: string) => {
@@ -40,11 +40,12 @@ const VOLUME_KEYS: Record<string, (v: number) => number> = {
   PageUp: (v) => v + 10, PageDown: (v) => v - 10, Home: () => 0, End: () => 100,
 };
 
-function useVolume() {
+function useVolume(muted: boolean, unmute: () => void) {
   const [vol, setVol] = useState(VOLUME_START), [shown, setShown] = useState(false), timer = useRef(0), acc = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const set = (next: (v: number) => number) => {
     setVol((v) => clampVol(next(v))); setShown(true);
+    if (muted) unmute(); // as on Windows: a turn of the wheel brings the sound back
     clearTimeout(timer.current); timer.current = window.setTimeout(() => setShown(false), FLYOUT_MS);
   };
   const onWheel = (e: WheelEvent) => {
@@ -64,8 +65,8 @@ function useVolume() {
 }
 
 /** The level, drawn the way Windows shows it: a speaker, a bar and the number. Its words are on the slider, so this is hidden. */
-function VolumeFlyout({ vol, near, below, width }: { vol: number; near: CSSProperties; below: boolean; width: number }) {
-  const Icon = vol === 0 ? VolumeX : vol < 34 ? Volume : vol < 67 ? Volume1 : Volume2;
+function VolumeFlyout({ vol, muted, near, below, width }: { vol: number; muted: boolean; near: CSSProperties; below: boolean; width: number }) {
+  const Icon = muted || vol === 0 ? VolumeX : vol < 34 ? Volume : vol < 67 ? Volume1 : Volume2;
   const l = Number(near.left), w = Number(near.width), t = Number(near.top), h = Number(near.height), fw = 196;
   const left = Math.min(Math.max(8, l + w / 2 - fw / 2), width - fw - 8), me = useRef<HTMLDivElement>(null), [drop, setDrop] = useState(0);
   useLayoutEffect(() => { // the bar of the trial or View full size sits on top of the desktop: never cover its buttons, go below it
@@ -85,10 +86,12 @@ function VolumeFlyout({ vol, near, below, width }: { vol: number; near: CSSPrope
 }
 
 /** Real buttons over the drawn Start, tray, search, apps and window close, each at least 24 px. */
-export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act: Act, from: HTMLElement) => void }) {
+export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onPick: (act: Act, from: HTMLElement) => void; onToggle?: (k: Toggle, on?: boolean) => void }) {
   const mac = useOs() === "mac";
   const [spots, setSpots] = useState<Spot[]>([]), [win, setWin] = useState<string>(), mark = useRef<HTMLSpanElement>(null); // win: the app that opened the window
-  const [stageW, setStageW] = useState(0), volume = useVolume(), tray = !mac && !!partOf(t, "tray"), below = partOf(t, "taskbar")?.props.position === "top";
+  const ons = useContext(TogglesCtx), muted = !ons.has("volume"), canToggle = !!onToggle;
+  // the sound is set on, not flipped, when a scroll unmutes: two quick notches mustn't mute it again
+  const [stageW, setStageW] = useState(0), volume = useVolume(muted, () => onToggle?.("volume", true)), tray = !mac && !!partOf(t, "tray"), below = partOf(t, "taskbar")?.props.position === "top";
   useLayoutEffect(() => {
     const el = mark.current?.parentElement; // the box around the preview: its ref would only be set after this runs
     if (!el) return;
@@ -110,6 +113,10 @@ export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act:
       add('[data-part="taskbar"] [data-item="tray"]', "tray", "Quick settings", "tray", !mac && !!partOf(t, "tray"));
       add('[data-part="taskbar"] [data-toggle="volume"]', "volume", "Volume", "tray", !mac); // after the tray, so it sits on top of it in the bar look
       add('[data-part="window"] [data-item="close"]', "close", "Close window", "close");
+      if (pop === "tray" && canToggle) all('[data-part="tray"] [data-switch]').forEach((e) => { // last, so they sit on top
+        const k = e.getAttribute("data-switch") as Toggle;
+        out.push({ key: `switch-${k}`, label: TOGGLE[k].label, act: "tray", toggle: k, box: box([e]) });
+      });
       setSpots(out); setStageW(o.width);
     };
     find();
@@ -118,21 +125,24 @@ export function Spots({ t, pop, onPick }: { t: Theme; pop?: Popup; onPick: (act:
     [el, ...el.querySelectorAll('[data-part="taskbar"] > *, [data-part="dock"]')].forEach((e) => ro?.observe(e));
     document.fonts?.ready.then(find);
     return () => ro?.disconnect();
-  }, [t, pop, mac]);
+  }, [t, pop, mac, canToggle]);
   return <>
     <span ref={mark} hidden />
     {spots.map((s) => s.key === "volume" ? (
     <div key={s.key} role="slider" tabIndex={0} aria-label="Volume" aria-valuemin={0} aria-valuemax={100} aria-valuenow={volume.vol}
-      aria-valuetext={volume.vol === 0 ? "Muted" : `${volume.vol}%`} aria-description="Preview only, your computer's volume stays as it is. Scroll or use the arrow keys."
+      aria-valuetext={muted || volume.vol === 0 ? "Muted" : `${volume.vol}%`} aria-description="Preview only, your computer's volume stays as it is. Scroll or use the arrow keys."
       onWheel={volume.onWheel}
       onKeyDown={(e) => { if (tray && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); onPick("tray", e.currentTarget); } else volume.onKeyDown(e); }}
       onClick={(e) => { e.stopPropagation(); if (tray) onPick("tray", e.currentTarget); }} // as on Windows, a click (or Enter) opens Quick settings
+      className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
+    ) : s.toggle ? (
+    <button key={s.key} type="button" aria-label={s.label} aria-pressed={ons.has(s.toggle)} onClick={(e) => { e.stopPropagation(); onToggle?.(s.toggle!); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ) : (
     <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
       onClick={(e) => { e.stopPropagation(); if (s.act === "windows") setWin(s.key); onPick(s.act, e.currentTarget); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ))}
-    {volume.shown && spots.some((s) => s.key === "volume") && <VolumeFlyout vol={volume.vol} near={spots.find((s) => s.key === "volume")!.box} below={below} width={stageW} />}
+    {volume.shown && spots.some((s) => s.key === "volume") && <VolumeFlyout vol={volume.vol} muted={muted} near={spots.find((s) => s.key === "volume")!.box} below={below} width={stageW} />}
   </>;
 }

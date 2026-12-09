@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Check, Pause, Undo2, X } from "lucide-react";
 import { useDraft } from "./theme-state";
 import { Preview } from "./preview";
-import { partOf, type Popup } from "./shell-draw";
+import { partOf, TOGGLES_ON, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
 import { launcherKeys, playHint, Spots, withWindow, type Act } from "./desktop-play";
 import { useOs } from "./computer";
 
@@ -28,7 +28,10 @@ export function TrialLayer() {
   const left = useLeft(open), first = useRef<HTMLButtonElement>(null), mac = useOs() === "mac"; // a Mac has no launcher, Start or quick settings of ours
   // the desktop answers like a real one (desktop-play.tsx): what's open, and the button that opened it, for focus to go back to
   const [pop, setPop] = useState<Popup>(), [bar, setBar] = useState(false), opener = useRef<HTMLElement | null>(null);
-  useEffect(() => { if (!open) { setPop(undefined); setBar(false); } }, [open]);
+  // the Quick settings switches, as pressed in this view: drawn only, and fresh each time the view opens
+  const [ons, setOns] = useState<ReadonlySet<Toggle>>(TOGGLES_ON);
+  const flip = (k: Toggle, on?: boolean) => setOns((o) => { const n = new Set(o); if (on ?? !n.has(k)) n.add(k); else n.delete(k); return n; });
+  useEffect(() => { if (!open) { setPop(undefined); setBar(false); setOns(TOGGLES_ON); } }, [open]);
   const putAway = () => { setPop(undefined); requestAnimationFrame(() => { if (opener.current?.isConnected) opener.current.focus(); }); };
   const pick = (act: Act, from: HTMLElement) => { if (act === "close") return putAway(); opener.current = from; setPop((now) => (now === act ? undefined : act)); };
   const desk = (e: MouseEvent) => { if (!(e.target as Element).closest('[data-part="start"], [data-part="tray"], [data-part="launcher"], [data-part="window"]')) setPop(undefined); }; // the desktop itself puts it away
@@ -91,7 +94,12 @@ export function TrialLayer() {
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
       {open && <div role="dialog" aria-modal="true" aria-label={open.mode === "trial" ? `Trying ${open.name}` : `${open.name} at full size`} aria-describedby="trial-what" className="trial fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black">
         {/* the whole 16:9 desktop, as big as the window allows: cropping it would hide the dock or the clock */}
-        <div ref={stage} data-stage onClick={desk} className="relative w-[min(100vw,calc(100vh*16/9))]"><Preview t={withWindow(t, pop)} open={pop} /><Spots t={t} pop={pop} onPick={pick} /></div>
+        <div ref={stage} data-stage onClick={desk} className="relative w-[min(100vw,calc(100vh*16/9))]"><TogglesCtx.Provider value={ons}>
+          <Preview t={withWindow(t, pop)} open={pop} />
+          {/* Night light warms the whole screen, open panels too, as Windows does; the bar here isn't part of the desktop */}
+          <div aria-hidden data-night-light={ons.has("night-light") || undefined} className={`pointer-events-none absolute inset-0 z-20 bg-[#ffb070] mix-blend-multiply transition-opacity duration-500 motion-reduce:transition-none ${ons.has("night-light") ? "opacity-60" : "opacity-0"}`} />
+          <Spots t={t} pop={pop} onPick={pick} onToggle={flip} />
+        </TogglesCtx.Provider></div>
         <div onPointerEnter={() => setBar(true)} onPointerLeave={(e) => { if (!keyboardIn(e.currentTarget)) setBar(false); }}
           onFocus={(e) => { if (keyboardIn(e.currentTarget)) setBar(true); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setBar(false); }}
           style={barTop === undefined ? undefined : barTop === "bottom" ? { top: "auto", bottom: 16 } : { top: barTop }} className="trial-bar absolute top-4 left-1/2 flex w-[min(720px,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-3 rounded-2xl border border-white/15 bg-black/70 p-3 pl-4 text-white shadow-2xl backdrop-blur-xl">
