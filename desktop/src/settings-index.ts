@@ -40,6 +40,7 @@ export const SETTINGS: Setting[] = [
   { name: "Show the desktop grid", page: "desktop", row: "Show the desktop grid", words: "icons shortcuts" },
   { name: "Shadow under desktop labels", page: "desktop", row: "Shadow under labels", gate: "Show the desktop grid", words: "icons readable" },
   { name: "Space between windows", page: "layouts", row: "Space between windows", words: "gap layout snap" },
+  { name: "Save the window layout with the theme", page: "layouts", row: "Save this layout with the theme", words: "share export file keep" },
 ];
 
 const reduced = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
