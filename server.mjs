@@ -1,22 +1,24 @@
 // Local server: serves the page and proxies /api/ai to Claude.
-// Live AI is OFF unless TESSERA_AI=live is set, so nothing is billed by accident.
+// Live AI is OFF unless TESSERA_AI=live is set, or the person brings their own key in the x-claude-key
+// header (kept in their browser tab, used for that one request, never logged or stored here).
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import Anthropic from '@anthropic-ai/sdk';
+import * as computer from './computer.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 4433;
 const LIVE = process.env.TESSERA_AI === 'live';
 const MODEL = process.env.TESSERA_MODEL || 'claude-opus-5-5';
+const USER_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']); // what the key panel offers
 const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5', 'claude-sonnet-5-5']);
 const MAX_PER_MINUTE = 8; // ponytail: global in-memory limit, enough for one local user
+const KEY = /^sk-ant-[\w-]{20,300}$/;
+const ANTHROPIC_URL = 'https://api.anthropic.com'; // a person's key only ever goes here, whatever ANTHROPIC_BASE_URL says
 
-let client = null;
-if (LIVE) {
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  client = new Anthropic(); // ANTHROPIC_API_KEY or an `ant auth login` profile
-}
+const client = LIVE ? new Anthropic() : null; // ANTHROPIC_API_KEY or an `ant auth login` profile
 
 const APPS = ['terminal', 'notes', 'files', 'music', 'monitor', 'settings'];
 const TEMPLATES = ['clear', 'rose', 'graphite', 'snow', 'midnight', 'cloud', 'lofi', 'ink'];
@@ -108,32 +110,36 @@ async function handleAI(req, res) {
   try { data = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
   const prompt = typeof data.prompt === 'string' ? data.prompt.trim().slice(0, 600) : '';
   if (!prompt) return send(res, 400, { error: 'empty prompt' });
-  if (!LIVE) return send(res, 200, { mode: 'offline' });
+  const userKey = req.headers['x-claude-key'];
+  if (userKey && !KEY.test(userKey)) return send(res, 400, { error: 'That does not look like a Claude API key (it starts with sk-ant-).' });
+  if (!LIVE && !userKey) return send(res, 200, { mode: 'offline' });
   if (!allowed()) return send(res, 429, { error: 'Slow down: 8 AI requests a minute at most.' });
 
+  const model = userKey && USER_MODELS.has(data.model) ? data.model : MODEL;
   const screen = JSON.stringify(data.screen ?? {}).slice(0, 4000);
+  const userText = `<screen>${screen}</screen>\n\n<request>${prompt}</request>`;
   const params = {
-    model: MODEL,
+    model,
     max_tokens: 16000,
     output_config: { effort: 'medium' },
     system: SYSTEM,
     tools: TOOLS,
     tool_choice: { type: 'auto' },
-    messages: [{ role: 'user', content: `<screen>${screen}</screen>\n\n<request>${prompt}</request>` }],
+    messages: [{ role: 'user', content: userText }],
   };
-  if (FALLBACK_MODELS.has(MODEL)) Object.assign(params, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+  if (FALLBACK_MODELS.has(model)) Object.assign(params, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
   try {
-    const msg = await client.beta.messages.create(params);
+    const msg = await (userKey ? new Anthropic({ apiKey: userKey, baseURL: ANTHROPIC_URL }) : client).beta.messages.create(params);
     if (msg.stop_reason === 'refusal') return send(res, 200, { mode: 'live', calls: [], text: 'The model declined this request.', refusal: true });
     const calls = msg.content.filter((b) => b.type === 'tool_use').map((b) => ({ name: b.name, input: b.input }));
     const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
     const u = msg.usage;
-    console.log(`[ai] ${msg.model} in=${u.input_tokens} out=${u.output_tokens} calls=${calls.map((c) => c.name).join(',')}`);
+    console.log(`[ai] ${msg.model}${userKey ? ' (their key)' : ''} in=${u.input_tokens} out=${u.output_tokens} calls=${calls.map((c) => c.name).join(',')}`);
     send(res, 200, { mode: 'live', model: msg.model, calls, text, usage: { input: u.input_tokens, output: u.output_tokens } });
   } catch (err) {
     const status = err?.status ?? 500;
     console.error('[ai] error', status, err?.message);
-    send(res, 502, { error: status === 401 || /authentication/i.test(err?.message ?? '') ? 'No Claude sign-in or API key found.' : `Claude request failed (${status}).` });
+    send(res, 502, { error: status === 401 || /authentication/i.test(err?.message ?? '') ? (userKey ? 'Anthropic rejected that API key.' : 'No Claude sign-in or API key found.') : `Claude request failed (${status}).` });
   }
 }
 
@@ -146,9 +152,42 @@ function send(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// /api/computer/*: only this page may call it. A same-origin POST carries our Origin; another site's does not,
+// and the Host check stops DNS rebinding.
+const LOCAL = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+const fromThisPage = (req) => LOCAL.has(req.headers.host) && [...LOCAL].some((h) => req.headers.origin === `http://${h}`);
+async function handleComputer(req, res, route) {
+  if (!computer.ENABLED) return send(res, 200, { enabled: false });
+  if (req.method !== 'POST' || !fromThisPage(req)) return send(res, 403, { error: 'forbidden' });
+  try {
+    if (route === 'status') return send(res, 200, { enabled: true, busy: computer.busy(), ...(await computer.permissions()) });
+    if (route === 'allow') return send(res, 200, { enabled: true, ...(await computer.permissions(true)) });
+  } catch (err) { return send(res, 500, { error: `The Mac helper failed: ${err.message}` }); }
+  if (route === 'stop') { computer.stop(); return send(res, 200, { ok: true }); }
+  if (route !== 'run') return send(res, 404, { error: 'not found' });
+  let body = '';
+  for await (const chunk of req) { body += chunk; if (body.length > 8_000) return send(res, 413, { error: 'too large' }); }
+  let data;
+  try { data = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
+  const task = typeof data.task === 'string' ? data.task.trim().slice(0, 2000) : '';
+  const userKey = req.headers['x-claude-key'];
+  if (!task) return send(res, 400, { error: 'empty task' });
+  if (userKey ? !KEY.test(userKey) : !LIVE) return send(res, 400, { error: 'Add your Claude key first.' });
+  const model = USER_MODELS.has(data.model) ? data.model : MODEL;
+  res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
+  res.on('close', () => { if (!res.writableFinished) computer.stop(); }); // the tab went away: stop moving the mouse
+  const emit = (e) => { if (!res.writableEnded) res.write(JSON.stringify(e) + '\n'); };
+  await computer.runTask({ task, model, client: userKey ? new Anthropic({ apiKey: userKey, baseURL: ANTHROPIC_URL }) : client }, (e) => {
+    emit(e);
+    if (e.type !== 'action' && e.type !== 'note') console.log(`[computer] ${e.type}${e.usd != null ? ` $${e.usd.toFixed(3)}` : ''}${e.message ? ` ${e.message}` : ''}`);
+  });
+  res.end();
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/ai' && req.method === 'POST') return handleAI(req, res);
+  if (url.pathname.startsWith('/api/computer/')) return handleComputer(req, res, url.pathname.slice(14));
+  if (url.pathname === '/api/ai' && req.method === 'POST') return fromThisPage(req) ? handleAI(req, res) : send(res, 403, { error: 'forbidden' });
   if (url.pathname === '/api/status') return send(res, 200, { live: LIVE, model: LIVE ? MODEL : null });
   if (url.pathname === '/app/') { res.writeHead(301, { location: '/app' }); return res.end(); }
   const name = url.pathname === '/' ? 'landing.html' : url.pathname === '/app' ? 'index.html' : url.pathname.slice(1);
@@ -158,5 +197,5 @@ http.createServer(async (req, res) => {
   res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-store' });
   res.end(file);
 }).listen(PORT, '127.0.0.1', () => {
-  console.log(`Landing on http://localhost:${PORT}/ and the app on /app  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'})`);
+  console.log(`Landing on http://localhost:${PORT}/ and the app on /app  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'}; control this computer: ${computer.ENABLED ? 'ON' : 'off'})`);
 });

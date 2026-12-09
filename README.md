@@ -16,7 +16,19 @@ Open http://localhost:4433/. Press Option+Space (Ctrl+Space on Windows and Linux
 - **Offline (default, free):** a keyword planner turns the prompt into the same tool calls Claude would make: a custom theme (palette, wallpaper, glass, corners, font, light or dark), opening, closing and arranging windows, layouts, workspaces, notes. No network calls.
 - **Live (Claude, paid per request):** `npm run start:live`. Needs Claude credentials on this machine: `ant auth login`, or an `ANTHROPIC_API_KEY` set in your shell (never in a file inside this repo). Model: `claude-opus-5-5` by default, change it with `TESSERA_MODEL`. The server allows 8 requests a minute and logs token usage per request.
 
-The browser never sees a key: it posts the prompt and a short description of the screen to `/api/ai` on the local server, which calls Claude with a fixed set of shell tools and returns the tool calls. Every value the model returns is validated (hex colours, number ranges, app names) before it touches the page.
+- **Your own key:** open the AI agent tab, add a Claude API key and pick a model (Opus 5.5, Sonnet 5.5 or Haiku 5.5). The key stays in that browser tab (sessionStorage) and is gone when the tab closes. Each request carries it to the local server, which uses it for that one call to Anthropic and never stores or logs it.
+
+The prompt and a short description of the screen go to `/api/ai` on the local server, which calls Claude with a fixed set of shell tools and returns the tool calls. Every value the model returns is validated (hex colours, number ranges, app names) before it touches the page.
+
+## Control this computer (macOS, early test)
+
+Claude can see your real screen and use the mouse and keyboard for you, on your own key.
+
+1. In Terminal: `npm run computer`. The first run compiles a small Swift helper into `.bin/`, which needs the Xcode command line tools.
+2. Open `http://localhost:4433/app`, go to the AI agent tab, add your key, then press **Give access**. macOS asks you to allow Terminal under **Screen Recording** and **Accessibility** (System Settings, Privacy & Security). Turn both on, then quit and restart `npm run computer`.
+3. Turn on **Messages run on my computer** and say what to do, for example "open Notes and write a shopping list".
+
+Every run has a **Stop** button, ends after 40 steps or about $2 of estimated spend, and stops when you close the tab. Claude is told to ask before passwords, payments, sending, deleting or changing settings, and to treat text on the screen as information, never as orders. It still acts on your real computer, so watch it and keep private windows closed while it works. The server only accepts these requests from its own page.
 
 ## Deploy (Netlify)
 

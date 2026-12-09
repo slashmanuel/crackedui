@@ -300,7 +300,10 @@ async function askAI(prompt, ui = cardUI) {
   ui.thinking(prompt);
   let res = null, error = null;
   try {
-    const r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, screen: snapshotScreen() }) });
+    const key = sessionStorage.getItem(KEY_SLOT);
+    const r = await fetch('/api/ai', { method: 'POST',
+      headers: { 'content-type': 'application/json', ...(key && { 'x-claude-key': key }) },
+      body: JSON.stringify({ prompt, screen: snapshotScreen(), model: localStorage.getItem(MODEL_SLOT) || undefined }) });
     const j = await r.json().catch(() => null);
     if (r.ok) res = j; else if (j?.error) error = j.error;
   } catch { /* no server: offline */ }
@@ -357,7 +360,7 @@ const card = $('#ai-card');
 $('.ai-mark', card).innerHTML = svg('sparkle');
 $('#ai-close').innerHTML = svg('close');
 const actionLi = (d) => `<li>${d.app ? `<span class="tile-s" style="background:${APP[d.app].bg};color:${APP[d.app].fg}">${svg(d.app)}</span>` : `<span class="tile-s">${svg(d.icon)}</span>`}${esc(d.text)}</li>`;
-const modeTitle = (mode) => (mode === 'live' ? 'Answered by Claude' : 'Keyword planner, no API calls. Start the server with TESSERA_AI=live for Claude.');
+const modeTitle = (mode) => (mode === 'live' ? 'Answered by Claude' : 'Keyword planner, no API calls. Add your Claude key in the AI agent tab, or start the server with TESSERA_AI=live.');
 function showAICard({ thinking, prompt, mode, error, model, done = [], say }) {
   card.classList.toggle('thinking', !!thinking);
   const modeEl = $('#ai-mode');
@@ -417,6 +420,7 @@ const chatUI = {
 };
 function chatSend(text) {
   if (aiBusy || !String(text).trim()) return;
+  if (pcOn.checked && !pc.hidden) return runOnComputer(String(text).trim()); // the switch is on: drive the real computer
   chatIn.value = '';
   askAI(text, chatUI);
 }
@@ -430,3 +434,137 @@ chatLog.addEventListener('click', (e) => {
   chatIn.focus();
 });
 $('#chat-mode').textContent = 'Offline planner · free, no API calls';
+
+/* ---------- bring your own key + control this computer ----------
+   The key lives in this tab only (sessionStorage) and goes with each request to the local server,
+   which hands it to Anthropic and keeps nothing. "Control this computer" exists only when the server runs
+   with npm run computer on a Mac: macOS asks for Screen Recording and Accessibility, then Claude sees the
+   screen and uses the mouse and keyboard until it is done, hits a limit, or the person presses Stop. */
+const KEY_SLOT = 'crackedui-claude-key', MODEL_SLOT = 'crackedui-model';
+const MODELS = { 'claude-opus-5-5': 'Opus 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
+$('#agent-body').insertAdjacentHTML('afterbegin', `
+  <details class="byok" id="byok">
+    <summary><span id="byok-state"></span></summary>
+    <form class="byok-form" id="byok-form">
+      <label>Claude API key<input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+      <label>Model<select id="byok-model">${Object.entries(MODELS).map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select></label>
+      <div class="byok-row"><button class="ai-btn primary" type="submit">Save</button><button class="ai-btn" type="button" id="byok-forget">Forget key</button></div>
+      <small>Kept only in this tab, gone when you close it. Every message is billed to your key by Anthropic.</small>
+    </form>
+  </details>
+  <section class="pc" id="pc" hidden>
+    <div class="pc-row"><b>Control this computer</b><span class="pc-perm" id="pc-perm"></span></div>
+    <p class="pc-help" id="pc-help"></p>
+    <div class="pc-row">
+      <button class="ai-btn" type="button" id="pc-allow">Give access</button>
+      <label class="pc-on" id="pc-on-wrap"><input type="checkbox" id="pc-on"> Messages run on my computer</label>
+    </div>
+  </section>`);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .byok, .pc { margin: 8px 12px 0; border: 1px solid var(--hair); border-radius: 12px; background: var(--fill); font-size: 12.5px; }
+  .byok summary { padding: 8px 12px; cursor: pointer; color: var(--text-2); list-style-position: inside; }
+  .byok-form { display: grid; gap: 8px; padding: 0 12px 12px; }
+  .byok-form label { display: grid; gap: 4px; color: var(--text-3); font-size: 11.5px; }
+  .byok-form input, .byok-form select { height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--hair); background: var(--fill); color: var(--text); font: inherit; font-size: 13px; }
+  .byok-form select option { color: #111; }
+  .byok-row, .pc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .byok-form small, .pc-help { color: var(--text-3); line-height: 1.4; font-size: 11.5px; margin: 0; }
+  .pc { display: grid; gap: 8px; padding: 10px 12px; }
+  .pc[hidden], .pc [hidden] { display: none; }
+  .pc-perm { margin-left: auto; color: var(--text-3); font-size: 11.5px; }
+  .pc-on { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+  .pc-on input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .ai-btn.pc-stop { margin-top: 8px; background: var(--danger); color: #fff; border-color: transparent; }
+  .pc-cost { display: block; margin-top: 6px; font-size: 11px; color: var(--text-3); }
+</style>`);
+
+const keyIn = $('#byok-key'), modelIn = $('#byok-model'), byok = $('#byok');
+const savedModel = () => (MODELS[localStorage.getItem(MODEL_SLOT)] ? localStorage.getItem(MODEL_SLOT) : 'claude-opus-5-5');
+modelIn.value = savedModel();
+function syncKey() {
+  const key = sessionStorage.getItem(KEY_SLOT);
+  $('#byok-state').textContent = key ? `Your Claude key · ${MODELS[savedModel()]}` : 'Add your Claude key to use the real AI';
+  $('#chat-mode').textContent = key ? `Live on your key · ${MODELS[savedModel()]}` : 'Offline planner · free, no API calls';
+  keyIn.placeholder = key ? `Saved: …${key.slice(-4)}` : 'sk-ant-…';
+}
+$('#byok-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const key = keyIn.value.trim();
+  if (key && !/^sk-ant-[\w-]{20,300}$/.test(key)) { keyIn.setCustomValidity('A Claude API key starts with sk-ant-'); keyIn.reportValidity(); return; }
+  if (key) sessionStorage.setItem(KEY_SLOT, key);
+  localStorage.setItem(MODEL_SLOT, modelIn.value);
+  keyIn.value = '';
+  syncKey();
+  byok.open = false;
+  chatIn.focus();
+});
+keyIn.addEventListener('input', () => keyIn.setCustomValidity(''));
+$('#byok-forget').addEventListener('click', () => { sessionStorage.removeItem(KEY_SLOT); keyIn.value = ''; syncKey(); });
+syncKey();
+
+/* control this computer */
+const pc = $('#pc'), pcOn = $('#pc-on');
+const pcPost = (route, body, extra = {}) => fetch(`/api/computer/${route}`, { method: 'POST', headers: { 'content-type': 'application/json', ...extra }, body: JSON.stringify(body ?? {}) });
+function showPerm(p) {
+  pc.hidden = !p?.enabled;
+  if (!p?.enabled) return;
+  const ok = p.screen && p.input;
+  $('#pc-perm').textContent = `Screen ${p.screen ? '✓' : '✗'} · Mouse and keys ${p.input ? '✓' : '✗'}`;
+  $('#pc-help').textContent = ok
+    ? 'Claude sees your screen and clicks and types for you. It asks before passwords, payments, sending or deleting. Stop any time.'
+    : 'macOS asks you first. In System Settings › Privacy & Security, turn on the app that runs CrackedUI (Terminal) under Screen Recording and Accessibility, then restart npm run computer.';
+  $('#pc-allow').hidden = ok;
+  $('#pc-on-wrap').hidden = !ok;
+  if (!ok) pcOn.checked = false;
+}
+async function checkPerm(ask) {
+  try { showPerm(await (await pcPost(ask ? 'allow' : 'status')).json()); } catch { pc.hidden = true; } // no local server (the public site)
+}
+$('#pc-allow').addEventListener('click', () => checkPerm(true));
+window.addEventListener('focus', () => { if (!pc.hidden && $('#pc-on-wrap').hidden) checkPerm(false); }); // back from System Settings
+pcOn.addEventListener('change', () => {
+  chatIn.placeholder = pcOn.checked ? 'Tell Claude what to do on your computer' : 'Describe a change';
+  if (pcOn.checked && !sessionStorage.getItem(KEY_SLOT)) byok.open = true;
+  chatIn.focus();
+});
+checkPerm(false);
+
+async function runOnComputer(task) {
+  const key = sessionStorage.getItem(KEY_SLOT);
+  if (!key) { byok.open = true; keyIn.focus(); return; }
+  if (!confirm('Claude will move your mouse and type on this computer until it finishes or you press Stop. Typing into Terminal and password apps is blocked. Start?')) return;
+  aiBusy = true;
+  chatIn.value = '';
+  chatAdd('me', `<p>${esc(task)}</p>`);
+  const bubble = chatAdd('bot thinking', '<p>Starting<span class="dots" aria-hidden="true"></span></p><ul class="ai-actions"></ul><button class="ai-btn pc-stop" type="button">Stop</button><small class="pc-cost"></small>');
+  const head = $('p', bubble), list = $('ul', bubble), stopBtn = $('.pc-stop', bubble), cost = $('.pc-cost', bubble);
+  stopBtn.addEventListener('click', () => { pcPost('stop'); stopBtn.disabled = true; stopBtn.textContent = 'Stopping…'; });
+  const line = (text) => { const li = document.createElement('li'); li.textContent = text; list.append(li); chatLog.scrollTop = chatLog.scrollHeight; };
+  const finish = (text) => { bubble.classList.remove('thinking'); head.textContent = text; stopBtn.hidden = true; };
+  try {
+    const r = await pcPost('run', { task, model: savedModel() }, { 'x-claude-key': key });
+    if (!r.ok) { finish((await r.json().catch(() => null))?.error || `The run did not start (${r.status}).`); return; }
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const e = JSON.parse(buf.slice(0, nl)); buf = buf.slice(nl + 1);
+        if (e.type === 'start') head.textContent = `Working on your computer with ${MODELS[e.model] || e.model}`;
+        else if (e.type === 'action' || e.type === 'note') line(e.text);
+        else if (e.type === 'done' || e.type === 'error') finish(e.text || e.message);
+        if (e.usd != null) cost.textContent = `About $${e.usd.toFixed(2)} on your key so far (estimate)`;
+      }
+    }
+    if (bubble.classList.contains('thinking')) finish('The connection to CrackedUI closed.');
+  } catch {
+    finish('Lost the connection to the local server.');
+  } finally {
+    aiBusy = false;
+    chatIn.focus();
+  }
+}
+
