@@ -28,10 +28,30 @@ const ICON = 48;
 const BAR_POS = { win: ['bottom', 'top', 'left', 'right'], mac: ['bottom', 'left', 'right'] };
 function chrome() {
   const { os, barPos: p } = document.documentElement.dataset;
-  if (phone() || !os) return phone() ? { t: 46, r: 0, b: 60, l: 0 } : { t: TOPBAR_H, r: 0, b: DOCK_H, l: 0 }; // phone: 6+40 bar, 8+52 dock
+  if (phone() || !BAR_POS[os]) return phone() ? { t: 46, r: 0, b: 60, l: 0 } : { t: TOPBAR_H, r: 0, b: DOCK_H, l: 0 }; // phone: 6+40 bar, 8+52 dock
   const size = os === 'win' ? 48 : DOCK_H, side = (k) => (p === k ? size : 0);
   return { t: os === 'mac' ? 26 : side('top'), r: side('right'), b: side('bottom'), l: side('left') };
 }
+// the device decides the shell: Windows or macOS lay out the desktop; Android or iOS hand over to phone.js
+const DEVICE_KEY = 'crackedui-os';
+function detectDevice() {
+  const ua = navigator.userAgent, p = navigator.userAgentData?.platform || navigator.platform || '';
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/.test(ua) || (/mac/i.test(p) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/mac/i.test(p)) return 'macos';
+  if (/win/i.test(p)) return 'windows';
+  return null; // Linux, ChromeOS and the rest: the device picker asks
+}
+const device = () => { try { return localStorage.getItem(DEVICE_KEY); } catch { return null; } };
+const phoneDevice = () => device() === 'android' || device() === 'ios';
+try {
+  if (!device() && detectDevice()) {
+    localStorage.setItem(DEVICE_KEY, detectDevice());
+    // a tablet or wide phone screen on its first visit: into the phone frame now, like index.html does on later visits
+    if ((device() === 'android' || device() === 'ios') && innerWidth >= 700 && !new URLSearchParams(location.search).has('embed')) location.replace('/device.html' + location.search + location.hash);
+  }
+} catch { /* no storage: detected again next time */ }
+const deviceOs = () => ({ windows: 'win', macos: 'mac' })[device()] || null;
 const vertDock = () => !phone() && (document.documentElement.dataset.barPos === 'left' || document.documentElement.dataset.barPos === 'right');
 
 /* ---------- icons (drawn for this project) ---------- */
@@ -76,6 +96,12 @@ const P = {
   lay_monocle: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect x="6.5" y="7.5" width="11" height="9" rx="1"/>',
   lay_float: '<rect x="3" y="6" width="11" height="9" rx="1.8"/><rect x="10" y="10" width="11" height="9" rx="1.8"/>',
   sparkle: '<path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3.5M17.25 4.75h3.5"/>',
+  focus: '<circle cx="12" cy="13" r="7.5"/><path class="d" d="M12 13V5.5a7.5 7.5 0 0 1 7.5 7.5z"/><path d="M12 13V9M10 2.75h4"/>',
+  tasks: '<rect class="d" x="4" y="4.5" width="6" height="6" rx="1.8"/><rect x="4" y="13.5" width="6" height="6" rx="1.8"/><path d="m5.6 7.6 1.2 1.2 2-2.3M13 7.5h7M13 16.5h7"/>',
+  study: '<path d="M12 6.5c-2-1.4-4.6-2-8-2v13c3.4 0 6 .6 8 2 2-1.4 4.6-2 8-2v-13c-3.4 0-6 .6-8 2z"/><path class="d" d="M12 6.5c2-1.4 4.6-2 8-2v13c-3.4 0-6 .6-8 2z"/><path d="M12 6.5v13"/>',
+  reflex: '<circle cx="12" cy="12" r="7"/><circle class="d" cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  check: '<path d="m5.5 12.5 4 4 9-9"/>',
   workspace: '<rect x="3.5" y="5" width="7" height="6" rx="1.5"/><rect x="13.5" y="5" width="7" height="6" rx="1.5"/><rect x="3.5" y="13" width="7" height="6" rx="1.5"/><rect x="13.5" y="13" width="7" height="6" rx="1.5"/>',
 };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,11 +109,16 @@ const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[name]}</s
 
 /* ---------- apps ---------- */
 const APPS = [
+  { id: 'hub', name: 'Studio', size: [880, 600], single: true, float: true, bg: 'linear-gradient(160deg,#5fe3cf,#127a84)', fg: '#03211f' },
   { id: 'terminal', name: 'Terminal', size: [760, 460], bg: 'linear-gradient(160deg,#323947,#0d1015)', fg: '#7ff0d8' },
   { id: 'notes', name: 'Notes', size: [620, 520], bg: 'linear-gradient(160deg,#ffd36e,#f0992b)', fg: '#3b2205' },
+  { id: 'tasks', name: 'Tasks', size: [420, 480], bg: 'linear-gradient(160deg,#f6f2e9,#cbc3b2)', fg: '#23201a' },
+  { id: 'study', name: 'Study', size: [660, 540], bg: 'linear-gradient(160deg,#7d8cff,#3a2f9e)', fg: '#ffffff' },
+  { id: 'focus', name: 'Focus', size: [460, 360], bg: 'linear-gradient(160deg,#ff9a76,#d9443a)', fg: '#ffffff' },
   { id: 'files', name: 'Files', size: [720, 480], bg: 'linear-gradient(160deg,#6eacff,#2e5fe3)', fg: '#ffffff' },
   { id: 'music', name: 'Music', size: [560, 240], bg: 'linear-gradient(160deg,#ff7d9f,#cf2e66)', fg: '#ffffff' },
   { id: 'monitor', name: 'Monitor', size: [560, 420], bg: 'linear-gradient(160deg,#82e8a6,#1c965c)', fg: '#05301a' },
+  { id: 'reflex', name: 'Reflex', size: [560, 440], bg: 'linear-gradient(160deg,#d4ff5c,#3f9b14)', fg: '#0d1a02' },
   { id: 'settings', name: 'Settings', size: [640, 560], bg: 'linear-gradient(160deg,#b4bed0,#596476)', fg: '#0d1117' },
 ];
 const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
@@ -120,33 +151,52 @@ const WALLPAPERS = {
     theme: { scheme: 'light', accent: '#3b6cf6', ink: '#1a1d22', glass_tint: '#ffffff', glass_opacity: 0.6, blur: 28, radius: 14, window_bg: '#fbfcfd', font: 'system' },
   },
   midnight: {
-    name: 'Midnight City', use: 'For coding', img: '/assets/tpl-midnight-city.svg', base: '#070b14',
+    name: 'Midnight City', use: 'For coding', img: '/assets/tpl-midnight-city.svg', live: 'midnight', base: '#070b14',
     bar: 'pill', layout: 'dwindle', ratio: 0.6, only: true, order: ['terminal', 'notes'],
     widgets: ['sys', 'weather'], clock: 'bar', folders: 'outline',
     theme: { scheme: 'dark', accent: '#5cd2ff', glass_tint: '#0b111d', glass_opacity: 0.6, blur: 26, radius: 14, window_bg: '#0b111d', font: 'system' },
   },
   cloud: {
-    name: 'Cloud Nine', use: 'For writing', img: '/assets/tpl-cloud-nine.svg', base: '#f6eaf3',
+    name: 'Cloud Nine', use: 'For writing', img: '/assets/tpl-cloud-nine.svg', live: 'cloud', base: '#f6eaf3',
     bar: 'pill', layout: 'float', only: true, order: ['notes'], free: { notes: [0.22, 0.32, 0.56, 0.64] },
     widgets: [], clock: 'desktop', folders: 'flat',
     theme: { scheme: 'light', accent: '#ff6fb5', ink: '#3a2546', glass_tint: '#fff7fb', glass_opacity: 0.62, blur: 28, radius: 20, window_bg: '#fff7fb', font: 'rounded' },
   },
   lofi: {
-    name: 'Lo-fi Room', use: 'For music and chill', img: '/assets/tpl-lofi-room.svg', base: '#1a100b',
+    name: 'Lo-fi Room', use: 'For music and chill', img: '/assets/tpl-lofi-room.svg', live: 'lofi', base: '#1a100b',
     bar: 'full', layout: 'float', order: ['music', 'notes', 'terminal'],
     free: { music: [0.36, 0.26, 0.34, 0.36], notes: [0.66, 0.05, 0.32, 0.5], terminal: [0.03, 0.04, 0.42, 0.5] },
     widgets: ['nowplaying'], clock: 'bar', folders: 'classic',
     theme: { scheme: 'dark', accent: '#ffb35c', glass_tint: '#1f140d', glass_opacity: 0.6, blur: 24, radius: 16, window_bg: '#1f140d', font: 'system' },
   },
   ink: {
-    name: 'Ink & Paper', use: 'For deep focus', img: '/assets/tpl-ink-paper.svg', base: '#f3f1ec',
+    name: 'Ink & Paper', use: 'For deep focus', img: '/assets/tpl-ink-paper.svg', live: 'ink', base: '#f3f1ec',
     bar: 'minimal', layout: 'float', only: true, order: ['notes'], free: { notes: [0, 0, 0.5, 1] },
     widgets: [], clock: 'desktop', folders: 'outline',
     theme: { scheme: 'light', accent: '#d9473a', ink: '#1c1c1e', glass_tint: '#fbfaf7', glass_opacity: 0.55, blur: 20, radius: 10, window_bg: '#fbfaf7', font: 'serif' },
   },
+  study: {
+    name: 'Study OS', use: 'For studying', img: '/assets/tpl-study-dawn.jpg', live: 'dawn', base: '#060a16',
+    bar: 'pill', layout: 'dwindle', ratio: 0.58, only: true, order: ['study', 'focus', 'tasks'],
+    widgets: ['focus', 'calendar'], clock: 'bar', folders: 'glass',
+    theme: { scheme: 'dark', accent: '#ffb38a', glass_tint: '#0a0f1e', glass_opacity: 0.58, blur: 26, radius: 16, window_bg: '#0b1020', font: 'system' },
+    // the parts beyond the look; data only, checked against an allow-list in packs.js
+    pack: {
+      kind: 'Complete desktop setup', version: '1.0', by: 'CrackedUI',
+      display: 'serif', cursor: { fill: '#ffe4d2', line: '#0b1020' }, dim: true, dock: 'focus-ring', cues: 'soft',
+      keys: { KeyP: 'focus.toggle', KeyR: 'sound.rain', KeyK: 'study.cards' },
+      launcher: ['focus.deep', 'study.today', 'study.cards', 'study.exams', 'sound.rain'],
+    },
+  },
+  arena: {
+    name: 'Arena', use: 'For gaming', img: '/assets/tpl-arena.jpg', live: 'arena', base: '#05060a',
+    bar: 'full', layout: 'dwindle', ratio: 0.62, only: true, order: ['reflex', 'monitor', 'music'],
+    widgets: ['hud'], clock: 'bar', folders: 'flat',
+    theme: { scheme: 'dark', accent: '#b4ff39', glass_tint: '#07090d', glass_opacity: 0.72, blur: 18, radius: 6, window_bg: '#080a0e', font: 'tech' },
+  },
 };
 for (const w of Object.values(WALLPAPERS)) { w.accent = w.theme.accent; w.sw = w.img ? `url(${w.img}) center / cover no-repeat, ${w.base}` : w.bg; }
-const WIDGET_IDS = ['weather', 'calendar', 'sys', 'nowplaying'];
+const WIDGET_IDS = ['weather', 'calendar', 'sys', 'nowplaying', 'dial', 'focus', 'hud']; // the last three are drawn by desk.js and studio.js
 const CLOCKS = ['bar', 'desktop', 'hidden'];
 const FOLDER_STYLES = ['classic', 'flat', 'outline', 'glass'];
 const LAYOUTS = ['dwindle', 'columns', 'monocle', 'float'];
@@ -165,7 +215,7 @@ const state = {
   gap: Number.isFinite(saved.gap) ? saved.gap : 10,
   custom: null,
   wallpaper: WALLPAPERS[saved.wallpaper] || saved.wallpaper === 'custom' ? saved.wallpaper : isMac ? 'rose' : 'clear',
-  os: saved.os === 'win' || saved.os === 'mac' ? saved.os : null, // asked on the first visit
+  os: deviceOs() || (saved.os === 'win' || saved.os === 'mac' ? saved.os : null), // the device decides; null on a phone or an unknown computer
   wp: WALLPAPERS[saved.wp] ? saved.wp : null, // a wallpaper picked on its own; null = the template's
   barPos: ['bottom', 'top', 'left', 'right'].includes(saved.barPos) ? saved.barPos : 'bottom',
   clock: CLOCKS.includes(saved.clock) ? saved.clock : 'bar',
@@ -219,13 +269,14 @@ function sanitizeTheme(t) {
 }
 const FONTS = {
   rounded: 'ui-rounded, "SF Pro Rounded", Nunito, -apple-system, system-ui, sans-serif',
+  tech: 'Bahnschrift, "DIN Alternate", "Barlow Semi Condensed", "Segoe UI", system-ui, sans-serif',
   mono: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace',
   serif: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif',
 };
 const THEME_VARS = ['--text', '--text-2', '--text-3', '--fill', '--fill-2', '--hair', '--hair-strong', '--win-bg', '--win-bar', '--win-sunk', '--glass', '--glass-strong', '--solid-bg', '--blur', '--r-win', '--font'];
 const customBackground = (t) => t.blobs.map((b) => `radial-gradient(${b.size}% ${Math.round(b.size * 1.15)}% at ${b.x}% ${b.y}%, ${b.color} 0%, transparent 62%)`).join(', ') + `, ${t.wallpaper_base}`;
 const isCustom = () => state.wallpaper === 'custom' && !!state.custom;
-const accentOf = () => (isCustom() ? state.custom.accent : WALLPAPERS[state.wallpaper].accent);
+const accentOf = () => window.CrackedStudio?.tweaks().accent || (isCustom() ? state.custom.accent : WALLPAPERS[state.wallpaper].accent);
 const themeName = () => (isCustom() ? state.custom.name : WALLPAPERS[state.wallpaper].name);
 function applyThemeVars() {
   const st = document.documentElement.style;
@@ -374,6 +425,7 @@ function clampFree(f) {
 function computeRects(ws) {
   const a = area(), g = state.gap, m = new Map();
   const vis = ws.order.filter((w) => !w.minimized && !w.closing);
+  if (window.CrackedPhone?.on()) return window.CrackedPhone.rects(ws); // Android and iOS: one full-screen app at a time (phone.js)
   if (phone()) { for (const w of vis) m.set(w, { ...a }); return m; } // every window fills the screen; focus order picks the one in front
   const tiled = vis.filter(isTiled);
   let rects;
@@ -396,7 +448,7 @@ function relayout(ws = cur(), velocities = new Map()) {
   applyZ(ws);
 }
 function applyZ(ws) {
-  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) || phone() ? 0 : 500); });
+  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) || phone() || window.CrackedPhone?.on() ? 0 : 500); });
 }
 
 let uid = 0;
@@ -437,6 +489,7 @@ class Win {
     });
     enableDrag(this);
     enableResize(this);
+    window.CrackedOS?.bars(this.el); // macOS button order in the page, so Tab follows what people see (onboard.js)
   }
   render() {
     const st = this.el.style;
@@ -491,9 +544,24 @@ function refitFree() {
 }
 function openApp(appId, wsIndex = state.ws) {
   const app = APP[appId];
+  if (window.CrackedPhone?.blocked(appId)) return window.CrackedPhone.refuse(appId); // desktop tools have no phone version (phone.js)
+  if (app.single || window.CrackedPhone?.on()) { // one window only (Studio, and every app on a phone): bring the open one forward
+    for (const [i, other] of workspaces.entries()) {
+      const w = other.order.find((x) => x.app.id === appId && !x.closing);
+      if (!w) continue;
+      if (i !== state.ws) switchWs(i);
+      if (w.minimized) restoreWin(w); else focusWin(w);
+      return w;
+    }
+  }
   const ws = workspaces[wsIndex];
   const win = new Win(app, wsIndex);
   win.free = defaultFree(app, ws.order.length, area());
+  if (app.float && state.layout !== 'float' && !phone()) { // float apps (Studio) open big, above the tiles
+    const a = area();
+    win.floating = true; $('[data-act="float"]', win.el).setAttribute('aria-pressed', 'true');
+    win.free = { x: a.x + a.w * 0.03, y: a.y + a.h * 0.04, w: Math.min(app.size[0], a.w * 0.94), h: Math.min(app.size[1], a.h * 0.92) };
+  }
   ws.layer.el.append(win.el);
   ws.order.push(win);
   win.cleanup = MOUNT[appId]?.(win, win.body);
@@ -858,6 +926,7 @@ function bounce(appId) {
   if (it && !RM() && !vertDock()) it.y.to(0, { velocity: -560 });
 }
 function syncDock() {
+  window.CrackedPhone?.sync();
   const ws = cur();
   for (const it of dock.items) {
     if (!APP[it.id]) continue; // Start and the Bin
@@ -907,7 +976,7 @@ function tickClock() {
   const d = new Date();
   clockEl.dateTime = d.toISOString();
   // three parts; each OS shows its own: "Wed 9 Dec 21:33" on a Mac, time over 09/12/2026 on Windows
-  clockEl.innerHTML = `<span class="c-day">${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '')}</span><span class="c-num">${d.toLocaleDateString()}</span> <span>${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>`;
+  clockEl.innerHTML = `<span class="c-day ck-day">${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '')}</span><span class="c-num">${d.toLocaleDateString()}</span> <span>${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>`;
   updateWidgetTime();
   $('#clock-btn').setAttribute('aria-label', `${$('.c-day', clockEl).textContent} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}, open calendar and notifications`);
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
@@ -955,12 +1024,14 @@ function controlsHTML(prefix) {
     </div>
     <div class="switch-row"><span id="${prefix}-solid-l">Reduce transparency</span>
       <button class="switch" role="switch" data-bind="solid" aria-checked="false" aria-labelledby="${prefix}-solid-l"></button>
-    </div>`;
+    </div>
+    <div class="ctl-row"><button class="ai-btn" data-studio-open>Customize</button><button class="ai-btn" data-os-open>Change device</button></div>`;
 }
 // a template: its wallpaper and accent, its layout, and its apps open in its order (first one in front)
 function applyTemplate(id) {
   const t = WALLPAPERS[id];
   if (!t) return;
+  if (window.CrackedPhone?.on()) { setState('wallpaper', id); hud(`${t.name} · ${t.use}`); return; } // a phone template changes the look only (phone.js)
   if (!$('#ai-card').hidden) hideEl($('#ai-card')); // a new template replaces whatever the AI just did
   const ws = cur();
   state.ratio = t.ratio || 0.5;
@@ -975,7 +1046,7 @@ function applyTemplate(id) {
       if (w.closing) continue;
       const inTpl = t.order.includes(w.app.id);
       if (inTpl && w.minimized) restoreWin(w);
-      else if (!inTpl && t.only && !w.minimized) minimizeWin(w); // focus templates keep one or two apps; the rest wait in the dock
+      else if (!inTpl && t.only && !w.minimized && w.app.id !== 'hub') minimizeWin(w); // focus templates keep one or two apps; the rest wait in the dock
       if (!inTpl) continue;
       w.floating = false; w.maxed = false;
       $('[data-act="float"]', w.el).setAttribute('aria-pressed', 'false');
@@ -1004,26 +1075,34 @@ function setWallpaper() {
   else if (isCustom()) layer.style.background = customBackground(state.custom);
   else if (tpl) layer.style.background = tpl.sw;
   if (!tpl) state.ratio = 0.5;
-  document.documentElement.dataset.bar = tpl?.bar || 'pill';
+  if (tpl?.live && tpl.img && !wp) window.CrackedLive?.mount(layer, tpl.live, tpl.img.replace(/\.svg$/, '.jpg')); // a moving scene over its still frame (live-wall.js)
   syncChrome();
-  document.documentElement.classList.toggle('tpl-glass', !!tpl);
-  renderWidgets();
   host.append(layer);
   void layer.offsetWidth;
   layer.classList.add('on');
   setTimeout(() => old.forEach((o) => o.remove()), 800);
+  applyLook();
+}
+// everything but the picture: bar style, glass, widgets, accent; the Customize panel's tweaks go on top (studio.js)
+function applyLook() {
+  const tpl = WALLPAPERS[state.wallpaper], t = window.CrackedStudio?.tweaks() || {};
+  document.documentElement.dataset.bar = t.bar || tpl?.bar || 'pill';
+  document.documentElement.classList.toggle('tpl-glass', !!tpl);
+  renderWidgets();
   const accent = accentOf();
   document.documentElement.style.setProperty('--accent', accent);
   document.documentElement.style.setProperty('--on-accent', onAccentFor(accent));
   applyThemeVars();
+  window.CrackedStudio?.apply();
+  window.CrackedPacks?.apply();
 }
 
 // lay the shell out the way the picked OS does: Windows taskbar or Mac menu bar + dock, on the side the user chose.
 // A phone keeps the plain top bar and dock.
 function syncChrome() {
-  const root = document.documentElement, os = phone() ? '' : state.os || (isWin ? 'win' : 'mac');
-  if (os && !BAR_POS[os].includes(state.barPos)) state.barPos = 'bottom'; // a Mac dock never sits on top
-  Object.assign(root.dataset, { os, barPos: os ? state.barPos : '', clock: state.clock, folders: state.folders, studio: studioInset() ? 'open' : '' });
+  const root = document.documentElement, os = phoneDevice() && phone() ? device() : phone() ? '' : state.os || (isWin ? 'win' : 'mac');
+  if (BAR_POS[os] && !BAR_POS[os].includes(state.barPos)) state.barPos = 'bottom'; // a Mac dock never sits on top
+  Object.assign(root.dataset, { os, barPos: BAR_POS[os] ? state.barPos : '', clock: state.clock, folders: state.folders, studio: studioInset() ? 'open' : '' });
   const c = chrome();
   for (const k of ['t', 'r', 'b', 'l']) root.style.setProperty(`--c${k}`, `${c[k]}px`);
   root.style.setProperty('--sw', `${studioInset()}px`);
@@ -1042,12 +1121,23 @@ const WIDGETS = {
   sys: { name: 'System', html: () => `<div class="wg wg-sys"><span class="wg-top">${svg('monitor')}System</span><span class="wg-row">CPU <b data-w="cpu">14%</b></span><span class="wg-row">Memory <b data-w="ram">48%</b></span></div>` },
   nowplaying: { name: 'Now playing', html: () => `<div class="wg wg-np"><span class="np-art"></span><span class="np-meta"><b data-w="np-t">${esc(np.t)}</b><span data-w="np-a">${esc(np.a)}</span></span><span class="viz"><i></i><i></i><i></i><i></i><i></i></span></div>` },
 };
+// drawn by desk.js (Day dial, Game HUD) or pinned to the bar by studio.js (Focus); the panel shows these cards as previews
+Object.assign(WIDGETS, {
+  dial: { name: 'Day dial', desk: true, html: () => `<div class="wg wg-desk" data-desk="dial"><span class="wg-top">${svg('focus')}Day dial</span><span>Your day as a dial</span></div>` },
+  focus: { name: 'Focus timer', bar: true, html: () => `<div class="wg wg-desk"><span class="wg-top">${svg('focus')}Focus</span><span>Timer in the bar</span></div>` },
+  hud: { name: 'Game HUD', desk: true, html: () => `<div class="wg wg-desk" data-desk="hud"><span class="wg-top">${svg('reflex')}Game HUD</span><span>FPS, frame time, ping</span></div>` },
+});
 const deskClockHTML = '<div class="wg-clock"><b data-w="time"></b><span data-w="date"></span></div>';
 function renderWidgets() {
   const el = $('#widget');
   clearInterval(sysTimer);
   el.className = '';
-  el.innerHTML = (state.clock === 'desktop' ? deskClockHTML : '') + state.widgets.map((k) => WIDGETS[k].html()).join('');
+  el.innerHTML = (state.clock === 'desktop' ? deskClockHTML : '') + state.widgets.filter((k) => !WIDGETS[k].bar).map((k) => WIDGETS[k].html()).join('');
+  el.classList.toggle('w-focus', state.widgets.includes('focus')); // studio.js pins the timer while this is on
+  // ponytail: desk.js runs one live widget at a time, so with both picked only the first one moves
+  const live = $('[data-desk]', el);
+  if (live) window.CrackedDesk?.widget(live.dataset.desk, live); else window.CrackedDesk?.widget(null);
+  window.CrackedFocus?.paint();
   updateWidgetTime();
   if (state.widgets.includes('sys')) {
     let cpu = 14, ram = 48;
@@ -1231,14 +1321,15 @@ $('.ln-icon').innerHTML = svg('search');
 let lnOpen = false, lnItems = [], lnSel = 0, lnReturn = null;
 function commands() {
   const f = cur().focused;
-  const list = APPS.map((a) => ({ group: 'Apps', label: a.name, tile: a, run: () => openApp(a.id) }));
+  const list = [...(window.CrackedPacks?.commands() || []), ...APPS.filter((a) => !window.CrackedPhone?.blocked(a.id)).map((a) => ({ group: 'Apps', label: a.name, tile: a, run: () => openApp(a.id) }))]; // the template's own entries first
   list.push(
     ...(phone() ? [] : LAYOUTS.map((l) => ({ group: 'Actions', label: `Layout: ${LAYOUT_NAME[l]}`, icon: 'lay_' + l, run: () => setState('layout', l) }))),
     ...[0, 1, 2, 3].map((i) => ({ group: 'Actions', label: `Go to workspace ${i + 1}`, icon: 'workspace', keys: [ALT, String(i + 1)], run: () => switchWs(i) })),
     ...Object.entries(WALLPAPERS).map(([k, w]) => ({ group: 'Templates', label: `${w.name}: ${w.use.toLowerCase()}`, icon: 'image', run: () => applyTemplate(k) })),
     { group: 'Actions', label: 'Quick settings', icon: 'settings', run: () => openPanel('qs') },
     { group: 'Actions', label: state.studio ? 'Hide the templates panel' : 'Show the templates panel', icon: 'image', run: () => setState('studio', !state.studio) },
-    { group: 'Actions', label: 'Change operating system', icon: 'keyboard', run: () => openGate() },
+    { group: 'Actions', label: 'Change device', icon: 'monitor', run: () => window.CrackedOS?.open() },
+    ...(window.CrackedStudio?.commands() || []),
     ...(phone() ? [] : [{ group: 'Actions', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => openSheet() }]),
     { group: 'Actions', label: state.solid ? 'Use translucent glass' : 'Reduce transparency', icon: 'layers', run: () => setState('solid', !state.solid) },
   );
@@ -1247,7 +1338,7 @@ function commands() {
     { group: 'Window', label: `Minimize ${f.app.name}`, icon: 'minus', keys: [ALT, 'H'], run: () => minimizeWin(f) },
     ...(phone() ? [] : [{ group: 'Window', label: `${f.floating ? 'Tile' : 'Float'} ${f.app.name}`, icon: 'float', keys: [ALT, 'F'], run: () => toggleFloat(f) }]),
   );
-  for (const w of cur().order.filter((x) => x.minimized)) list.unshift({ group: 'Minimized', label: `Restore ${w.app.name}`, tile: w.app, run: () => restoreWin(w) });
+  for (const w of cur().order.filter((x) => x.minimized && !window.CrackedPhone?.blocked(x.app.id))) list.unshift({ group: 'Minimized', label: `Restore ${w.app.name}`, tile: w.app, run: () => restoreWin(w) });
   return list;
 }
 function fuzzy(q, s) {
@@ -1353,7 +1444,7 @@ const SHORTCUTS = [
   [['?'], 'Show this list'],
   [['Esc'], 'Close panel or search'],
 ];
-const keysHTML = () => SHORTCUTS.map(([k, d]) => `<dt>${k.map((x) => `<kbd>${x}</kbd>`).join('')}</dt><dd>${d}</dd>`).join('');
+const keysHTML = () => SHORTCUTS.concat(window.CrackedPacks?.keys() || []).map(([k, d]) => `<dt>${k.map((x) => `<kbd>${x}</kbd>`).join('')}</dt><dd>${d}</dd>`).join('');
 const sheet = $('#sheet');
 $('#sheet-keys').innerHTML = keysHTML();
 $('#sheet-close').innerHTML = svg('close');
@@ -1377,13 +1468,13 @@ sheet.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefau
    Global keyboard
    ========================================================= */
 document.addEventListener('keydown', (e) => {
-  if (!$('#os-gate').hidden) return; // pick an OS first
+  if ($('.ob')) return; // the device picker keeps its own keys
   if ((e.ctrlKey || e.altKey || e.metaKey) && e.code === 'Space') { e.preventDefault(); closeStart(); toggleLauncher(); return; }
   if (e.key === 'Escape') {
     if (menus.length) closeMenus(); else if (startOpen) closeStart(true); else if (!pick.hidden) hidePick(); else if (lnOpen) closeLauncher(); else if (sheetOpen) closeSheet(); else if (openPanelName) closePanel(true); else if (!$('#ai-card').hidden) closeAICard();
     return;
   }
-  if (lnOpen || sheetOpen || !$('#os-gate').hidden) return;
+  if (lnOpen || sheetOpen) return;
   const typing = e.target.matches?.('input:not([type=range]), textarea, [contenteditable="true"]');
   if ((e.key === '?' || (e.code === 'Slash' && e.shiftKey)) && !typing && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openSheet(); return; }
   if (!e.altKey || e.metaKey || e.ctrlKey) return;
@@ -1637,8 +1728,9 @@ function renderStudio() {
   applyState();
 }
 function syncStudio() {
-  $('#studio').hidden = !state.os || !state.studio;
-  $('#studio-open').hidden = !state.os || state.studio;
+  const ph = phoneDevice() && phone(); // phone mode: Studio (hub.js) is the phone's customization app
+  $('#studio').hidden = !state.os || !state.studio || ph;
+  $('#studio-open').hidden = !state.os || state.studio || ph;
   $('#studio-tb').setAttribute('aria-pressed', String(!!state.studio));
 }
 $('#studio-body').addEventListener('click', (e) => {
@@ -1670,16 +1762,17 @@ fsBtn.hidden = !document.fullscreenEnabled; // iPhone Safari has no full screen 
 fsBtn.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
 document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 
-const gate = $('#os-gate');
-function openGate() {
-  closePanel(false); closeLauncher(false);
-  const here = phone() ? null : isWin ? 'win' : isMac ? 'mac' : null;
-  $$('[data-os-pick]', gate).forEach((b) => b.classList.toggle('here', b.dataset.osPick === here));
-  gate.hidden = false;
-  $(`[data-os-pick="${state.os || here || 'win'}"]`, gate).focus();
+// a computer device from the picker or the Windows | macOS switch; the phones are handled by onboard.js and device.html
+function useDevice(dev) {
+  try { localStorage.setItem(DEVICE_KEY, dev); } catch { /* keep it for this visit */ }
+  if (dev === 'windows' || dev === 'macos') return setOs(dev === 'macos' ? 'mac' : 'win');
+  syncChrome(); syncStudio();
 }
 function setOs(os) {
   state.os = os;
+  // a phone device changes only through Change device, never from the AI or Option/Alt O
+  if (!phoneDevice()) try { localStorage.setItem(DEVICE_KEY, os === 'mac' ? 'macos' : 'windows'); } catch { /* keep it for this visit */ }
+  window.CrackedOS?.bars();
   syncChrome(); renderStudio(); syncStudio(); save();
 }
 // switch live from the panel, quick settings, the right-click menu or Option/Alt O; Undo puts it back
@@ -1692,28 +1785,11 @@ function switchOs(os, undo = true) {
   if (f && !f.isConnected) $(`#studio [data-bind="os"][data-value="${os}"]`)?.focus(); // the panel redrew under the focus
   hud(`Switched to ${os === 'mac' ? 'macOS' : 'Windows'}`, undo && prev ? { label: 'Undo', run: () => { state.barPos = prevBar; switchOs(prev, false); } } : null);
 }
-function pickOs(os) {
-  const changed = state.os !== os;
-  state.studio = true;
-  gate.hidden = true;
-  if (changed) dropUndo();
-  setOs(os);
-  if (changed) hud(os === 'win' ? 'Windows layout' : 'macOS layout');
-  $('.tpl-card[aria-checked="true"]')?.focus();
-}
-gate.addEventListener('click', (e) => { const b = e.target.closest('[data-os-pick]'); if (b) pickOs(b.dataset.osPick); });
-gate.addEventListener('keydown', (e) => { // focus stays on the two choices
-  if (!['Tab', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-  e.preventDefault();
-  const bs = $$('[data-os-pick]', gate), back = e.shiftKey || e.key === 'ArrowLeft';
-  bs[(bs.indexOf(document.activeElement) + (back ? -1 : 1) + bs.length) % bs.length].focus();
-});
-
 /* =========================================================
    Windows and macOS chrome: menus, Start, snap, notifications, right-click
    (only on a picked OS on a desktop screen; phones keep the plain shell)
    ========================================================= */
-const osNow = () => document.documentElement.dataset.os; // '' on phones
+const osNow = () => { const o = document.documentElement.dataset.os; return o === 'win' || o === 'mac' ? o : ''; }; // '' on phones
 const MOD = isMac ? '⌘' : 'Ctrl+';
 
 /* ---------- menus: one popup list, with one level of submenus; used by right-click and the Mac menu bar ---------- */
@@ -1876,9 +1952,10 @@ const startEl = $('#start');
 let startOpen = false;
 $('.start-search .ln-icon').innerHTML = svg('search');
 $('#start-power').innerHTML = svg('power');
-const PINNED = [...APPS.map((a) => ({ label: a.name, tile: `<span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>`, run: () => openOrFront(a.id) })),
+const pinned = () => [...APPS.filter((a) => !window.CrackedPhone?.blocked(a.id)).map((a) => ({ label: a.name, tile: `<span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>`, run: () => openOrFront(a.id) })),
   { label: 'Templates', tile: `<span class="tile" style="background:linear-gradient(160deg,#7aa7ff,#3b5bdb);color:#fff">${svg('layers')}</span>`, run: () => openStudio('tpl') },
   { label: 'AI agent', tile: `<span class="tile" style="background:linear-gradient(160deg,#c084fc,#7c3aed);color:#fff">${svg('sparkle')}</span>`, run: () => openStudio('agent') }];
+let PINNED = [];
 function recent() {
   const t = WALLPAPERS[state.wallpaper];
   return [
@@ -1889,6 +1966,7 @@ function recent() {
   ];
 }
 function renderStart() {
+  PINNED = pinned();
   $('#start-pinned').innerHTML = PINNED.map((p, i) => `<button class="start-app" data-pin="${i}">${p.tile}<span>${p.label}</span></button>`).join('');
   $('#start-rec').innerHTML = recent().map((r, i) => `<button class="start-item" data-rec="${i}"><span class="tile-s"${r.app ? ` style="background:${APP[r.app].bg};color:${APP[r.app].fg}"` : ''}>${svg(r.app || r.icon)}</span><span><b>${esc(r.label)}</b><small>${r.sub}</small></span></button>`).join('');
 }
@@ -2041,7 +2119,7 @@ function deskMenu() {
     { label: 'Personalize', run: () => openStudio('tpl') }];
 }
 document.addEventListener('contextmenu', (e) => {
-  if (!osNow() || e.target.closest('.win, .topbar, .dock, .studio, .studio-open, .panel, .launcher, .start, .menu, .os-gate, .sheet, .ai-card, input, textarea')) return;
+  if (!osNow() || e.target.closest('.win, .topbar, .dock, .studio, .studio-open, .panel, .launcher, .start, .menu, .ob, .sheet, .ai-card, input, textarea')) return;
   e.preventDefault();
   closeStart(); closePanel(false);
   openMenu(deskMenu(), e.clientX, e.clientY, { focus: e.button !== 2 });
@@ -2066,11 +2144,25 @@ wsInd.render();
 syncHint();
 mqPhone.addEventListener('change', () => { syncChrome(); refitFree(); workspaces.forEach((x) => x.focused && focusWin(x.focused)); syncTitle(); syncDock(); syncHint(); });
 if (store.get('tessera-hinted')) $('#hint').classList.add('gone');
-if (!state.os) openGate();
 if (WALLPAPERS[state.wallpaper]) setTimeout(() => applyTemplate(state.wallpaper), 250);
-else { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); }
+else if (!window.CrackedPhone?.on()) { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); } // a phone starts on its home screen
 }
 document.addEventListener('DOMContentLoaded', boot);
+// ponytail: shims until ai.js grows runAI/aiRun itself (it belongs to the backend session); assignments, not declarations,
+// so a later `let aiRun` or `function runAI` in ai.js still loads
+globalThis.aiRun = 0;
+document.addEventListener('DOMContentLoaded', () => {
+  for (const [id, re] of Object.entries({ hub: /(?!)/, tasks: /tasks?|to-?do list|checklist/, study: /study app|flashcards?|exams?/, focus: /timer|pomodoro|focus (app|timer|session)/, reflex: /reflex|aim (game|trainer)/ }))
+    if (typeof APP_WORDS === 'object' && !APP_WORDS[id]) APP_WORDS[id] = re; // the offline planner reads a word list for every app
+  if (typeof askAI !== 'function' || window.runAI) return;
+  const ask = askAI;
+  globalThis.askAI = (prompt, ui) => { if (!aiBusy && String(prompt).trim()) globalThis.aiRun++; return ask(prompt, ui); };
+  globalThis.runAI = (prompt) => new Promise((resolve) => {
+    if (aiBusy || !String(prompt).trim()) return resolve(null);
+    const run = globalThis.aiRun + 1;
+    askAI(prompt, { thinking() {}, done: (r) => resolve({ run, ...r }) });
+  });
+});
 document.title = BRAND || 'Desktop';
 $('#ai-card').setAttribute('aria-label', AI_NAME);
 $('#ai-card strong').textContent = AI_NAME;

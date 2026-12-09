@@ -29,13 +29,15 @@
   function detect() {
     const ua = navigator.userAgent, p = navigator.userAgentData?.platform || navigator.platform || '';
     if (/Android/i.test(ua)) return 'android';
-    if (/iPhone|iPad|iPod/.test(ua) || (/Mac/.test(p) && navigator.maxTouchPoints > 1)) return 'ios';
-    if (/Mac/.test(p)) return 'macos';
-    if (/Win/.test(p)) return 'windows';
+    if (/iPhone|iPad|iPod/.test(ua) || (/mac/i.test(p) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/mac/i.test(p)) return 'macos';
+    if (/win/i.test(p)) return 'windows';
     return null; // Linux, ChromeOS and the rest: nothing pre-marked as "this device"
   }
   const here = detect();
-  const thumb = (t) => t.img.replace(/\.svg$/, '.jpg');
+  // painted templates have a .jpg still; the basic ones are an .svg picture or a CSS gradient (t.sw covers all three)
+  const thumb = (t) => (t.live && t.img?.endsWith('.svg') ? t.img.replace(/\.svg$/, '.jpg') : t.img);
+  const swatch = (t) => (thumb(t) ? `url(${thumb(t)}) center / cover no-repeat, ${t.base}` : t.sw);
   const ico = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
   const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const clock = () => time().replace(/\s?[AP]M$/i, ''); // phone clocks show no AM/PM, like the real home screens
@@ -107,7 +109,7 @@
             <h1 id="ob-title-tpl">Pick a starting look</h1>
             <p class="ob-lede">Each look sets the wallpaper, colours, bar and window layout. You can change all of it later, or describe your own to the AI.</p>
             <div class="ob-tpls" role="radiogroup" aria-label="Look">
-              ${Object.entries(WALLPAPERS).map(([k, t]) => `<button role="radio" data-tpl="${k}" aria-checked="false" tabindex="-1" style="--a:${t.accent}"><img src="${thumb(t)}" alt="" decoding="async"><span><b>${esc(t.name)}</b><small>${esc(t.use)}</small></span><i aria-hidden="true"></i></button>`).join('')}
+              ${Object.entries(WALLPAPERS).map(([k, t]) => `<button role="radio" data-tpl="${k}" aria-checked="false" tabindex="-1" style="--a:${t.accent}">${thumb(t) ? `<img src="${thumb(t)}" alt="" decoding="async">` : `<i class="ob-sw" style="background:${t.sw}"></i>`}<span><b>${esc(t.name)}</b><small>${esc(t.use)}</small></span><i aria-hidden="true"></i></button>`).join('')}
             </div>
             <div class="ob-row">
               <button class="ob-go" data-go="done"></button>
@@ -157,7 +159,7 @@
     screen.style.cssText = `--acc:${t.accent};--glass:rgba(${tint},${th.glass_opacity + 0.12});--ink:${dark ? '#eef1f6' : th.ink || '#1c1c1e'};--line:${dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.1)'}`;
     const wall = document.createElement('div');
     wall.className = 'ob-wall';
-    wall.style.background = `url(${thumb(t)}) center / cover no-repeat, ${t.base}`;
+    wall.style.background = swatch(t);
     screen.prepend(wall);
     const olds = [...screen.querySelectorAll('.ob-wall')].slice(1);
     if (!animate || RM()) { olds.forEach((o) => o.remove()); return; }
@@ -283,9 +285,7 @@
 
   function close(save, withTemplate) {
     if (save) {
-      store.set(KEY, pick.os);
-      document.documentElement.dataset.os = pick.os;
-      bars();
+      useDevice(pick.os); // app.js: saves it, lays out Windows or macOS, or hands over to phone mode
     }
     const node = el;
     for (const n of document.body.children) n.inert = n === node; // the fading picker takes no more input
@@ -324,7 +324,7 @@
   });
   // macOS puts the window buttons first (close, minimize, float); moving them in the page, not only on screen, keeps Tab order matching what people see
   function bars(root = document) {
-    const mac = document.documentElement.dataset.os === 'macos';
+    const mac = document.documentElement.dataset.os === 'mac';
     for (const bar of root.querySelectorAll('.win-bar')) {
       const a = bar.querySelector(':scope > .win-actions');
       if (!a) continue;
@@ -332,10 +332,9 @@
       if (mac !== (a.firstElementChild?.dataset.act === 'close')) a.append(...[...a.children].reverse());
     }
   }
-  const saved = store.get(KEY);
-  if (OS[saved]) document.documentElement.dataset.os = saved;
+  const saved = store.get(KEY); // app.js already stored the detected device, so this is empty only when it couldn't tell
   bars();
   const start = () => { if (!OS[saved] || new URLSearchParams(location.search).has('welcome')) open(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.CrackedOS = { OS, open, bars, current: () => document.documentElement.dataset.os || null };
+  window.CrackedOS = { OS, open, bars, current: () => store.get(KEY) || null };
 })();

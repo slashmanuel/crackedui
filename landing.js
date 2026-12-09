@@ -13,11 +13,150 @@ const SPRING_PTS = [0, 0.0277, 0.0931, 0.1815, 0.2845, 0.3874, 0.4874, 0.5805, 0
 const SPRING = CSS.supports('transition-timing-function', 'linear(0, 1)') ? { easing: `linear(${SPRING_PTS.join(', ')})`, duration: 580 } : { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', duration: 600 };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+
+const IT = {
+  // static page
+  'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'CrackedUI home': 'Home di CrackedUI',
+  'Features': 'Funzioni', 'Templates': 'Modelli', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
+  'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
+  '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
+  'Ask about templates, the agent…': "Chiedi dei modelli, dell'agente…", 'Send': 'Invia',
+  'Your dream desktop,': 'Il desktop dei tuoi sogni,', 'minus the hours of tweaking.': 'senza ore passate a configurare.',
+  'Pick a free modern template, or describe what you want and the AI agent builds it for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA lo costruisce per te.",
+  'See how it works': 'Scopri come funziona', 'Midnight City template': 'Modello Midnight City',
+  '“cozy rainy night, coding”': '“notte di pioggia, a programmare”', 'Free, no setup': 'Gratis, senza configurare',
+  'Two ways to a desktop you love.': 'Due strade per un desktop che ti piace.',
+  'Free modern templates': 'Modelli moderni e gratuiti',
+  'Finished setups with their own wallpaper and widgets, applied in one click. Seven to start, all free.': 'Configurazioni già pronte, con sfondo e widget propri, da applicare con un clic. Sette per cominciare, tutte gratuite.',
+  'Browse the templates': 'Sfoglia i modelli',
+  'cozy rainy night, set up for coding': 'notte di pioggia, pronto per programmare',
+  'Done: theme “Rainy Night”, terminal in front.': 'Fatto: tema “Notte di pioggia”, terminale in primo piano.',
+  'An AI agent that builds it for you': 'Un agente IA che lo costruisce per te',
+  'Write what you want, like a cozy rainy night set up for coding. The agent sets the theme and arranges the windows around it.': "Scrivi cosa vuoi, per esempio una notte di pioggia pronta per programmare. L'agente imposta il tema e sistema le finestre di conseguenza.",
+  'Talk to the agent': "Parla con l'agente",
+  'From stock to yours in three steps.': 'Da desktop qualunque a tuo, in tre passi.',
+  'Start with the desktop you have': 'Parti dal desktop che hai',
+  'Open <span data-brand></span> in your browser. A clean desktop loads, with windows that tile themselves.': 'Apri <span data-brand></span> nel browser. Si carica un desktop pulito, con finestre che si dispongono da sole.',
+  'Doing it by hand usually means': 'Farlo a mano di solito vuol dire',
+  'Hunting for a wallpaper that fits': 'Cercare uno sfondo adatto', 'Matching colors across every app': 'Abbinare i colori in ogni app',
+  'Tuning blur and transparency': 'Regolare sfocatura e trasparenza', 'Dragging windows into place, again': 'Trascinare di nuovo le finestre al loro posto',
+  'The next two steps skip all of it.': 'I prossimi due passi saltano tutto questo.',
+  'Pick a free template': 'Scegli un modello gratuito',
+  'Each template is a complete desktop with its own wallpaper, bar and widgets, built for one way of working. Click one and the preview changes.': "Ogni modello è un desktop completo, con sfondo, barra e widget propri, pensato per un modo di lavorare. Cliccane uno e l'anteprima cambia.",
+  'Template': 'Modello', 'Or tell the agent what you want': "Oppure dillo all'agente",
+  'Describe the mood or the layout you are after. The agent turns your words into a full setup, and in the app you can undo any change.': "Descrivi l'atmosfera o la disposizione che cerchi. L'agente trasforma le tue parole in una configurazione completa, e nell'app puoi annullare ogni modifica.",
+  'AI agent chat demo': "Demo della chat con l'agente IA", 'Describe a desktop…': 'Descrivi un desktop…',
+  'This chat is a demo with scripted replies. It changes the desktop preview.': "Questa chat è una demo con risposte scritte in anticipo. Cambia l'anteprima del desktop.",
+  'Preview of the desktop': 'Anteprima del desktop', 'Terminal': 'Terminale', 'Notes': 'Note', 'Music': 'Musica',
+  'ask cozy rainy night': 'chiedi notte di pioggia', 'theme set · 3 windows tiled': 'tema impostato · 3 finestre affiancate',
+  'Stock': 'Base', 'Agent': 'Agente',
+  'Everything a desktop needs, in one tab.': 'Tutto ciò che serve a un desktop, in una scheda.',
+  'Windows that tile themselves': 'Finestre che si dispongono da sole',
+  'Open an app and it finds its place. Drag a title bar to swap two windows, double-click to float one.': 'Apri un\'app e trova da sola il suo posto. Trascina una barra del titolo per scambiare due finestre, fai doppio clic per renderne una libera.',
+  'Quick settings': 'Impostazioni rapide', 'Switch layouts and wallpapers from one panel in the top bar.': 'Cambia disposizioni e sfondi da un unico pannello nella barra in alto.',
+  'Search or describe': 'Cerca o descrivi', 'Option Space opens one box for apps, actions and requests to the agent.': "Opzione Spazio apre un unico campo per app, azioni e richieste all'agente.",
+  'Workspaces in the top bar': 'Spazi di lavoro nella barra in alto', 'Jump between four workspaces without losing your windows.': 'Passa tra quattro spazi di lavoro senza perdere le finestre.',
+  'A dock that stays out of the way': 'Un dock che non dà fastidio', 'Your apps one click away, with a dot under the ones already open.': 'Le tue app a un clic, con un puntino sotto quelle già aperte.',
+  'Terminal and Notes windows tiled side by side in CrackedUI': 'Le finestre Terminale e Note affiancate in CrackedUI',
+  'The quick settings panel with layout and wallpaper options': 'Il pannello delle impostazioni rapide con le opzioni di disposizione e sfondo',
+  'The launcher with the prompt: search, or describe the desktop you want': 'Il lanciatore con il messaggio: cerca, oppure descrivi il desktop che vuoi',
+  'The top bar with four workspaces and the clock': "La barra in alto con quattro spazi di lavoro e l'orologio",
+  'The dock with app icons': 'Il dock con le icone delle app',
+  'Planned for launch': 'In programma al lancio', 'One look on every screen.': 'Lo stesso aspetto su ogni schermo.',
+  '<span data-brand></span> is planned for Windows, macOS, iOS and Android. Same templates, same feel, whatever you pick up.': '<span data-brand></span> è in programma per Windows, macOS, iOS e Android. Gli stessi modelli e la stessa sensazione, su qualunque dispositivo tu usi.',
+  'Show a template on every device': 'Mostra un modello su ogni dispositivo',
+  'Concept: the template on a Windows PC, a Mac, an iPhone and an Android phone': 'Immagine di concetto: il modello su un PC Windows, un Mac, un iPhone e un telefono Android',
+  'Concept mockups. The browser version is the one you can try today.': 'Immagini di concetto. La versione nel browser è quella che puoi provare oggi.',
+  'Get <span data-brand></span>.': 'Ottieni <span data-brand></span>.', 'Web app': 'App web',
+  'Runs in your browser, tested in Chrome so far. Your templates and notes stay on this device.': 'Funziona nel browser, finora provata su Chrome. I tuoi modelli e le tue note restano su questo dispositivo.',
+  'Install as an app': 'Installala come app', 'Its own window and icon, pinned like any desktop app. Coming in a later preview.': "Con finestra e icona proprie, fissata come qualsiasi app del desktop. In arrivo in un'anteprima successiva.",
+  'Coming soon': 'In arrivo', 'Mac and Windows': 'Mac e Windows',
+  'A version that replaces your real desktop shell is planned. Join the Discord to hear first.': "È in programma una versione che sostituisce la vera interfaccia del tuo desktop. Entra nel Discord per saperlo per primo.",
+  'Join the Discord': 'Entra nel Discord', 'Questions': 'Domande', 'Still wondering?': 'Hai ancora dubbi?',
+  'Ask in the Discord and the team will answer.': 'Chiedi nel Discord e il team ti risponde.',
+  'Are the templates free?': 'I modelli sono gratuiti?', 'Yes. Every template is free, and so is the app while it is in preview.': "Sì. Ogni modello è gratuito, e lo è anche l'app finché è in anteprima.",
+  'Does it replace my operating system?': 'Sostituisce il mio sistema operativo?', 'Not yet. It runs inside a browser tab, so you can try every part of it safely. A desktop version is planned.': 'Non ancora. Funziona dentro una scheda del browser, quindi puoi provarne ogni parte senza rischi. Una versione per il desktop è in programma.',
+  'Is the agent real?': "L'agente è vero?", 'The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "La chat di questa pagina è una demo con risposte scritte in anticipo. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
+  'Where is my data?': 'Dove sono i miei dati?', 'In your browser. Templates, layouts and notes are saved on your device and are not uploaded.': 'Nel tuo browser. Modelli, disposizioni e note sono salvati sul tuo dispositivo e non vengono caricati.',
+  'How do I give feedback?': 'Come posso dire la mia?', 'Come to the Discord. Tell us what you would build with it.': 'Passa dal Discord e raccontaci cosa costruiresti.',
+  'Your desktop is one sentence away.': 'Il tuo desktop è a una frase di distanza.',
+  'Preview build': 'Versione di anteprima', 'Language': 'Lingua',
+  'CrackedUI: your dream desktop, minus the hours of tweaking': 'CrackedUI: il desktop dei tuoi sogni, senza ore passate a configurare',
+  'Pick a free modern template, or describe what you want and the AI agent builds your desktop for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA costruisce il tuo desktop per te.",
+  // set from script
+  'Opens in your browser on your Windows PC': 'Si apre nel browser del tuo PC Windows', 'Opens in your browser on your Mac': 'Si apre nel browser del tuo Mac',
+  'Opens in your browser on your iPhone or iPad': 'Si apre nel browser del tuo iPhone o iPad', 'Opens in your browser on your Android phone': 'Si apre nel browser del tuo telefono Android',
+  'Your device': 'Il tuo dispositivo',
+  'The Discord invite is coming soon.': "L'invito al Discord arriverà presto.",
+  'For coding': 'Per programmare', 'For writing': 'Per scrivere', 'For music and chill': 'Per musica e relax', 'For deep focus': 'Per la massima concentrazione',
+  'For studying': 'Per studiare', 'For gaming': 'Per giocare', 'For coding after dark': 'Per programmare di sera', 'Free': 'Gratis', 'Paper': 'Carta',
+  'Rainy Night': 'Notte di pioggia', 'Deep Ocean': 'Oceano profondo', 'Golden Hour': "Ora d'oro", 'Forest': 'Foresta', 'Neon Grid': 'Griglia neon', 'Late Café': 'Caffè serale', 'Nebula': 'Nebulosa',
+  'rain 14°': 'pioggia 14°', 'Sunday 6 December': 'domenica 6 dicembre',
+  'Hi. Describe the desktop you want and I will build it in the preview.': "Ciao. Descrivi il desktop che vuoi e lo costruisco nell'anteprima.",
+  'Cozy rainy night': 'Notte di pioggia', 'Bright and minimal': 'Chiaro e minimale', 'Neon city in columns': 'Città neon in colonne', 'Forest, focus on music': 'Foresta, musica in primo piano',
+  'Warm sunset in columns, music in front': 'Tramonto caldo in colonne, musica in primo piano',
+  'I can change the look, the layout or which app is in front. Try “warm sunset, columns”.': "Posso cambiare l'aspetto, la disposizione o l'app in primo piano. Prova con “tramonto caldo, colonne”.",
+  'theme “{name}”': 'tema “{name}”', '{x} layout': 'disposizione {x}', '{x} in front': '{x} in primo piano',
+  'columns': 'a colonne', 'monocle': 'a schermo singolo', 'float': 'a finestre libere', 'dwindle': 'a mosaico', 'terminal': 'terminale', 'notes': 'note', 'music': 'musica',
+  'Done: {list}. Look at the preview.': "Fatto: {list}. Guarda l'anteprima.", ' and ': ' e ', 'Demo reply, scripted': 'Risposta di prova, scritta in anticipo', 'Typing…': 'Sto scrivendo…',
+  'Hi. Ask me about the templates, the agent, or where your data lives.': "Ciao. Chiedimi dei modelli, dell'agente o di dove stanno i tuoi dati.",
+  'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "Rispondo in base alle FAQ di questa pagina. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
+  'There are {n}: {names}. {a}': 'Sono {n}: {names}. {a}',
+  'Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.': 'Apri l\'app su <a href="/app">/app</a>. Premi Ctrl+Spazio (Opzione+Spazio su Mac) e descrivi il desktop che vuoi.',
+  "I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.": 'Questa ancora non la so. Prova a chiedere dei modelli, dell\'agente, dei tuoi dati o del prezzo. Per tutto il resto risponde il team nel Discord.',
+  "Hi, I'm the {brand} cloud. Ask me anything about the app.": "Ciao, sono la nuvola di {brand}. Chiedimi pure qualsiasi cosa sull'app.",
+  'Hi! Ask me anything': 'Ciao! Chiedimi pure',
+  'Concept: {name} on a Windows PC, a Mac, an iPhone and an Android phone': 'Immagine di concetto: {name} su un PC Windows, un Mac, un iPhone e un telefono Android',
+  '{name} on every device': '{name} su ogni dispositivo',
+};
+
+/* ---------- language and device: detected, never asked ----------
+   Language: first of navigator.languages we support (English, Italian), else English; the EN/IT switch in the footer overrides it
+   and is remembered. Device: same rules as /onboard.js detect(); ?device=windows|macos|ios|android|none forces one for testing. */
+const LANGS = ['en', 'it'];
+let stored = null; try { stored = localStorage.getItem('crackedui-lang'); } catch { /* private mode: detection only */ }
+const LANG = LANGS.includes(stored) ? stored
+  : (navigator.languages?.length ? navigator.languages : [navigator.language || 'en']).map((l) => String(l).slice(0, 2).toLowerCase()).find((l) => LANGS.includes(l)) || 'en';
+const T = (en, vars = {}) => (LANG === 'it' && IT[en] || en).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+function detectDevice() {
+  const forced = new URLSearchParams(location.search).get('device');
+  if (forced) return ['windows', 'macos', 'ios', 'android'].includes(forced) ? forced : null;
+  const ua = navigator.userAgent, p = navigator.userAgentData?.platform || navigator.platform || '';
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/.test(ua) || (/mac/i.test(p) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/mac/i.test(p)) return 'macos';
+  if (/win/i.test(p)) return 'windows';
+  return null; // Linux, ChromeOS and the rest: the neutral page
+}
+const DEVICE = detectDevice();
+document.documentElement.lang = LANG;
+if (DEVICE) document.documentElement.dataset.os = DEVICE;
+if (LANG === 'it') { // English stays exactly as written in the HTML; Italian is looked up by the English text
+  const tr = (v) => IT[v.trim()] ? v.replace(v.trim(), IT[v.trim()]) : v;
+  const brandOnly = (el) => [...el.children].every((c) => c.hasAttribute('data-brand'));
+  $$('body *').forEach((el) => {
+    if (!el.children.length || !el.querySelector('[data-brand]') || !brandOnly(el)) return;
+    const key = el.innerHTML.replace(/data-brand=""/g, 'data-brand').trim(); // the browser writes the empty attribute as data-brand=""
+    if (IT[key]) { el.innerHTML = el.innerHTML.replace(/data-brand=""/g, 'data-brand').replace(key, IT[key]); el.dataset.tr = ''; }
+  });
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement.closest('[data-tr],script') && IT[n.nodeValue.trim()]) n.nodeValue = tr(n.nodeValue);
+  $$('[aria-label],[placeholder],[alt]').forEach((el) => ['aria-label', 'placeholder', 'alt'].forEach((a) => { const v = el.getAttribute(a); if (v && IT[v]) el.setAttribute(a, IT[v]); }));
+  document.title = IT[document.title] || document.title;
+  const md = $('meta[name="description"]'); if (md && IT[md.content]) md.content = IT[md.content];
+}
+$$('.lang button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); b.addEventListener('click', () => { try { localStorage.setItem('crackedui-lang', b.dataset.lang); } catch { /* keep going */ } location.reload(); }); });
+// the Windows PC has no Option key
+if (DEVICE === 'windows') $$('.cell p').forEach((p) => { p.textContent = p.textContent.replace('Option Space', 'Ctrl Space').replace('Opzione Spazio', 'Ctrl Spazio'); });
+// a short line under the main call to action names the visitor's device
+{ const line = { windows: 'Opens in your browser on your Windows PC', macos: 'Opens in your browser on your Mac', ios: 'Opens in your browser on your iPhone or iPad', android: 'Opens in your browser on your Android phone' }[DEVICE];
+  const row = $('.hero .cta-row'); if (line && row) { const p = document.createElement('p'); p.className = 'os-line'; p.textContent = T(line); row.after(p); } }
+
 /* ---------- brand + Discord ---------- */
 $$('[data-brand]').forEach((el) => { el.textContent = BRAND; });
 $$('[data-discord]').forEach((a) => {
   if (DISCORD_URL) { a.href = DISCORD_URL; a.target = '_blank'; a.rel = 'noopener'; return; }
-  a.addEventListener('click', (e) => { e.preventDefault(); toast('The Discord invite is coming soon.'); });
+  a.addEventListener('click', (e) => { e.preventDefault(); toast(T('The Discord invite is coming soon.')); });
 });
 
 
@@ -142,14 +281,14 @@ const dockCloud = $('.cloud-dock');
 // (templates.js, generated by scripts/sync-templates.mjs). STAGE only says how this page's demo preview dresses each one
 // (its use, bar, widget, window layout and app order), which a theme file doesn't describe. Its order is the display order.
 const STAGE = {
-  'midnight-city': { use: 'For coding', bar: 'pill', widget: 'stats', layout: 'code', order: ['terminal', 'notes', 'music'] },
-  'cloud-nine': { use: 'For writing', bar: 'pill', widget: 'clock', layout: 'center', order: ['notes', 'music', 'terminal'] },
-  'lofi-room': { use: 'For music and chill', bar: 'full', widget: 'music', layout: 'float', order: ['music', 'notes', 'terminal'] },
-  'ink-paper': { use: 'For deep focus', bar: 'minimal', widget: 'thin', layout: 'half', order: ['notes', 'terminal', 'music'] },
-  'study-os': { use: 'For studying', bar: 'pill', widget: 'clock', layout: 'columns', order: ['notes', 'terminal', 'music'] },
-  arena: { use: 'For gaming', bar: 'full', widget: 'stats', layout: 'monocle', order: ['terminal', 'music', 'notes'] },
+  'midnight-city': { use: T('For coding'), bar: 'pill', widget: 'stats', layout: 'code', order: ['terminal', 'notes', 'music'] },
+  'cloud-nine': { use: T('For writing'), bar: 'pill', widget: 'clock', layout: 'center', order: ['notes', 'music', 'terminal'] },
+  'lofi-room': { use: T('For music and chill'), bar: 'full', widget: 'music', layout: 'float', order: ['music', 'notes', 'terminal'] },
+  'ink-paper': { use: T('For deep focus'), bar: 'minimal', widget: 'thin', layout: 'half', order: ['notes', 'terminal', 'music'] },
+  'study-os': { use: T('For studying'), bar: 'pill', widget: 'clock', layout: 'columns', order: ['notes', 'terminal', 'music'] },
+  arena: { use: T('For gaming'), bar: 'full', widget: 'stats', layout: 'monocle', order: ['terminal', 'music', 'notes'] },
   // the palette many code editors already use, so the app suggests it for coding in the dark; its bar is separate pills, as in the theme
-  'catppuccin-mocha': { use: 'For coding after dark', bar: 'pill', widget: 'stats', layout: 'dwindle', order: ['terminal', 'notes', 'music'] },
+  'catppuccin-mocha': { use: T('For coding after dark'), bar: 'pill', widget: 'stats', layout: 'dwindle', order: ['terminal', 'notes', 'music'] },
 };
 const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 // a template with no STAGE entry is left out (a warning, not a broken page); so is everything if templates.js failed to load
@@ -158,8 +297,8 @@ const THEMES = Object.fromEntries((window.CRACKEDUI_TEMPLATES || []).filter((t) 
   return [t.metadata.id, { ...STAGE[t.metadata.id], name: t.metadata.name, wall: `/assets/tpl-${wall.file}`, accent: c.accent,
     on: lum(c.accent) > 0.45 ? '#0b0d10' : '#ffffff', g: [c.surface, c.background, c.surface], base: c.background, win: c.surface, text: c.text, light: lum(c.background) > 0.5 }];
 }).sort(([a], [b]) => Object.keys(STAGE).indexOf(a) - Object.keys(STAGE).indexOf(b)));
-const PAPER = { name: 'Paper', accent: '#2f6bff', on: '#ffffff', g: ['#ffffff', '#dde5f0', '#d6e0ee'], base: '#e9ecef', win: '#fbfbfc', text: '#14171c', light: true };
-const STOCK = { name: 'Stock', accent: '#8a93a6', on: '#0b0d10', g: ['#262a33', '#24282f', '#1b1f26'], base: '#0b0c0f', win: '#14161b', text: '#e6e8ec' };
+const PAPER = { name: T('Paper'), accent: '#2f6bff', on: '#ffffff', g: ['#ffffff', '#dde5f0', '#d6e0ee'], base: '#e9ecef', win: '#fbfbfc', text: '#14171c', light: true };
+const STOCK = { name: T('Stock'), accent: '#8a93a6', on: '#0b0d10', g: ['#262a33', '#24282f', '#1b1f26'], base: '#0b0c0f', win: '#14161b', text: '#e6e8ec' };
 // a mini desktop that draws the template's own setup: wallpaper art, layout, apps
 const THUMB_RECTS = { // x, y, w, h in percent of the thumbnail, in the template's app order
   dwindle: [[4, 15, 54, 64], [60, 15, 36, 31], [60, 48, 36, 31]],
@@ -197,7 +336,7 @@ const thumb = (t) => {
   const wins = rects.map((r, i) => { const app = (t.order || ['terminal', 'notes', 'music'])[i];
     return `<span class="w app-${app}${i === 0 ? ' w1' : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">${APP_BODY[app]}</span>`; }).join('');
   const bg = t.wall ? `url(${t.wall}) center / cover` : swatch(t);
-  const widget = { clock: '<span class="wg wg-clock">21:40<small>Sunday 6 December</small></span>', thin: '<span class="wg wg-thin">21:40</span>',
+  const widget = { clock: `<span class="wg wg-clock">21:40<small>${T('Sunday 6 December')}</small></span>`, thin: '<span class="wg wg-thin">21:40</span>',
     music: '<span class="wg wg-music"><span class="art-sq"></span><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b></span></span>', stats: '<span class="wg wg-stats">cpu 12% · rain 14°</span>' }[t.widget] || '';
   return `<span class="sw${t.light ? ' light' : ''}" data-bar="${t.bar || 'full'}" style="background:${bg};--win:${t.win};--acc:${t.accent};--txt:${t.text}">
   <span class="tb"><b></b><b></b><b></b></span>${widget}${wins}
@@ -226,12 +365,12 @@ function applyTheme(t, label) { // theme colours live on the preview only; the p
   preview.dataset.art = t.art || '';
   preview.dataset.bar = t.bar || 'full';
   preview.style.setProperty('--wall', t.wall ? `url(${t.wall})` : 'none');
-  const wg = $('.pv-widgets'), time = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  const day = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const wg = $('.pv-widgets'), time = new Date().toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
+  const day = new Date().toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' });
   wg.dataset.kind = t.widget || '';
   wg.innerHTML = { clock: `<div class="w-clock">${time}<small>${day}</small></div>`, thin: `<div class="w-thin">${time}<small>${day}</small></div>`,
     music: '<div class="w-music"><span class="art-sq"></span><span><b>Golden Hour</b><small>lo-fi radio</small></span><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>',
-    stats: '<div class="w-stats"><span>cpu 12%</span><span>ram 41%</span><span>rain 14°</span></div>' }[t.widget] || '';
+    stats: `<div class="w-stats"><span>cpu 12%</span><span>ram 41%</span><span>${T('rain 14°')}</span></div>` }[t.widget] || '';
   $('#pv-chip').textContent = label || (t.use ? `${t.name} · ${t.use.toLowerCase()}` : t.name);
 }
 function syncRadios(id) { // id = null when the agent made a custom theme
@@ -244,7 +383,7 @@ const themesEl = $('.themes');
 themesEl.innerHTML = Object.entries(THEMES).map(([id, t]) => `
   <button class="theme" role="radio" data-id="${id}" aria-checked="false" tabindex="-1" style="--acc:${t.accent}">
     ${thumb(t)}
-    <span class="meta"><span class="nm"><i class="dot"></i>${t.name}<em>${t.use}</em></span><small>Free</small></span>
+    <span class="meta"><span class="nm"><i class="dot"></i>${t.name}<em>${t.use}</em></span><small>${T('Free')}</small></span>
   </button>`).join('');
 themesEl.addEventListener('click', (e) => { const b = e.target.closest('.theme'); if (b) { pickTheme(b.dataset.id); story.touched.template = true; } });
 themesEl.addEventListener('keydown', (e) => {
@@ -289,7 +428,7 @@ function placeWindows() {
     el.classList.toggle('focused', i === 0);
     el.style.opacity = ((layout === 'monocle' || layout === 'center' || layout === 'half') && i !== 0) || (layout === 'code' && i === 2) ? '0' : '1';
   });
-  $('.pv-title').textContent = { terminal: 'Terminal', notes: 'Notes', music: 'Music' }[order[0]];
+  $('.pv-title').textContent = T({ terminal: 'Terminal', notes: 'Notes', music: 'Music' }[order[0]]);
   if (!flip) return;
   // FLIP: windows jump to their new box, then a transform carries them from the old box to it (no layout per frame)
   wins.forEach((w, i) => {
@@ -309,15 +448,15 @@ function placeWindows() {
 /* ---------- AI agent chat demo (scripted) ---------- */
 const W = (words) => new RegExp(`\\b(?:${words})(?:s|es|y)?\\b`); // whole words: “lighthouse” is not “light”
 const PALETTES = [
-  [W('rain|storm|fog|mist|grey|gray'), { name: 'Rainy Night', accent: '#8fb8ff', on: '#0b1630', g: ['#1c2a44', '#2b3c5a', '#3a4a66'], base: '#05080d', win: '#0b0f15', text: '#eef1f6' }],
-  [W('ocean|sea|wave|beach|blue'), { name: 'Deep Ocean', accent: '#4cc9f0', on: '#04202b', g: ['#0b4f7a', '#1d7fa8', '#13a3a0'], base: '#03101c', win: '#0a1420', text: '#eef1f6' }],
-  [W('sunset|warm|orange|golden|autumn'), { name: 'Golden Hour', accent: '#ffb347', on: '#2b1700', g: ['#c2541f', '#8f2d56', '#e07a24'], base: '#170b07', win: '#140c09', text: '#eef1f6' }],
-  [W('forest|green|nature|moss|jungle'), { name: 'Forest', accent: '#b2e872', on: '#142106', g: ['#1f5634', '#5e7f22', '#0f4241'], base: '#060d09', win: '#0c120e', text: '#eef1f6' }],
-  [W('neon|cyber|city|synth|night club'), { name: 'Neon Grid', accent: '#ff2bd6', on: '#2a0022', g: ['#5b12c9', '#c3179f', '#0089a8'], base: '#07020f', win: '#0a0612', text: '#eef1f6' }],
-  [W('minimal|clean|white|bright|light|paper'), PAPER],
-  [W('pink|rose|blossom|pastel|candy'), THEMES['cloud-nine']],
-  [W('coffee|cozy|cosy|cafe|wood'), { name: 'Late Café', accent: '#e0a96d', on: '#2a1606', g: ['#5a3420', '#8a5a36', '#a8743f'], base: '#140c07', win: '#140d08', text: '#eef1f6' }],
-  [W('space|galaxy|star|nebula|dark|midnight'), { name: 'Nebula', accent: '#b49cff', on: '#1a1040', g: ['#2a1a5e', '#5b2a86', '#7a3fa0'], base: '#04030b', win: '#09080f', text: '#eef1f6' }],
+  [W('rain|storm|fog|mist|grey|gray|pioggia|temporale|nebbia|grigio'), { name: T('Rainy Night'), accent: '#8fb8ff', on: '#0b1630', g: ['#1c2a44', '#2b3c5a', '#3a4a66'], base: '#05080d', win: '#0b0f15', text: '#eef1f6' }],
+  [W('ocean|sea|wave|beach|blue|oceano|mare|onda|onde|spiaggia|blu'), { name: T('Deep Ocean'), accent: '#4cc9f0', on: '#04202b', g: ['#0b4f7a', '#1d7fa8', '#13a3a0'], base: '#03101c', win: '#0a1420', text: '#eef1f6' }],
+  [W('sunset|warm|orange|golden|autumn|tramonto|caldo|arancione|dorato|autunno'), { name: T('Golden Hour'), accent: '#ffb347', on: '#2b1700', g: ['#c2541f', '#8f2d56', '#e07a24'], base: '#170b07', win: '#140c09', text: '#eef1f6' }],
+  [W('forest|green|nature|moss|jungle|foresta|bosco|verde|natura|muschio|giungla'), { name: T('Forest'), accent: '#b2e872', on: '#142106', g: ['#1f5634', '#5e7f22', '#0f4241'], base: '#060d09', win: '#0c120e', text: '#eef1f6' }],
+  [W('neon|cyber|city|synth|night club|sintetico|discoteca'), { name: T('Neon Grid'), accent: '#ff2bd6', on: '#2a0022', g: ['#5b12c9', '#c3179f', '#0089a8'], base: '#07020f', win: '#0a0612', text: '#eef1f6' }],
+  [W('minimal|clean|white|bright|light|paper|minimale|minimalista|pulito|bianco|chiaro|luminoso|carta'), PAPER],
+  [W('pink|rose|blossom|pastel|candy|rosa|fiori|pastello|caramella'), THEMES['cloud-nine']],
+  [W('coffee|cozy|cosy|cafe|wood|accogliente|legno'), { name: T('Late Café'), accent: '#e0a96d', on: '#2a1606', g: ['#5a3420', '#8a5a36', '#a8743f'], base: '#140c07', win: '#140d08', text: '#eef1f6' }],
+  [W('space|galaxy|star|nebula|dark|midnight|spazio|galassia|stella|stelle|nebulosa|scuro|buio|mezzanotte'), { name: T('Nebula'), accent: '#b49cff', on: '#1a1040', g: ['#2a1a5e', '#5b2a86', '#7a3fa0'], base: '#04030b', win: '#09080f', text: '#eef1f6' }],
 ];
 function hueTheme(text) {
   let h = 0; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -329,24 +468,24 @@ let agentLook = null; // what the agent last built, restored when the reader scr
 function plan(text) {
   const p = text.toLowerCase(), done = [];
   const pal = PALETTES.find(([re]) => re.test(p));
-  const asksLayoutOrApp = /column|side by side|focus|monocle|\bzen\b|one window|full ?screen|\bfloat|\bfreeform\b|\btil(e|ed|ing)\b|spiral|music|\bsong|lofi|\bnotes?\b|\bwrit(e|ing)\b|\bcod(e|ing)\b|terminal|\bdev\b/.test(p);
-  const wantsTheme = pal || /theme|look|style|colou?r|vibe|feel|mood|aesthetic/.test(p) || !asksLayoutOrApp;
+  const asksLayoutOrApp = /column|colonn|side by side|affiancat|focus|monocle|concentrazione|\bzen\b|one window|una finestra|full ?screen|schermo intero|\bfloat|fluttuant|\bfreeform\b|\btil(e|ed|ing)\b|mosaico|spiral|music|musica|\bsong|canzone|lofi|\bnotes?\b|appunti|\bwrit(e|ing)\b|scrivere|scrittura|\bcod(e|ing)\b|codice|programmare|terminal|\bdev\b/.test(p);
+  const wantsTheme = pal || /theme|tema|look|aspetto|style|stile|colou?r|colore|vibe|feel|mood|atmosfera|aesthetic/.test(p) || !asksLayoutOrApp;
   let theme = agentLook ? agentLook.theme : THEMES[current] || STOCK;
   if (wantsTheme) {
     theme = pal ? pal[1] : hueTheme(text);
     applyTheme(theme);
     syncRadios(Object.keys(THEMES).find((k) => THEMES[k] === theme) || null);
-    done.push(`theme “${theme.name}”`);
+    done.push(T('theme “{name}”', { name: theme.name }));
   }
-  const next = /column|side by side/.test(p) ? 'columns' : /focus|monocle|zen|one window|full ?screen/.test(p) ? 'monocle' : /\bfloat|\bfreeform\b/.test(p) ? 'float' : /\btil(e|ed|ing)\b|spiral/.test(p) ? 'dwindle' : null;
-  if (next) { layout = next; done.push(`${next} layout`); }
-  const app = /music|\bsong|lofi/.test(p) ? 'music' : /\bnotes?\b|\bwrit(e|ing)\b/.test(p) ? 'notes' : /\bcod(e|ing)\b|terminal|\bdev\b/.test(p) ? 'terminal' : null;
-  if (app) { order = [app, ...order.filter((a) => a !== app)]; done.push(`${app} in front`); }
+  const next = /column|colonn|side by side|affiancat/.test(p) ? 'columns' : /focus|monocle|concentrazione|zen|one window|una finestra|full ?screen|schermo intero/.test(p) ? 'monocle' : /\bfloat|fluttuant|\bfreeform\b/.test(p) ? 'float' : /\btil(e|ed|ing)\b|mosaico|spiral/.test(p) ? 'dwindle' : null;
+  if (next) { layout = next; done.push(T('{x} layout', { x: T(next) })); }
+  const app = /music|musica|\bsong|canzone|lofi/.test(p) ? 'music' : /\bnotes?\b|appunti|\bwrit(e|ing)\b|scrivere|scrittura/.test(p) ? 'notes' : /\bcod(e|ing)\b|codice|programmare|terminal|\bdev\b/.test(p) ? 'terminal' : null;
+  if (app) { order = [app, ...order.filter((a) => a !== app)]; done.push(T('{x} in front', { x: T(app) })); }
   placeWindows();
   if (done.length) agentLook = { theme, layout, order: [...order] };
-  if (!done.length) return { text: 'I can change the look, the layout or which app is in front. Try “warm sunset, columns”.', done };
-  const list = done.length > 1 ? `${done.slice(0, -1).join(', ')} and ${done.at(-1)}` : done[0];
-  return { text: `Done: ${list}. Look at the preview.`, done };
+  if (!done.length) return { text: T('I can change the look, the layout or which app is in front. Try “warm sunset, columns”.'), done };
+  const list = done.length > 1 ? `${done.slice(0, -1).join(', ')}${T(' and ')}${done.at(-1)}` : done[0];
+  return { text: T('Done: {list}. Look at the preview.', { list }), done };
 }
 const log = $('#chat-log');
 function addMsg(role, html) {
@@ -355,23 +494,24 @@ function addMsg(role, html) {
   log.append(li); log.scrollTop = log.scrollHeight;
   return li;
 }
+const TYPING = `<i></i><i></i><i></i><span class="sr">${T('Typing…')}</span>`;
 let busy = false;
 function send(text) {
   text = text.trim().slice(0, 200);
   if (!text || busy) return;
   busy = true;
   addMsg('user', esc(text));
-  const typing = addMsg('ai typing', '<i></i><i></i><i></i><span class="sr">Typing…</span>');
+  const typing = addMsg('ai typing', TYPING);
   setTimeout(() => {
     typing.remove();
     const r = plan(text);
-    addMsg('ai', `${esc(r.text)}${r.done.length ? '<small>Demo reply, scripted</small>' : ''}`);
+    addMsg('ai', `${esc(r.text)}${r.done.length ? `<small>${T('Demo reply, scripted')}</small>` : ''}`);
     busy = false;
     if (story.step && story.step !== 'agent') { const s = story.step; story.step = null; showStep(s); } // reader moved on: keep the preview on their step
   }, RM() ? 150 : 750);
 }
-addMsg('ai', 'Hi. Describe the desktop you want and I will build it in the preview.');
-const CHIPS = ['Cozy rainy night', 'Bright and minimal', 'Neon city in columns', 'Forest, focus on music'];
+addMsg('ai', T('Hi. Describe the desktop you want and I will build it in the preview.'));
+const CHIPS = ['Cozy rainy night', 'Bright and minimal', 'Neon city in columns', 'Forest, focus on music'].map((c) => T(c));
 $('#chips').innerHTML = CHIPS.map((c) => `<button type="button">${c}</button>`).join('');
 $('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { story.touched.agent = true; send(b.textContent); } });
 $('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#chat-input'); story.touched.agent = true; send(i.value); i.value = ''; });
@@ -390,7 +530,7 @@ function showStep(name) {
   if (name === 'agent') {
     if (agentLook) { applyTheme(agentLook.theme); layout = agentLook.layout; order = [...agentLook.order]; placeWindows(); syncRadios(Object.keys(THEMES).find((k) => THEMES[k] === agentLook.theme) || null); }
     else if (!story.touched.agent) { // first visit: show the agent at work once, if the reader stays on this step
-      setTimeout(() => { if (story.step === 'agent' && !story.touched.agent && !agentLook) { story.touched.agent = true; send('Warm sunset in columns, music in front'); } }, 600);
+      setTimeout(() => { if (story.step === 'agent' && !story.touched.agent && !agentLook) { story.touched.agent = true; send(T('Warm sunset in columns, music in front')); } }, 600);
     }
   }
 }
@@ -482,35 +622,35 @@ const agentChat = (() => {
   const panel = $('#agent-panel'), dock = $('.agent-dock'), alog = $('#ap-log'), input = $('#ap-input');
   if (!panel || !dock) return null;
   const add = (role, html) => { const li = document.createElement('li'); li.className = `msg ${role}`; li.innerHTML = html; alog.append(li); alog.scrollTop = alog.scrollHeight; return li; };
-  const STOP = new Set('the and you your are for with can how what does this that have about from will just its into there them they who why when which'.split(' '));
-  const keys = (s) => (s.toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)); // 5-letter stems: "templates" meets "template"
+  const STOP = new Set('the and you your are for with can how what does this that have about from will just its into there them they who why when which che come cosa con dei del della delle gli per sono una uno non più sul sulla nel nella tuo tuoi tua mio miei mia alla dal dalla'.split(' '));
+  const keys = (s) => (s.toLowerCase().match(/[a-zà-ù]{3,}/g) || []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)); // 5-letter stems: "templates" meets "template"
   const faq = $$('.faq-list details').map((d) => { const q = $('summary', d).textContent, a = $('p', d).textContent; return { q, a, kq: new Set(keys(q)), ka: new Set(keys(a)) }; });
-  const faqA = (start) => esc((faq.find((f) => f.q.startsWith(start))?.a || '').replace(/^Yes\.\s*/, '')); // answers that open with "Yes." read oddly out of their question
+  const faqA = (i) => esc((faq[i]?.a || '').replace(/^(Yes|Sì)\.\s*/, '')); // answers that open with "Yes." read oddly out of their question
   const names = Object.values(THEMES).map((t) => t.name);
   const INTENTS = [
-    [/^\s*(hi|hey|hello|ciao|yo)\b/i, () => 'Hi. Ask me about the templates, the agent, or where your data lives.'],
-    [/\b(is|are)\b.*\b(agent|ai|bot|chat)\b.*\breal\b|\b(agent|ai|bot)\b.*\breal\b/i, () => 'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.'],
-    [/\b(price|prices|cost|costs|pay|paid|money|subscription|free)\b/i, () => faqA('Are the templates free')],
-    [/(which|what|list|show|how many).*(template|theme)/i, () => `There are ${names.length}: ${esc(names.join(', '))}. ${faqA('Are the templates free')}`],
-    [/\b(download|install|windows|mac|macos|linux|replace)\b/i, () => faqA('Does it replace')],
-    [/\b(open|try|start|launch)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => 'Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.'],
+    [/^\s*(hi|hey|hello|ciao|yo)\b/i, () => T('Hi. Ask me about the templates, the agent, or where your data lives.')],
+    [/\b(is|are)\b.*\b(agent|ai|bot|chat)\b.*\breal\b|\b(agent|ai|bot)\b.*\breal\b|\b(agente|ia|bot)\b.*\b(vero|reale|finto)\b/i, () => T('I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.')],
+    [/\b(price|prices|cost|costs|pay|paid|money|subscription|free|prezzo|prezzi|costo|costa|gratis|gratuito|gratuiti|pagare|abbonamento)\b/i, () => faqA(0)],
+    [/(which|what|list|show|how many|quali|elenco|mostra|quanti).*(template|theme|modell|tem[ai]\b)/i, () => T('There are {n}: {names}. {a}', { n: names.length, names: esc(names.join(', ')), a: faqA(0) })],
+    [/\b(download|install|windows|mac|macos|linux|replace|scarica|scaricare|installa|installare|sostituisce|sostituire)\b/i, () => faqA(1)],
+    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.')],
   ];
   function answer(text) {
     for (const [re, fn] of INTENTS) if (re.test(text)) return fn();
     const k = keys(text); let best = null, top = 0;
     for (const f of faq) { const s = k.reduce((n, w) => n + (f.kq.has(w) ? 2 : f.ka.has(w) ? 1 : 0), 0); if (s > top) { top = s; best = f; } }
-    return top >= 2 ? esc(best.a) : 'I don\'t know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.';
+    return top >= 2 ? esc(best.a) : T("I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.");
   }
   let busy = false;
   function send(text) {
     text = text.trim().slice(0, 200);
     if (!text || busy) return false;
     busy = true; add('user', esc(text));
-    const typing = add('ai typing', '<i></i><i></i><i></i><span class="sr">Typing…</span>');
+    const typing = add('ai typing', TYPING);
     setTimeout(() => { typing.remove(); add('ai', answer(text)); busy = false; cloudFx?.nod(); }, RM() ? 120 : 450);
     return true;
   }
-  $('#ap-chips').innerHTML = ['Are the templates free?', 'Is the agent real?', 'Where is my data?'].map((c) => `<button type="button">${c}</button>`).join('');
+  $('#ap-chips').innerHTML = ['Are the templates free?', 'Is the agent real?', 'Where is my data?'].map((c) => `<button type="button">${T(c)}</button>`).join('');
   $('#ap-chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) send(b.textContent); });
   $('#ap-form').addEventListener('submit', (e) => { e.preventDefault(); if (send(input.value)) input.value = ''; }); // keep the text if a reply is still coming
 
@@ -519,7 +659,7 @@ const agentChat = (() => {
     if (open === api.isOpen()) return;
     panel.classList.toggle('is-open', open); dock.setAttribute('aria-expanded', String(open));
     if (open) dock.classList.remove('is-tucked');
-    if (open) { cloudFx?.hop(); if (!alog.children.length) add('ai', `Hi, I'm the ${esc(BRAND)} cloud. Ask me anything about the app.`); setTimeout(() => input.focus({ preventScroll: true }), 80); }
+    if (open) { cloudFx?.hop(); if (!alog.children.length) add('ai', T("Hi, I'm the {brand} cloud. Ask me anything about the app.", { brand: esc(BRAND) })); setTimeout(() => input.focus({ preventScroll: true }), 80); }
     const hadFocus = panel.contains(document.activeElement);
     api.onChange?.(); // may make the dock inert (footer on screen, or flying home)
     if (!open && hadFocus) (dock.inert ? $('#main') : dock).focus({ preventScroll: true });
@@ -538,7 +678,7 @@ const agentChat = (() => {
   if (!hero || !wrap || !big || !dock) return;
   const bob = $('.dock-bob', dock), de = document.documentElement, perch = $('.cloud-perch'), devices = $('.devices');
   const trail = document.createElement('div'); trail.className = 'cloud-trail'; trail.setAttribute('aria-hidden', 'true'); document.body.append(trail);
-  const hint = document.createElement('div'); hint.className = 'dock-hint'; hint.setAttribute('aria-hidden', 'true'); hint.textContent = 'Hi! Ask me anything'; document.body.append(hint);
+  const hint = document.createElement('div'); hint.className = 'dock-hint'; hint.setAttribute('aria-hidden', 'true'); hint.textContent = T('Hi! Ask me anything'); document.body.append(hint);
 
   // where each home is on screen right now: centre (px) and size relative to the dock
   function rest() { const cs = getComputedStyle(dock); return { x: de.clientWidth - parseFloat(cs.right) - dock.offsetWidth / 2, y: de.clientHeight - parseFloat(cs.bottom) - dock.offsetHeight / 2 }; }
@@ -671,8 +811,12 @@ const agentChat = (() => {
 (() => {
   const box = $('.devices'), picker = $('.ev-picker'), perch = $('.cloud-perch');
   if (!box || !picker || !THEMES['midnight-city']) return;
-  const screens = $$('.screen', box), ids = Object.keys(THEMES), OS = ['a Windows PC', 'a Mac', 'an iPhone', 'an Android phone'];
-  const day = () => 'Sunday 6 December', time = () => '21:40'; // same moment as the desktop thumbnails
+  // lead with the visitor's own device: it takes the first slot (and the cloud's first perch)
+  const LEAD = { macos: ['mac', 'pc', 'ios', 'and'], ios: ['ios', 'and', 'pc', 'mac'], android: ['and', 'ios', 'pc', 'mac'] }[DEVICE];
+  if (LEAD) { box.dataset.lead = LEAD[0]; LEAD.forEach((k) => box.append($(`.dev-${k}`, box))); }
+  if (DEVICE) { const cap = $('.dev:first-of-type figcaption', box) || $('.dev figcaption', box); cap.append(` · ${T('Your device').toLowerCase()}`); }
+  const screens = $$('.screen', box), ids = Object.keys(THEMES);
+  const day = () => T('Sunday 6 December'), time = () => '21:40'; // same moment as the desktop thumbnails
   const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.wall});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
     <span class="ph-st">${time()}<span><i></i><i></i></span></span><span class="ph-wg">${time()}<small>${day()}</small></span>
     <span class="ph-grid">${'<b></b>'.repeat(8)}</span><span class="ph-dock">${'<b></b>'.repeat(4)}</span><i class="ph-home"></i></span>`;
@@ -686,7 +830,7 @@ const agentChat = (() => {
   function paint(id, animate = true) {
     const t = THEMES[id]; cur = id;
     $$('.ev-pill', picker).forEach((p) => { const on = p.dataset.id === id; p.setAttribute('aria-checked', String(on)); p.tabIndex = on ? 0 : -1; });
-    box.setAttribute('aria-label', `Concept: ${t.name} on ${OS.slice(0, 3).join(', ')} and ${OS[3]}`);
+    box.setAttribute('aria-label', T('Concept: {name} on a Windows PC, a Mac, an iPhone and an Android phone', { name: t.name }));
     screens.forEach((sc, i) => {
       const l = layer(sc, t), old = [...sc.children].filter((c) => c !== l && c.classList.contains('lay'));
       if (!animate) { old.forEach((o) => o.remove()); return; }
@@ -702,7 +846,7 @@ const agentChat = (() => {
   const stop = () => { touched = true; };
   picker.addEventListener('focusin', stop); picker.addEventListener('pointerenter', stop); // never change the selection under someone's focus or pointer
   const say = $('.ev-say');
-  const pick = (id) => { touched = true; if (id !== cur) { !RM() && cloudStage?.here() && perch.animate([{ scale: '1' }, { scale: '1.12 0.86', offset: 0.3 }, { scale: '0.95 1.06', offset: 0.65 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); paint(id); if (say) say.textContent = `${THEMES[id].name} on every device`; } };
+  const pick = (id) => { touched = true; if (id !== cur) { !RM() && cloudStage?.here() && perch.animate([{ scale: '1' }, { scale: '1.12 0.86', offset: 0.3 }, { scale: '0.95 1.06', offset: 0.65 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); paint(id); if (say) say.textContent = T('{name} on every device', { name: THEMES[id].name }); } };
   picker.addEventListener('click', (e) => { const b = e.target.closest('.ev-pill'); if (b) pick(b.dataset.id); });
   picker.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+Arrow is the browser's Back/Forward
@@ -791,7 +935,7 @@ const agentChat = (() => {
 })();
 
 /* ---------- start ---------- */
-$('.pv-clock').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+$('.pv-clock').textContent = new Date().toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
 $$('.pv-win').forEach((w) => w.setAttribute('aria-hidden', 'true')); // decorative mock; the caption names the theme
 applyTheme(STOCK); syncRadios(null); placeWindows();
 

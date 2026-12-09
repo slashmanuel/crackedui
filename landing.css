@@ -786,3 +786,21 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 @media (prefers-reduced-transparency: reduce) {
   .way, .cell, .dl-card, .help-card, .chat, .manual, .theme { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ---------- language switch and device adaptation ---------- */
+.lang { display: inline-flex; gap: 2px; }
+.lang button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-weight: 650; color: var(--ink-3); cursor: pointer; border-radius: 10px; }
+.lang button[aria-pressed="true"] { color: var(--ink); }
+.lang button:hover { color: var(--ink); }
+.os-line { margin: 14px 0 0; font-size: 14.5px; color: var(--ink-3); }
+/* Windows: no top bar and dock; a taskbar along the bottom instead */
+html[data-os="windows"] .pv-bar { display: none; }
+html[data-os="windows"] .pv-dock { left: 0; right: 0; bottom: 0; transform: none; justify-content: center; gap: 1.1cqw; padding: 0.7cqw; border-radius: 0; border-width: 1px 0 0; }
+html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
+/* the visitor's own device leads the device row */
+@media (min-width: 1001px) {
+  .devices[data-lead="mac"] { grid-template-columns: 1.18fr 1.32fr 0.4fr 0.4fr; }
+  .devices[data-lead="ios"], .devices[data-lead="and"] { grid-template-columns: 0.4fr 0.4fr 1.32fr 1.18fr; }
+}
+.foot { flex-wrap: wrap; row-gap: 4px; }
+.lang button { min-width: 40px; }

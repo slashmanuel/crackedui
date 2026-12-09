@@ -81,7 +81,7 @@ kbd {
 /* ---------- templates: bar style, glass windows, widgets ---------- */
 [data-bar="full"] .topbar { top: 0; left: 0; right: 0; height: 36px; border-radius: 0; border-width: 0 0 1px; }
 [data-bar="minimal"] .topbar { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.tpl-glass .win { background: color-mix(in srgb, var(--win-bg) 76%, transparent); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
+.tpl-glass .win { background: color-mix(in srgb, var(--win-bg) var(--win-mix, 76%), transparent); -webkit-backdrop-filter: blur(var(--win-blur, 24px)) saturate(150%); backdrop-filter: blur(var(--win-blur, 24px)) saturate(150%); }
 .tpl-glass .win-bar { background: color-mix(in srgb, var(--win-bar) 55%, transparent); }
 .tpl-glass .notes, .tpl-glass .music, .tpl-glass .settings { background: transparent; }
 .tpl-glass .files nav, .tpl-glass .monitor { background: color-mix(in srgb, var(--win-sunk) 45%, transparent); }
@@ -1025,3 +1025,8 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
 [data-os="mac"] .wbtn[data-act="float"]::after { content: "+"; content: "+" / ""; font: 700 12px/14px -apple-system, system-ui, sans-serif; opacity: 0; transition: opacity 100ms ease-out; }
 [data-os="mac"] .win-actions:hover .wbtn[data-act="float"]::after, [data-os="mac"] .wbtn[data-act="float"]:focus-visible::after { opacity: 1; }
 @media (max-width: 700px) { #studio [aria-labelledby="st-osh"] { display: none; } }
+
+/* Customize and Change device under quick settings; the cards Shimul's widgets show in the Templates panel */
+.ctl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+#widget .wg-desk:empty, #widget .wg-desk[data-desk] { min-height: 0; }
+@media (max-width: 700px) { #icons { display: none; } } /* after the #icons rule above, so phones really hide the folders */
