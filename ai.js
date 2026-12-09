@@ -12,6 +12,8 @@ function snapshotScreen() {
   const ws = cur();
   return {
     workspace: state.ws + 1, layout: state.layout, gap: state.gap, theme: themeName(),
+    os: state.os, template: WALLPAPERS[state.wallpaper] ? state.wallpaper : null, wallpaper: state.wp, bar_position: state.barPos,
+    clock: state.clock, widgets: state.widgets, folders: state.folders,
     windows: ws.order.map((w) => ({ app: w.app.id, focused: ws.focused === w, minimized: w.minimized, floating: w.floating })),
     other_workspaces: workspaces.filter((x) => x !== ws && x.order.length).map((x) => ({ workspace: x.i + 1, apps: x.order.map((w) => w.app.id) })),
   };
@@ -63,15 +65,76 @@ const PRESETS = [
   [/writ(e|ing)|journal|essay|study/, ['notes', 'music']],
   [/chill|relax|lofi|lo-fi|focus music/, ['music']],
 ];
+// template names: the full name picks the template; a loose name needs "template" or "wallpaper" next to it
+const TPL_FULL = { clear: /clear sky/, rose: /rose hills?/, graphite: /graphite/, midnight: /midnight city/, cloud: /cloud (nine|9)/, lofi: /lo-?fi room/, ink: /ink (and|&) paper/ };
+const TPL_LOOSE = { clear: /\bclear\b/, rose: /\brose\b/, graphite: /graphite/, snow: /\bsnow\b/, midnight: /midnight/, cloud: /\bcloud\b/, lofi: /lo-?fi/, ink: /\bink\b/ };
+const OFF = /\b(remove|hide|hidden|no|off|without|turn off|get rid|drop|delete)\b/, ON = /\b(add|show|put|turn on|with|want|enable|bring|move|place)\b/;
+const WG_WORDS = { weather: /weather/, calendar: /calendar/, sys: /\b(system|cpu|stats|ram|memory)\b/, nowplaying: /now playing|music widget|song widget|player/ };
+function desktopPlan(p) {
+  const calls = [], said = [], add = (name, input, text) => { calls.push({ name, input }); said.push(text); };
+  const os = /\b(?:like|to|into|use|switch(?: to)?|make it)\s+(?:an?\s+)?(mac ?os|mac|apple|windows(?: 11)?|pc)\b/.exec(p);
+  const osNow = os ? (/mac|apple/.test(os[1]) ? 'mac' : 'win') : state.os || (isWin ? 'win' : 'mac'); // what the bar will be after this request
+  if (os) add('set_os', { os: osNow }, `switched to the ${osNow === 'mac' ? 'macOS' : 'Windows'} layout`);
+
+  const loose = Object.keys(TPL_LOOSE).find((k) => TPL_LOOSE[k].test(p));
+  const wpOnly = /\b(wallpaper|background)\b/.test(p) && !/\btemplate\b/.test(p) && loose;
+  const tpl = !wpOnly && (Object.keys(TPL_FULL).find((k) => TPL_FULL[k].test(p)) || (/\btemplate\b/.test(p) && loose));
+  if (tpl) add('apply_template', { template: tpl }, `switched to ${WALLPAPERS[tpl].name}`);
+  else if (/\b(basic|default|plain) template\b/.test(p)) add('apply_template', { template: state.os === 'mac' ? 'rose' : 'clear' }, 'switched to a basic template');
+  if (wpOnly) add('set_wallpaper', { wallpaper: loose }, `set the ${WALLPAPERS[loose].name} wallpaper`);
+
+  const side = /\b(top|bottom|left|right)\b/.exec(p);
+  if (side && /\b(task ?bar|dock|app ?bar|bar)\b/.test(p) && !/\bclock\b/.test(p)) {
+    const bar = osNow === 'mac' ? 'dock' : 'taskbar';
+    if (BAR_POS[osNow].includes(side[1])) add('set_bar_position', { position: side[1] }, `moved the ${bar} to the ${side[1]}`);
+    else said.push('a Mac dock sits at the bottom, left or right, never on top');
+  }
+
+  // each clause keeps its own verb: "clock on the desktop and remove the weather widget" removes only the widget.
+  // A clause with no verb carries the last one on ("remove the weather and calendar widgets").
+  const parts = p.split(/,|;|\band\b|\bthen\b|\bplus\b/);
+  let carry = false;
+  const offs = parts.map((c) => (carry = OFF.test(c) ? true : ON.test(c) ? false : carry));
+  const ci = parts.findIndex((c) => /\bclock\b/.test(c));
+  if (ci >= 0) {
+    const c = parts[ci];
+    const where = offs[ci] ? 'hidden' : /\bdesktop|big\b/.test(c) ? 'desktop'
+      : /\b(task ?bar|menu ?bar|bar|dock)\b/.test(c) ? 'bar' : state.clock === 'hidden' ? 'bar' : null;
+    if (where) add('set_clock', { where }, where === 'hidden' ? 'hid the clock' : `put the clock ${where === 'desktop' ? 'on the desktop' : 'in the bar'}`);
+  }
+
+  const wgWord = /\bwidgets?\b/.test(p);
+  if (wgWord || /weather|calendar|now playing/.test(p)) {
+    const on = [], off = []; let all = null;
+    parts.forEach((c, i) => {
+      const ks = WIDGET_IDS.filter((k) => WG_WORDS[k].test(c) && (k !== 'sys' || wgWord));
+      if (ks.length) (offs[i] ? off : on).push(...ks);
+      else if (/\bwidgets?\b/.test(c) && (offs[i] || /\b(all|every)\b/.test(c))) all = !offs[i];
+    });
+    const now = tpl ? WALLPAPERS[tpl].widgets : state.widgets; // a template in the same request sets its own widgets first
+    const base = all === null ? now : all ? WIDGET_IDS : [];
+    const list = WIDGET_IDS.filter((k) => (base.includes(k) || on.includes(k)) && !off.includes(k));
+    const names = (ks) => `the ${ks.map((k) => WIDGETS[k].name.toLowerCase()).join(' and ')} widget${ks.length > 1 ? 's' : ''}`;
+    const text = [all === true && 'turned on every widget', all === false && 'removed the widgets', on.length && `added ${names(on)}`, off.length && `removed ${names(off)}`].filter(Boolean).join(', ');
+    if (text) add('set_widgets', { widgets: list }, text);
+  }
+
+  const fst = /\b(classic|flat|outlined|outline|glassy|glass)\b/.exec(p);
+  if (fst && /\b(folders?|icons?)\b/.test(p)) { const v = { outlined: 'outline', glassy: 'glass' }[fst[1]] || fst[1]; add('set_folders', { style: v }, `made the folders ${v}`); }
+  return { calls, said, tpl, wp: wpOnly };
+}
 function offlinePlan(prompt) {
   const note = /note (?:that|saying|:)\s*(.+)$/i.exec(prompt) || /remind me to\s+(.+)$/i.exec(prompt);
   // match intent on the prompt without the note text, so "remind me to water the plants" is not a forest theme
-  const p = (note ? prompt.slice(0, note.index) : prompt).toLowerCase(), calls = [], said = [];
+  const p = (note ? prompt.slice(0, note.index) : prompt).toLowerCase();
+  const desk = desktopPlan(p), calls = desk.calls, said = desk.said, deskAny = calls.length > 0;
   const ws = /workspace\s*(\d)/.exec(p);
   if (ws && +ws[1] >= 1 && +ws[1] <= 4) { calls.push({ name: 'switch_workspace', input: { workspace: +ws[1] } }); said.push(`went to workspace ${ws[1]}`); }
 
-  const pal = PALETTES.find(([re]) => re.test(p.replace(/workspace\s*\d?/g, '')));
-  const wantsTheme = pal || /\b(theme|look|style|colou?r|wallpaper|vibe|feel|aesthetic|mood)\b|make (it|this|my)|dark mode|light mode/.test(p);
+  // a template or wallpaper brings its own look; "make my folders glass" is not a theme request
+  const pal = !desk.tpl && !desk.wp && PALETTES.find(([re]) => re.test(p.replace(/workspace\s*\d?/g, '')));
+  const wantsTheme = !desk.tpl && !desk.wp && (pal || /\b(theme|colou?r|vibe|feel|aesthetic|mood)\b|dark mode|light mode/.test(p)
+    || (!deskAny && /\b(look|style|wallpaper)\b|make (it|this|my)/.test(p)));
   const closing = /\b(close|quit|kill)\b/.test(p);
   if (wantsTheme && !(closing && !pal)) {
     const t = pal ? pal[1]() : generatedTheme(prompt);
@@ -93,34 +156,41 @@ function offlinePlan(prompt) {
     said.push(`set ${layout || state.layout} layout${gap != null ? `, ${gap}px gaps` : ''}`);
   }
 
-  const named = APP_IDS.filter((id) => APP_WORDS[id].test(p));
-  if (closing) {
-    const all = /\b(all|everything|every window)\b/.test(p);
+  // words that named a widget or the folders were about the desktop, not an app to open
+  const pApps = p.replace(/(music|song) widgets?|now playing|\b(system|cpu|ram|memory)( (stats|load|usage))? widgets?|\bstats widgets?/g, ' ')
+    .replace(/\b(folders?|icons?)\b/g, (m) => (/\b(classic|flat|outlined?|glassy?)\b/.test(p) ? ' ' : m));
+  const named = APP_IDS.filter((id) => APP_WORDS[id].test(pApps));
+  const all = /\b(all|everything|every window)\b/.test(p);
+  if (deskAny && !named.length && !/\bwindows?\b/.test(p)) { /* "hide the clock", "remove all widgets": nothing to close */ } else if (closing) {
     calls.push({ name: 'close_apps', input: { apps: all ? ['all'] : named } });
     said.push(all ? 'closed every window' : `closed ${named.join(', ') || 'nothing'}`);
   } else if (/\b(minimi[sz]e|hide)\b/.test(p)) {
-    calls.push({ name: 'minimize_apps', input: { apps: /\b(all|everything)\b/.test(p) ? ['all'] : named } });
+    calls.push({ name: 'minimize_apps', input: { apps: all ? ['all'] : named } });
     said.push('minimized windows');
   } else {
     const open = new Set();
-    for (const [re, apps] of PRESETS) if (re.test(p)) apps.forEach((a) => open.add(a));
+    if (!desk.tpl) for (const [re, apps] of PRESETS) if (re.test(p)) apps.forEach((a) => open.add(a));
     if (/\b(open|launch|start|show|bring|need|with|add|set ?up)\b/.test(p)) named.forEach((a) => open.add(a));
     const target = ws && +ws[1] >= 1 && +ws[1] <= 4 ? workspaces[+ws[1] - 1] : cur();
-    const already = new Set(target.order.filter((w) => !w.minimized).map((w) => w.app.id));
-    const toOpen = [...open].filter((a) => !already.has(a));
+    const already = new Set(target.order.filter((w) => !w.closing).map((w) => w.app.id)); // a minimized window comes back instead of a second copy
+    const tplApps = desk.tpl ? WALLPAPERS[desk.tpl].order : [];
+    const toOpen = [...open].filter((a) => !already.has(a) && !tplApps.includes(a)); // the template opens its own apps
     if (toOpen.length) { calls.push({ name: 'open_apps', input: { apps: toOpen } }); said.push(`opened ${toOpen.join(', ')}`); }
-    const toFocus = [...open].find((a) => already.has(a));
-    if (toFocus && !toOpen.length) { calls.push({ name: 'focus_app', input: { app: toFocus } }); said.push(`brought ${APP[toFocus].name} to the front`); }
+    const toFocus = [...open].filter((a) => already.has(a) && !tplApps.includes(a));
+    for (const a of toFocus) { calls.push({ name: 'focus_app', input: { app: a } }); said.push(`brought ${APP[a].name} to the front`); }
   }
   if (note) { calls.push({ name: 'write_note', input: { text: note[1].trim() } }); said.push('wrote your note'); }
 
-  const msg = said.length ? `${said[0][0].toUpperCase()}${said.join(', ').slice(1)}.` : 'I could not tell what to change. Try a mood (“cozy rainy night”), an app (“open music”) or a layout (“columns”).';
+  const msg = said.length ? `${said[0][0].toUpperCase()}${said.join(', ').slice(1)}.`
+    : /what can you do|help|how does|what do you/.test(p) ? 'I change this desktop when you ask. Templates (“switch to Cloud Nine”), wallpaper, taskbar or dock position (“dock on the left”), the clock, widgets, folder style, moods (“cozy rainy night”), layouts, apps and notes.'
+    : 'I could not tell what to change. Try a template (“Midnight City”), the bar (“taskbar on top”), a mood (“cozy rainy night”) or an app (“open music”).';
   calls.push({ name: 'say', input: { message: msg } });
   return calls;
 }
 
 /* ---------- run tool calls against the shell (the trust boundary: validate everything) ---------- */
-const ORDER = { set_theme: 0, switch_workspace: 1, set_layout: 2, close_apps: 3, minimize_apps: 4, open_apps: 5, focus_app: 6, write_note: 7, say: 8 };
+const ORDER = { apply_template: 0, set_os: 1, set_theme: 2, set_wallpaper: 3, set_bar_position: 4, set_clock: 5, set_widgets: 6, set_folders: 7,
+  switch_workspace: 8, set_layout: 9, close_apps: 10, minimize_apps: 11, open_apps: 12, focus_app: 13, write_note: 14, say: 15 };
 const appList = (v) => [...new Set((Array.isArray(v) ? v : []).filter((a) => APP_IDS.includes(a) || a === 'all'))].slice(0, 6);
 const winsFor = (apps) => (apps.includes('all') ? [...cur().order] : cur().order.filter((w) => apps.includes(w.app.id)));
 async function runCalls(calls) {
@@ -129,7 +199,38 @@ async function runCalls(calls) {
     .sort((a, b) => ORDER[a.name] - ORDER[b.name]);
   for (const { name, input = {} } of list) {
     try {
-      if (name === 'set_theme') {
+      if (name === 'apply_template') {
+        const t = WALLPAPERS[input.template];
+        if (!t) continue;
+        applyTemplate(input.template);
+        done.push({ icon: 'layers', text: `Template ${t.name}` });
+        await sleep(t.order.length * 140 + 80); // let its apps open before anything else moves
+      } else if (name === 'set_os') {
+        if (input.os !== 'win' && input.os !== 'mac') continue;
+        setOs(input.os);
+        done.push({ icon: 'monitor', text: input.os === 'mac' ? 'macOS layout' : 'Windows layout' });
+      } else if (name === 'set_wallpaper') {
+        if (!WALLPAPERS[input.wallpaper]) continue;
+        setState('wp', input.wallpaper);
+        done.push({ icon: 'image', text: `Wallpaper ${WALLPAPERS[input.wallpaper].name}` });
+      } else if (name === 'set_bar_position') {
+        const os = state.os || (isWin ? 'win' : 'mac');
+        if (!BAR_POS[os].includes(input.position)) continue;
+        setState('barPos', input.position);
+        done.push({ icon: 'workspace', text: `${os === 'mac' ? 'Dock' : 'Taskbar'} ${input.position}` });
+      } else if (name === 'set_clock') {
+        if (!CLOCKS.includes(input.where)) continue;
+        setState('clock', input.where);
+        done.push({ icon: 'moon', text: input.where === 'hidden' ? 'Clock hidden' : `Clock ${input.where === 'desktop' ? 'on the desktop' : 'in the bar'}` });
+      } else if (name === 'set_widgets') {
+        const list = WIDGET_IDS.filter((k) => Array.isArray(input.widgets) && input.widgets.includes(k));
+        state.widgets = list; renderWidgets(); applyState();
+        done.push({ icon: 'sun', text: list.length ? `Widgets: ${list.map((k) => WIDGETS[k].name).join(', ')}` : 'No widgets' });
+      } else if (name === 'set_folders') {
+        if (!FOLDER_STYLES.includes(input.style)) continue;
+        setState('folders', input.style);
+        done.push({ icon: 'files', text: `${cap(input.style)} folders` });
+      } else if (name === 'set_theme') {
         const t = sanitizeTheme(input);
         if (!t) continue;
         state.custom = t;
@@ -184,14 +285,19 @@ async function runCalls(calls) {
 
 /* ---------- ask ---------- */
 let aiBusy = false, lastPrompt = '', undoState = null;
-async function askAI(prompt) {
+// ui: where the reply shows, the card over the dock (launcher, terminal) or the agent chat
+async function askAI(prompt, ui = cardUI) {
   prompt = String(prompt).trim().slice(0, 600);
   if (!prompt || aiBusy) return;
   aiBusy = true; lastPrompt = prompt;
+  $$('.chat-undo').forEach((b) => b.remove()); // only the newest change can be undone
+  if (ui !== cardUI && !card.hidden) closeAICard();
   const allWins = () => workspaces.flatMap((x) => x.order);
   const before = { wallpaper: state.wallpaper, wp: state.wp, custom: state.custom, layout: state.layout, gap: state.gap, ws: state.ws,
-    wins: new Map(allWins().map((w) => [w, { min: w.minimized, maxed: !!w.maxed }])) };
-  showAICard({ thinking: true, prompt });
+    os: state.os, barPos: state.barPos, clock: state.clock, widgets: [...state.widgets], folders: state.folders, ratio: state.ratio,
+    wins: new Map(allWins().map((w) => [w, { min: w.minimized, maxed: !!w.maxed, floating: w.floating, free: w.free && { ...w.free } }])),
+    orders: workspaces.map((x) => [...x.order]) };
+  ui.thinking(prompt);
   let res = null, error = null;
   try {
     const r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, screen: snapshotScreen() }) });
@@ -206,11 +312,18 @@ async function askAI(prompt) {
   } else calls = offlinePlan(prompt);
   const out = await runCalls(calls);
   undoState = out.done.length ? before : null;
-  showAICard({ mode, error, model: res?.model, ...out });
+  ui.done({ mode, error, model: res?.model, ...out });
   aiBusy = false;
 }
+// a change the user makes by hand ends the AI's Undo, so Undo never takes back their own pick
+function dropUndo() {
+  if (aiBusy) return;
+  undoState = null;
+  $$('.chat-undo').forEach((b) => b.remove());
+  $('#ai-undo').hidden = true;
+}
 function undoAI() {
-  if (!undoState) return;
+  if (!undoState || aiBusy) return;
   const u = undoState; undoState = null;
   // windows: close what the AI opened, put minimized ones back as they were (windows it closed cannot come back)
   for (const w of workspaces.flatMap((x) => x.order)) {
@@ -222,9 +335,16 @@ function undoAI() {
   switchWs(u.ws);
   state.custom = u.custom;
   if (u.custom) store.set('tessera-theme', JSON.stringify(u.custom));
-  state.wallpaper = u.wallpaper; state.wp = u.wp;
-  setWallpaper(); applyState();
+  Object.assign(state, { wallpaper: u.wallpaper, wp: u.wp, os: u.os, barPos: u.barPos, clock: u.clock, widgets: u.widgets, folders: u.folders, ratio: u.ratio });
+  setWallpaper(); renderStudio(); applyState(); // setWallpaper also lays out the bar and redraws the widgets
   setState('layout', u.layout); setState('gap', u.gap);
+  // a template tiles windows, moves them and reorders them: put each back
+  for (const [w, was] of u.wins) {
+    if (w.closing) continue;
+    w.floating = was.floating; if (was.free) w.free = was.free;
+    $('[data-act="float"]', w.el)?.setAttribute('aria-pressed', String(!!was.floating));
+  }
+  workspaces.forEach((x, i) => { const o = u.orders[i]; x.order = [...o.filter((w) => x.order.includes(w)), ...x.order.filter((w) => !o.includes(w))]; });
   // a layout change clears maximize, so put it back afterwards
   for (const [w, was] of u.wins) if (was.maxed && !w.closing && !w.maxed) setMaxed(w, true);
   workspaces.forEach((x) => relayout(x));
@@ -236,6 +356,8 @@ function undoAI() {
 const card = $('#ai-card');
 $('.ai-mark', card).innerHTML = svg('sparkle');
 $('#ai-close').innerHTML = svg('close');
+const actionLi = (d) => `<li>${d.app ? `<span class="tile-s" style="background:${APP[d.app].bg};color:${APP[d.app].fg}">${svg(d.app)}</span>` : `<span class="tile-s">${svg(d.icon)}</span>`}${esc(d.text)}</li>`;
+const modeTitle = (mode) => (mode === 'live' ? 'Answered by Claude' : 'Keyword planner, no API calls. Start the server with TESSERA_AI=live for Claude.');
 function showAICard({ thinking, prompt, mode, error, model, done = [], say }) {
   card.classList.toggle('thinking', !!thinking);
   const modeEl = $('#ai-mode');
@@ -247,9 +369,9 @@ function showAICard({ thinking, prompt, mode, error, model, done = [], say }) {
   } else {
     modeEl.textContent = mode === 'live' ? `Live · ${model || 'Claude'}` : 'Offline';
     modeEl.dataset.mode = mode;
-    modeEl.title = mode === 'live' ? 'Answered by Claude' : 'Keyword planner, no API calls. Start the server with TESSERA_AI=live for Claude.';
+    modeEl.title = modeTitle(mode);
     $('#ai-msg').innerHTML = esc(say || 'Done.') + (error ? `<small class="ai-err">${esc(error)} Used the offline planner instead.</small>` : '');
-    $('#ai-actions').innerHTML = done.map((d) => `<li>${d.app ? `<span class="tile-s" style="background:${APP[d.app].bg};color:${APP[d.app].fg}">${svg(d.app)}</span>` : `<span class="tile-s">${svg(d.icon)}</span>`}${esc(d.text)}</li>`).join('');
+    $('#ai-actions').innerHTML = done.map(actionLi).join('');
     $('#ai-foot').hidden = false;
     $('#ai-undo').hidden = !undoState;
   }
@@ -264,3 +386,47 @@ $('#ai-again').addEventListener('click', () => {
   lnInput.select();
   renderLauncher();
 });
+const cardUI = { thinking: (prompt) => showAICard({ thinking: true, prompt }), done: (r) => showAICard(r) };
+
+/* ---------- agent chat (the panel's AI agent tab) ---------- */
+const chatLog = $('#chat-log'), chatIn = $('#chat-input');
+function chatAdd(cls, html) {
+  const li = document.createElement('li');
+  li.className = `msg ${cls}`;
+  li.innerHTML = html;
+  chatLog.append(li);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return li;
+}
+let chatPending = null;
+const chatUI = {
+  thinking(prompt) {
+    chatAdd('me', `<p>${esc(prompt)}</p>`);
+    chatPending = chatAdd('bot thinking', '<p>Working on it<span class="dots" aria-hidden="true"></span></p>');
+  },
+  done({ mode, error, model, done, say }) {
+    chatPending.classList.remove('thinking');
+    chatPending.innerHTML = `<p>${esc(say || 'Done.')}</p>${error ? `<small class="ai-err">${esc(error)} Used the offline planner instead.</small>` : ''}`
+      + (done.length ? `<ul class="ai-actions">${done.map(actionLi).join('')}</ul>` : '')
+      + (undoState ? '<button class="ai-btn chat-undo">Undo</button>' : '');
+    const m = $('#chat-mode');
+    m.textContent = mode === 'live' ? `Live · ${model || 'Claude'}` : 'Offline planner · free, no API calls';
+    m.title = modeTitle(mode);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  },
+};
+function chatSend(text) {
+  if (aiBusy || !String(text).trim()) return;
+  chatIn.value = '';
+  askAI(text, chatUI);
+}
+$('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); chatSend(chatIn.value); });
+$('#chat-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (b) chatSend(b.dataset.ask); });
+chatLog.addEventListener('click', (e) => {
+  const b = e.target.closest('.chat-undo');
+  if (!b || aiBusy) return;
+  undoAI();
+  b.outerHTML = '<span class="chat-undone">Undone</span>';
+  chatIn.focus();
+});
+$('#chat-mode').textContent = 'Offline planner · free, no API calls';

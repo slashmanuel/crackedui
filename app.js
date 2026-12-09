@@ -1094,13 +1094,13 @@ function setState(key, value) {
     if (sel) $(`#studio ${sel}`)?.focus();
   }
 }
-const choose = (k, v) => (k === 'wallpaper' && WALLPAPERS[v] ? applyTemplate(v) : setState(k, v));
+const choose = (k, v) => { dropUndo(); return k === 'wallpaper' && WALLPAPERS[v] ? applyTemplate(v) : setState(k, v); }; // a hand-picked change
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-bind]');
   if (!el || el.type === 'range') return;
   const k = el.dataset.bind;
   if (el.getAttribute('role') === 'radio') choose(k, el.dataset.value);
-  else setState(k, !state[k]);
+  else { dropUndo(); setState(k, !state[k]); }
 });
 document.addEventListener('input', (e) => {
   const el = e.target.closest('input[type=range][data-bind]');
@@ -1611,11 +1611,21 @@ function syncStudio() {
 $('#studio-body').addEventListener('click', (e) => {
   const b = e.target.closest('[data-widget]');
   if (!b) return;
+  dropUndo();
   const k = b.dataset.widget, on = !state.widgets.includes(k);
   state.widgets = WIDGET_IDS.filter((x) => (x === k ? on : state.widgets.includes(x)));
   renderWidgets(); applyState();
   hud(`${WIDGETS[k].name} ${on ? 'on' : 'off'}`);
 });
+// the panel's two tabs: Templates and the AI agent chat
+function showTab(tab) {
+  $$('.st-tab').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  $('#studio-body').hidden = tab !== 'tpl';
+  $('#agent-body').hidden = tab !== 'agent';
+  $('.st-foot').hidden = tab !== 'tpl';
+  if (tab === 'agent') $('#chat-input').focus();
+}
+$$('.st-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $('#studio-close').innerHTML = svg('close');
 $('#studio-close').addEventListener('click', () => { setState('studio', false); $('#studio-open').focus(); });
 $('#studio-open').addEventListener('click', () => { setState('studio', true); $('#studio-close').focus(); });
@@ -1633,11 +1643,16 @@ function openGate() {
   gate.hidden = false;
   $(`[data-os-pick="${state.os || here || 'win'}"]`, gate).focus();
 }
+function setOs(os) {
+  state.os = os;
+  syncChrome(); renderStudio(); syncStudio(); save();
+}
 function pickOs(os) {
   const changed = state.os !== os;
-  state.os = os; state.studio = true;
+  state.studio = true;
   gate.hidden = true;
-  syncChrome(); renderStudio(); syncStudio(); save();
+  if (changed) dropUndo();
+  setOs(os);
   if (changed) hud(os === 'win' ? 'Windows layout' : 'macOS layout');
   $('.tpl-card[aria-checked="true"]')?.focus();
 }

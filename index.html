@@ -75,15 +75,31 @@
     </div>
   </section>
 
-  <aside class="studio glass" id="studio" aria-label="Templates" hidden>
+  <aside class="studio glass" id="studio" aria-label="Templates and AI agent" hidden>
     <header class="st-head">
       <nav class="st-tabs" aria-label="Sections">
-        <button class="st-tab" aria-current="page">Templates</button>
-        <button class="st-tab" disabled title="Coming next">AI agent <small>next</small></button>
+        <button class="st-tab" data-tab="tpl" aria-current="page">Templates</button>
+        <button class="st-tab" data-tab="agent" aria-current="false">AI agent</button>
       </nav>
-      <button class="icon-btn" id="studio-close" aria-label="Hide the templates panel"></button>
+      <button class="icon-btn" id="studio-close" aria-label="Hide the panel"></button>
     </header>
     <div class="st-body" id="studio-body"></div>
+    <div class="agent" id="agent-body" hidden>
+      <ol class="chat" id="chat-log" aria-live="polite" aria-label="Chat with the AI agent">
+        <li class="msg bot"><p>Tell me how you want your desktop. I can switch templates, change the wallpaper, move the taskbar or dock, place the clock, pick widgets and folder styles, open apps and write notes.</p></li>
+      </ol>
+      <div class="chips" id="chat-chips" aria-label="Try one">
+        <button class="chip" data-ask="Switch to Midnight City">Switch to Midnight City</button>
+        <button class="chip" data-ask="Move the taskbar to the left">Move the bar to the left</button>
+        <button class="chip" data-ask="Put the clock on the desktop and add the calendar widget">Clock and calendar on the desktop</button>
+        <button class="chip" data-ask="Make it a cozy rainy night with glass folders">Cozy rainy night</button>
+      </div>
+      <form class="chat-form" id="chat-form">
+        <input id="chat-input" type="text" autocomplete="off" maxlength="600" placeholder="Describe a change" aria-label="Message the AI agent">
+        <button class="ai-btn primary" type="submit">Send</button>
+      </form>
+      <p class="chat-mode" id="chat-mode"></p>
+    </div>
     <footer class="st-foot">
       <button class="ai-btn" id="st-os"></button>
       <button class="ai-btn primary" id="st-full">Full screen</button>
