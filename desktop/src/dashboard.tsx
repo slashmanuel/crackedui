@@ -111,7 +111,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
   return (
     <section aria-labelledby="tpl-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="tpl-h" tabIndex={-1} className="text-[13px] font-semibold text-ink-2 outline-none">Start from a template</h2>
+        <h2 id="tpl-h" tabIndex={-1} className="font-display text-[19px] font-semibold tracking-tight text-ink outline-none">Start from a template</h2>
         <p role="status" className="flex items-center gap-2 text-[12px] text-ink-3">
           {undo && <>
             {undo.baseId === baseId ? `${templateById(baseId).metadata.name} is back to the plain template.`
@@ -218,13 +218,14 @@ export function Dashboard() {
       <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div ref={page} className="@container space-y-4 px-8 pt-6">
         {Welcome && <Welcome />}
-        <ComputerPicker t={t} />
-        {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
-        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
+        {/* the usual home-screen order: the theme you're working on and what to do with it, then templates to start from,
+            then the details for anyone who wants them */}
+        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:items-center">
           <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>
-          <div className="flex min-w-0 flex-col gap-4 @4xl:row-span-2">
+          <div className="flex min-w-0 flex-col gap-4">
             <div>
-              <h2 id="theme-h" className="font-display text-[26px] font-semibold leading-tight tracking-tight">{t.metadata.name}</h2>
+              <p className="text-[12px] font-semibold uppercase tracking-wider text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
+              <h2 id="theme-h" className="mt-1 font-display text-[26px] font-semibold leading-tight tracking-tight">{t.metadata.name}</h2>
               <p className="mt-1 text-[13px] text-ink-2">{looking ? `A preview. You're still on ${draft.metadata.name}.` : inLibrary ? `From your library, started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : `The ${base.metadata.name} template, unchanged.`}</p>
               {t.metadata.description && <p className="mt-2 max-w-prose text-[13px] text-ink-3">{t.metadata.description}</p>}
             </div>
@@ -235,20 +236,24 @@ export function Dashboard() {
               <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
             </div>
             </>}
-            <div className="border-t border-line pt-4">
-              <h3 className="mb-3 text-[13px] font-semibold text-ink-2">How {t.metadata.name} looks</h3>
-              <Inside t={t} />
-            </div>
+            <div className="border-t border-line pt-4"><ComputerPicker /></div>
           </div>
-          <div className="self-start border-t border-line pt-4 @4xl:col-start-1 @4xl:row-start-2">{wide ? inside : (
-            <details><summary className="cursor-pointer text-[13px] text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
-          )}</div>
         </section>
 
-        {!looking && <LookCheck />}
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
         <Templates setPeek={setPeek} />
+
+        <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
+          <div className="min-w-0">
+            <h2 id="details-h" className="mb-3 text-[13px] font-semibold text-ink-2">How {t.metadata.name} looks</h2>
+            <Inside t={t} />
+          </div>
+          <div className="min-w-0 border-t border-line pt-4 @4xl:border-t-0 @4xl:border-l @4xl:pl-6 @4xl:pt-0">{wide ? inside : (
+            <details><summary className="cursor-pointer text-[13px] text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
+          )}</div>
+        </section>
+        {!looking && <LookCheck />}
 
         <ThisComputer />
       </div>
