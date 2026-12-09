@@ -56,6 +56,11 @@ const P = {
   float: '<rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M16 5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16"/>',
   chevL: '<path d="m14.5 6-6 6 6 6"/>',
   chevR: '<path d="m9.5 6 6 6-6 6"/>',
+  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  power: '<path d="M12 3.5V11"/><path d="M7.2 6.5a7 7 0 1 0 9.6 0"/>',
+  bin: '<path d="M5 7h14M9.5 7V5h5v2M7 7l.9 11.2A2 2 0 0 0 9.9 20h4.2a2 2 0 0 0 2-1.8L17 7"/><path d="M10.5 11v5M13.5 11v5"/>',
+  cc: '<rect x="3.5" y="5" width="17" height="6" rx="3"/><circle cx="16.5" cy="8" r="1.6" fill="currentColor" stroke="none"/><rect x="3.5" y="13" width="17" height="6" rx="3"/><circle cx="7.5" cy="16" r="1.6" fill="currentColor" stroke="none"/>',
+  plane: '<path d="M10.5 4.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5v4.7l7 4.3v2l-7-2.2v4.2l2 1.5v1.5L12 19.6 8.5 20.5V19l2-1.5v-4.2l-7 2.2v-2l7-4.3z"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   pause: '<rect x="7" y="5.5" width="3.5" height="13" rx="1"/><rect x="13.5" y="5.5" width="3.5" height="13" rx="1"/>',
   prev: '<path d="M17 6.5v11L9.5 12zM7 6.5v11"/>',
@@ -169,7 +174,7 @@ const state = {
   studio: saved.studio !== false,
   solid: !!saved.solid,
   brightness: 100, volume: 60,
-  wifi: true, bluetooth: false, focusMode: false, night: false,
+  wifi: true, bluetooth: false, airplane: false, focusMode: false, night: false,
   ws: 0,
 };
 /* ---------- custom themes (from the AI); every value is validated before it reaches CSS ---------- */
@@ -584,7 +589,7 @@ function toggleFloat(win) {
 /* ---------- drag: 1:1 with grab offset, swap on drop, throw when floating ---------- */
 function enableDrag(win) {
   const bar = $('.win-bar', win.el);
-  let off, start, hist, target, moved;
+  let off, start, hist, target, moved, snapZ = null;
   bar.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.target.closest('button') || phone()) return;
     try { bar.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
@@ -606,6 +611,7 @@ function enableDrag(win) {
     const minY = chrome().t + 2;
     if (y < minY) y = minY - rubber(minY - y, 180);
     win.x.jump(x); win.y.jump(y); win.render();
+    if (!isTiled(win)) { snapZ = edgeZone(e.clientX, e.clientY); snapPreview(snapZ); }
     hist.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
     if (hist.length > 6) hist.shift();
     if (isTiled(win)) {
@@ -631,6 +637,8 @@ function enableDrag(win) {
         target.el.classList.remove('drop-target');
       }
       relayout(ws, new Map([[win, { vx, vy }]]));
+    } else if (snapZ) {
+      snapPreview(null); snapTo(win, snapZ); snapZ = null;
     } else {
       // project momentum, then land with a little bounce: the flick earned it
       const r = clampFree({ x: win.x.value + project(vx), y: win.y.value + project(vy), w: win.w.target, h: win.h.target });
@@ -765,12 +773,13 @@ function switchWs(n) {
 const dockEl = $('#dock'), dockItemsEl = $('.dock-items'), plate = $('.dock-plate');
 const dock = { items: [], springs: [], baseW: 0 };
 function buildDock() {
-  const entries = [{ id: 'launcher', name: 'Search', img: '/assets/crackedui-icon.svg' }, 'sep', ...APPS];
+  const entries = [{ id: 'launcher', name: 'Start', img: '/assets/crackedui-icon.svg' }, 'sep', ...APPS, 'sep',
+    { id: 'bin', name: 'Bin', icon: 'bin', bg: 'linear-gradient(180deg,#f4f6f9,#c9d0d9)', fg: '#4b5563' }];
   for (const a of entries) {
-    if (a === 'sep') { const s = document.createElement('span'); s.className = 'dock-sep'; s.setAttribute('aria-hidden', 'true'); dockItemsEl.append(s); continue; }
+    if (a === 'sep') { const s = document.createElement('span'); s.className = 'dock-sep'; s.afterIdx = dock.items.length - 1; s.setAttribute('aria-hidden', 'true'); dockItemsEl.append(s); continue; }
     const el = document.createElement('div');
-    el.className = 'dock-item';
-    el.innerHTML = `<button class="dock-btn" ${a.id === 'launcher' ? 'data-act="launcher"' : `data-app="${a.id}"`} aria-label="${a.name}" tabindex="-1">
+    el.className = `dock-item${APP[a.id] ? '' : ` dock-${a.id}`}`;
+    el.innerHTML = `<button class="dock-btn" ${APP[a.id] ? `data-app="${a.id}"` : `data-act="${a.id}"`} aria-label="${a.name}" tabindex="-1">
         ${a.img ? `<span class="tile tile-img"><img src="${a.img}" alt="" draggable="false"></span>` : `<span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>`}
       </button><span class="dock-label" aria-hidden="true">${a.name}</span><span class="dock-dot" aria-hidden="true"></span>`;
     dockItemsEl.append(el);
@@ -803,7 +812,7 @@ dock.render = function () {
   });
   // separators sit between items; nudge them with the item before
   if (!vertDock()) plate.style.width = `${(dock.baseW + E).toFixed(1)}px`;
-  $$('.dock-sep').forEach((s) => { s.style.transform = `translateX(${(ex[0] - E / 2).toFixed(2)}px)`; });
+  $$('.dock-sep').forEach((s) => { s.style.transform = `translateX(${(ex.slice(0, s.afterIdx + 1).reduce((a, b) => a + b, 0) - E / 2).toFixed(2)}px)`; });
 };
 dockItemsEl.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch' || RM() || phone() || vertDock() || document.documentElement.dataset.os === 'win') return;
@@ -815,7 +824,7 @@ dockItemsEl.addEventListener('pointermove', (e) => {
 });
 dockItemsEl.addEventListener('pointerleave', () => { for (const it of dock.items) it.s.to(1, { r: 0.3 }); });
 dockItemsEl.addEventListener('keydown', (e) => {
-  const btns = dock.items.map((i) => i.btn);
+  const btns = dock.items.map((i) => i.btn).filter((b) => b.offsetParent); // skip hidden ones
   const i = btns.indexOf(document.activeElement);
   if (i < 0) return;
   let j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
@@ -827,7 +836,8 @@ dockItemsEl.addEventListener('keydown', (e) => {
 dockItemsEl.addEventListener('click', (e) => {
   const btn = e.target.closest('.dock-btn');
   if (!btn) return;
-  if (btn.dataset.act === 'launcher') return toggleLauncher();
+  if (btn.dataset.act === 'launcher') return osNow() === 'win' ? toggleStart() : toggleLauncher(); // Windows: the cloud is Start
+  if (btn.dataset.act === 'bin') { openFolder('Home'); return hud('Bin is empty'); }
   dockActivate(btn.dataset.app, e.shiftKey);
 });
 dockItemsEl.addEventListener('auxclick', (e) => {
@@ -850,7 +860,7 @@ function bounce(appId) {
 function syncDock() {
   const ws = cur();
   for (const it of dock.items) {
-    if (it.id === 'launcher') continue;
+    if (!APP[it.id]) continue; // Start and the Bin
     const mine = ws.order.filter((w) => w.app.id === it.id);
     const active = ws.focused && ws.focused.app.id === it.id && !ws.focused.minimized;
     it.el.classList.toggle('running', mine.length > 0);
@@ -864,7 +874,7 @@ function syncDock() {
    Top bar
    ========================================================= */
 $('#brand-btn').innerHTML = '<img src="/assets/crackedui-icon.svg" alt="" width="18" height="18" draggable="false">';
-$('#status-btn').innerHTML = `${svg('wifi')}${svg('volume')}${svg('battery')}<span class="batt">82%</span>`;
+$('#status-btn').innerHTML = `${svg('wifi')}${svg('volume')}${svg('battery')}<span class="batt">82%</span><span class="cc">${svg('cc')}</span>`;
 const wsNav = $('.ws-switch');
 for (let i = 0; i < 4; i++) {
   const b = document.createElement('button');
@@ -874,10 +884,15 @@ for (let i = 0; i < 4; i++) {
   wsNav.append(b);
 }
 wsNav.addEventListener('click', (e) => { const b = e.target.closest('.ws-btn'); if (b) switchWs(+b.dataset.ws); });
-$('#brand-btn').addEventListener('click', () => toggleLauncher());
+$('#brand-btn').addEventListener('click', (e) => { // on a Mac layout the cloud opens its menu, like the real one
+  if (osNow() !== 'mac') return toggleLauncher();
+  if (menuOwner === e.currentTarget) closeMenus(); else cloudMenu(e.currentTarget, e.detail === 0);
+});
 function syncTitle() {
   const f = cur().focused;
   $('#tb-title').innerHTML = f ? `${f.app.name}<span>${LAYOUT_NAME[state.layout]}</span>` : `Workspace ${state.ws + 1}<span>${LAYOUT_NAME[state.layout]}</span>`;
+  const mb = $('.mb-app');
+  if (mb) mb.textContent = f && !f.minimized ? f.app.name : 'Desktop';
 }
 function syncWsButtons() {
   $$('.ws-btn').forEach((b, i) => {
@@ -891,22 +906,32 @@ const clockEl = $('#clock');
 function tickClock() {
   const d = new Date();
   clockEl.dateTime = d.toISOString();
-  clockEl.innerHTML = `<span>${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span> <span>${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>`;
+  // three parts; each OS shows its own: "Wed 9 Dec 21:33" on a Mac, time over 09/12/2026 on Windows
+  clockEl.innerHTML = `<span class="c-day">${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '')}</span><span class="c-num">${d.toLocaleDateString()}</span> <span>${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>`;
   updateWidgetTime();
-  $('#clock-btn').setAttribute('aria-label', `${clockEl.textContent.replace(/\s+/g, ' ')}, open calendar`);
+  $('#clock-btn').setAttribute('aria-label', `${$('.c-day', clockEl).textContent} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}, open calendar and notifications`);
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
 }
 tickClock();
 
 /* HUD: one short line when the shell changes mode (also read by screen readers) */
 let hudTimer;
-function hud(text) {
+function hud(text, action) {
   const el = $('#hud');
   el.textContent = '';
-  requestAnimationFrame(() => { el.textContent = text; });
+  requestAnimationFrame(() => {
+    el.textContent = text;
+    if (!action) return;
+    const b = document.createElement('button');
+    b.className = 'hud-act'; b.textContent = action.label;
+    b.addEventListener('click', () => { el.classList.remove('on', 'act'); action.run(); });
+    el.append(' · ', b);
+  });
+  logNotice(text);
   el.classList.add('on');
+  el.classList.toggle('act', !!action); // only a HUD with a button takes clicks
   clearTimeout(hudTimer);
-  hudTimer = setTimeout(() => el.classList.remove('on'), 1300);
+  hudTimer = setTimeout(() => el.classList.remove('on', 'act'), action ? 5000 : 1300);
 }
 
 /* =========================================================
@@ -1094,7 +1119,7 @@ function setState(key, value) {
     if (sel) $(`#studio ${sel}`)?.focus();
   }
 }
-const choose = (k, v) => { dropUndo(); return k === 'wallpaper' && WALLPAPERS[v] ? applyTemplate(v) : setState(k, v); }; // a hand-picked change
+const choose = (k, v) => { dropUndo(); if (k === 'os') return switchOs(v); return k === 'wallpaper' && WALLPAPERS[v] ? applyTemplate(v) : setState(k, v); }; // a hand-picked change
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-bind]');
   if (!el || el.type === 'range') return;
@@ -1123,9 +1148,11 @@ document.addEventListener('keydown', (e) => {
    Panels: quick settings + calendar (anchored, non-modal)
    ========================================================= */
 const qs = $('#qs-panel'), cal = $('#cal-panel');
-qs.innerHTML = `
+const osSeg = () => `<div class="seg os-seg" role="radiogroup" aria-label="Operating system">${[['win', 'Windows'], ['mac', 'macOS']].map(([v, l]) => `<button role="radio" data-bind="os" data-value="${v}" aria-checked="false" tabindex="-1">${l}</button>`).join('')}</div>`;
+qs.innerHTML = `${osSeg()}
   <div class="qs-tiles">
     <button class="qs-tile" data-bind="wifi" aria-pressed="true"><span class="ic">${svg('wifi')}</span><span><b>Wi-Fi</b><small>Home</small></span></button>
+    <button class="qs-tile" data-bind="airplane" aria-pressed="false"><span class="ic">${svg('plane')}</span><span><b>Airplane mode</b><small>Off the network</small></span></button>
     <button class="qs-tile" data-bind="bluetooth" aria-pressed="false"><span class="ic">${svg('bluetooth')}</span><span><b>Bluetooth</b><small>No devices</small></span></button>
     <button class="qs-tile" data-bind="focusMode" aria-pressed="false"><span class="ic">${svg('moon')}</span><span><b>Focus</b><small>Silence alerts</small></span></button>
     <button class="qs-tile" data-bind="night" aria-pressed="false"><span class="ic">${svg('sunset')}</span><span><b>Warm light</b><small>Easier at night</small></span></button>
@@ -1183,7 +1210,7 @@ function renderCal() {
   }
   while (cells.length % 7) cells.push(`<span class="out">${cells.length - startDow - days + 1}</span>`);
   const dow = [1, 2, 3, 4, 5, 6, 0].map((i) => new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
-  cal.innerHTML = `
+  cal.innerHTML = `${noticesHTML()}
     <div class="cal-head"><strong>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</strong>
       <div><button class="icon-btn" data-cal="-1" aria-label="Previous month">${svg('chevL')}</button><button class="icon-btn" data-cal="1" aria-label="Next month">${svg('chevR')}</button></div></div>
     <div class="cal-grid">${dow.map((d) => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div>`;
@@ -1318,6 +1345,7 @@ const SHORTCUTS = [
   [[ALT, 'F'], 'Float or tile window'],
   [[ALT, 'M'], 'Monocle on or off'],
   [[ALT, 'L'], 'Next layout'],
+  [[ALT, 'O'], 'Switch Windows and macOS'],
   [[ALT, '← ↑ → ↓'], 'Move focus'],
   [[ALT, '⇧', '← ↑ → ↓'], 'Swap with neighbour'],
   [[ALT, '1–4'], 'Go to workspace'],
@@ -1350,9 +1378,9 @@ sheet.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefau
    ========================================================= */
 document.addEventListener('keydown', (e) => {
   if (!$('#os-gate').hidden) return; // pick an OS first
-  if ((e.ctrlKey || e.altKey) && e.code === 'Space') { e.preventDefault(); toggleLauncher(); return; }
+  if ((e.ctrlKey || e.altKey || e.metaKey) && e.code === 'Space') { e.preventDefault(); closeStart(); toggleLauncher(); return; }
   if (e.key === 'Escape') {
-    if (lnOpen) closeLauncher(); else if (sheetOpen) closeSheet(); else if (openPanelName) closePanel(true); else if (!$('#ai-card').hidden) closeAICard();
+    if (menus.length) closeMenus(); else if (startOpen) closeStart(true); else if (!pick.hidden) hidePick(); else if (lnOpen) closeLauncher(); else if (sheetOpen) closeSheet(); else if (openPanelName) closePanel(true); else if (!$('#ai-card').hidden) closeAICard();
     return;
   }
   if (lnOpen || sheetOpen || !$('#os-gate').hidden) return;
@@ -1368,6 +1396,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyW') f && closeWin(f);
   else if (e.code === 'KeyH') f && minimizeWin(f);
   else if (e.code === 'KeyF') toggleFloat(f);
+  else if (e.code === 'KeyO') switchOs(state.os === 'mac' ? 'win' : 'mac');
   else if (e.code === 'KeyM') setState('layout', state.layout === 'monocle' ? state.lastTiled : 'monocle');
   else if (e.code === 'KeyL') setState('layout', LAYOUTS[(LAYOUTS.indexOf(state.layout) + 1) % LAYOUTS.length]);
   else if (e.key.startsWith('Arrow')) {
@@ -1568,9 +1597,12 @@ function openFolder(dir) {
   const win = openApp('files');
   $(`[data-dir="${dir}"]`, win.body)?.click();
 }
+function renderIcons() {
+  $('#icons').innerHTML = DESK_FOLDERS.map((d) => `<button class="dicon" data-dir="${d}" aria-label="${d} folder" title="Double-click to open"><span class="fold">${FOLDER_SVG}</span><span class="dlabel">${esc(d)}</span></button>`).join('');
+}
 function buildIcons() {
   const host = $('#icons');
-  host.innerHTML = DESK_FOLDERS.map((d) => `<button class="dicon" data-dir="${d}" aria-label="${d} folder" title="Double-click to open"><span class="fold">${FOLDER_SVG}</span><span class="dlabel">${d}</span></button>`).join('');
+  renderIcons();
   host.addEventListener('dblclick', (e) => { const b = e.target.closest('.dicon'); if (b) openFolder(b.dataset.dir); });
   host.addEventListener('click', (e) => { const b = e.target.closest('.dicon'); if (b && e.detail === 0) openFolder(b.dataset.dir); }); // Enter or Space
 }
@@ -1587,6 +1619,7 @@ function renderStudio() {
       <span class="tpl-thumb" style="background:${w.sw}">${mini(`${pos} on-thumb`)}</span>
       <span class="tpl-meta"><b>${w.name}</b><small>${w.use}</small></span><span class="tpl-free">Free</span></button>`;
   $('#studio-body').innerHTML = `
+    <section aria-labelledby="st-osh"><h3 id="st-osh">Operating system</h3>${osSeg()}</section>
     <section aria-labelledby="st-basic"><h3 id="st-basic">Basic templates</h3>
       <div class="tpl-grid" role="radiogroup" aria-labelledby="st-basic">${entries.filter(([, w]) => w.basic).map(card).join('')}</div></section>
     <section aria-labelledby="st-modern"><h3 id="st-modern">Modern templates</h3>
@@ -1601,12 +1634,12 @@ function renderStudio() {
       <div class="wg-grid" aria-labelledby="st-wg">${WIDGET_IDS.map((k) => `<button class="wg-opt" data-widget="${k}" aria-pressed="false"><span class="wg-prev" aria-hidden="true">${WIDGETS[k].html()}</span><span class="opt-l">${WIDGETS[k].name}</span></button>`).join('')}</div></section>
     <section aria-labelledby="st-fold"><h3 id="st-fold">Folders</h3>
       <div class="opt-grid" role="radiogroup" aria-labelledby="st-fold">${FOLDER_STYLES.map((f) => radio('folders', f, cap(f), `<span class="fold f-${f}">${FOLDER_SVG}</span>`)).join('')}</div></section>`;
-  $('#st-os').textContent = mac ? 'macOS · change' : 'Windows · change';
   applyState();
 }
 function syncStudio() {
   $('#studio').hidden = !state.os || !state.studio;
   $('#studio-open').hidden = !state.os || state.studio;
+  $('#studio-tb').setAttribute('aria-pressed', String(!!state.studio));
 }
 $('#studio-body').addEventListener('click', (e) => {
   const b = e.target.closest('[data-widget]');
@@ -1629,7 +1662,9 @@ $$('.st-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset
 $('#studio-close').innerHTML = svg('close');
 $('#studio-close').addEventListener('click', () => { setState('studio', false); $('#studio-open').focus(); });
 $('#studio-open').addEventListener('click', () => { setState('studio', true); $('#studio-close').focus(); });
-$('#st-os').addEventListener('click', () => openGate());
+// on a Windows or Mac layout the panel button lives in the bar, so it never covers a window's buttons
+$('#studio-tb').innerHTML = svg('layers');
+$('#studio-tb').addEventListener('click', () => { setState('studio', !state.studio); if (state.studio) $('#studio-close').focus(); });
 const fsBtn = $('#st-full');
 fsBtn.hidden = !document.fullscreenEnabled; // iPhone Safari has no full screen for pages
 fsBtn.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
@@ -1646,6 +1681,16 @@ function openGate() {
 function setOs(os) {
   state.os = os;
   syncChrome(); renderStudio(); syncStudio(); save();
+}
+// switch live from the panel, quick settings, the right-click menu or Option/Alt O; Undo puts it back
+function switchOs(os, undo = true) {
+  if ((os !== 'win' && os !== 'mac') || os === state.os) return;
+  dropUndo();
+  const prev = state.os, prevBar = state.barPos, f = document.activeElement?.closest?.('[data-bind="os"]');
+  closeMenus(); closeStart(); hidePick();
+  setOs(os);
+  if (f && !f.isConnected) $(`#studio [data-bind="os"][data-value="${os}"]`)?.focus(); // the panel redrew under the focus
+  hud(`Switched to ${os === 'mac' ? 'macOS' : 'Windows'}`, undo && prev ? { label: 'Undo', run: () => { state.barPos = prevBar; switchOs(prev, false); } } : null);
 }
 function pickOs(os) {
   const changed = state.os !== os;
@@ -1664,6 +1709,344 @@ gate.addEventListener('keydown', (e) => { // focus stays on the two choices
   bs[(bs.indexOf(document.activeElement) + (back ? -1 : 1) + bs.length) % bs.length].focus();
 });
 
+/* =========================================================
+   Windows and macOS chrome: menus, Start, snap, notifications, right-click
+   (only on a picked OS on a desktop screen; phones keep the plain shell)
+   ========================================================= */
+const osNow = () => document.documentElement.dataset.os; // '' on phones
+const MOD = isMac ? '⌘' : 'Ctrl+';
+
+/* ---------- menus: one popup list, with one level of submenus; used by right-click and the Mac menu bar ---------- */
+let menus = [], menuOwner = null, lastEditable = null;
+document.addEventListener('focusin', (e) => { if (e.target.matches('textarea, input[type=text]') && !e.target.closest('.menu, .launcher, .start')) lastEditable = e.target; });
+function closeMenus(depth = 0) {
+  menus.splice(depth).forEach((m) => m.remove());
+  if (!depth && menuOwner) { menuOwner.setAttribute('aria-expanded', 'false'); menuOwner = null; }
+}
+function openMenu(items, x, y, { owner = null, depth = 0, focus = true } = {}) {
+  closeMenus(depth);
+  if (!depth) { menuOwner = owner; owner?.setAttribute('aria-expanded', 'true'); }
+  const m = document.createElement('div');
+  m.className = 'menu glass';
+  m.setAttribute('role', 'menu');
+  m.innerHTML = items.map((it, i) => (it === '-' ? '<div class="menu-sep" role="separator"></div>'
+    : `<button class="menu-item" role="${it.check != null ? 'menuitemcheckbox' : 'menuitem'}" data-i="${i}" tabindex="-1"${it.check != null ? ` aria-checked="${!!it.check}"` : ''}${it.off ? ' aria-disabled="true"' : ''}${it.sub ? ' aria-haspopup="menu"' : ''}>`
+      + `<span class="menu-check" aria-hidden="true">${it.check ? '✓' : ''}</span><span class="menu-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${it.kbd}</kbd>` : ''}${it.sub ? svg('chevR') : ''}</button>`)).join('');
+  m.items = items; m.depth = depth;
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
+  m.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+  menus.push(m);
+  if (focus) $('.menu-item:not([aria-disabled])', m)?.focus({ preventScroll: true });
+  return m;
+}
+function menuRun(btn, kbd) {
+  const m = btn.closest('.menu'), it = m.items[+btn.dataset.i];
+  if (!it || it.off) return;
+  if (it.sub) { const r = btn.getBoundingClientRect(); openMenu(it.sub, r.right - 2, r.top - 5, { depth: m.depth + 1, focus: kbd }); return; }
+  const owner = menuOwner;
+  closeMenus();
+  if (it.edit && lastEditable) lastEditable.focus({ preventScroll: true });
+  else if (kbd && owner) owner.focus({ preventScroll: true });
+  it.run?.();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.menu-item'); if (b) menuRun(b, e.detail === 0); });
+document.addEventListener('pointerover', (e) => {
+  const b = e.target.closest('.menu-item');
+  if (!b) return;
+  const m = b.closest('.menu');
+  b.focus({ preventScroll: true });
+  if (m.items[+b.dataset.i]?.sub) menuRun(b, false); else closeMenus(m.depth + 1);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (menus.length && !e.target.closest('.menu') && !(menuOwner && menuOwner.contains(e.target))) closeMenus();
+}, true);
+document.addEventListener('keydown', (e) => {
+  const m = e.target.closest?.('.menu');
+  if (!m) return;
+  const items = $$('.menu-item:not([aria-disabled])', m), i = items.indexOf(document.activeElement);
+  const k = e.key;
+  if (k === 'ArrowDown' || k === 'ArrowUp') items[(i + (k === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+  else if (k === 'Home' || k === 'End') items[k === 'Home' ? 0 : items.length - 1]?.focus();
+  else if (k === 'Enter' || k === ' ') menuRun(document.activeElement, true);
+  else if (k === 'ArrowRight' && m.items[+document.activeElement.dataset.i]?.sub) menuRun(document.activeElement, true);
+  else if (k === 'ArrowLeft' && m.depth) { closeMenus(m.depth); $('.menu-item[aria-haspopup]:focus-within, .menu-item[aria-haspopup]', menus[m.depth - 1])?.focus(); }
+  else if ((k === 'ArrowLeft' || k === 'ArrowRight') && (menuOwner?.classList.contains('mb-btn') || menuOwner?.id === 'brand-btn')) mbStep(k === 'ArrowRight' ? 1 : -1);
+  else if (k === 'Escape') { const o = menuOwner; closeMenus(); o?.focus({ preventScroll: true }); }
+  else if (k === 'Tab') closeMenus();
+  else return;
+  e.preventDefault(); e.stopPropagation();
+}, true);
+
+/* ---------- actions the menus share ---------- */
+function openOrFront(id) {
+  const top = [...cur().stack].reverse().find((w) => w.app.id === id && !w.closing);
+  if (!top) return openApp(id);
+  top.minimized ? restoreWin(top) : focusWin(top, { kbd: true });
+}
+const focusedWin = () => { const f = cur().focused; return f && !f.minimized ? f : null; };
+function openStudio(tab = 'tpl', section) {
+  setState('studio', true); showTab(tab);
+  if (section) $(`#${section}`)?.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' });
+}
+const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+function shutDown() { workspaces.forEach((x) => [...x.order].forEach(closeWin)); hud('Every window closed'); }
+function zoomWin(w) { if (!w) return; if (state.layout === 'float') toggleFloat(w); else snapTo(w, w.free && w.floating && sameRect(w.free, fracRect(FULL)) ? null : FULL); }
+
+/* ---------- snap: halves from a screen edge, a layout picker on the maximize button ---------- */
+const FULL = [0, 0, 1, 1];
+const SNAPS = [
+  [[0, 0, 0.5, 1], [0.5, 0, 1, 1]],
+  [[0, 0, 0.66, 1], [0.66, 0, 1, 1]],
+  [[0, 0, 1 / 3, 1], [1 / 3, 0, 2 / 3, 1], [2 / 3, 0, 1, 1]],
+  [[0, 0, 0.5, 0.5], [0.5, 0, 1, 0.5], [0, 0.5, 0.5, 1], [0.5, 0.5, 1, 1]],
+];
+const SNAP_NAME = (f) => (f[2] - f[0] === 1 ? 'Maximize' : `${f[1] === 0 && f[3] === 1 ? '' : f[1] === 0 ? 'Top ' : 'Bottom '}${f[0] === 0 ? 'left' : f[2] === 1 ? 'right' : 'middle'} ${Math.round((f[2] - f[0]) * 100)}%`).trim();
+function fracRect([x0, y0, x1, y1]) {
+  const a = area(), g = state.gap, h = g / 2;
+  const x = a.x + x0 * a.w + (x0 > 0 ? h : 0), y = a.y + y0 * a.h + (y0 > 0 ? h : 0);
+  return { x, y, w: a.x + x1 * a.w - (x1 < 1 ? h : 0) - x, h: a.y + y1 * a.h - (y1 < 1 ? h : 0) - y };
+}
+const sameRect = (a, b) => ['x', 'y', 'w', 'h'].every((k) => Math.abs(a[k] - b[k]) < 2);
+// f = fractions of the work area; null puts a snapped window back as a smaller floating one
+function snapTo(win, f) {
+  const ws = workspaces[win.ws];
+  if (win.maxed) setMaxed(win, false);
+  if (state.layout !== 'float') win.floating = true;
+  if (f) win.free = fracRect(f);
+  else { const a = area(); win.free = { x: a.x + a.w * 0.15, y: a.y + a.h * 0.1, w: a.w * 0.7, h: a.h * 0.75 }; }
+  win.placed = true;
+  $('[data-act="float"]', win.el).setAttribute('aria-pressed', String(!!(f || win.floating)));
+  if (win.minimized) restoreWin(win);
+  relayout(ws); focusWin(win);
+}
+const snapPrev = $('#snap-preview');
+function snapPreview(f) {
+  if (!f) { snapPrev.classList.remove('on'); return; }
+  const r = fracRect(f);
+  Object.assign(snapPrev.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+  snapPrev.classList.add('on');
+}
+// which edge a dragged floating window is over: top = whole area, left or right = that half
+function edgeZone(x, y) {
+  if (!osNow()) return null;
+  const c = chrome(), M = 6;
+  if (y <= c.t + M) return FULL;
+  if (x <= c.l + M) return [0, 0, 0.5, 1];
+  if (x >= innerWidth - c.r - M) return [0.5, 0, 1, 1];
+  return null;
+}
+
+const pick = $('#snap-pick');
+let pickWin = null, pickTimer = 0;
+function showPick(win, btn) {
+  pickWin = win;
+  pick.innerHTML = SNAPS.map((set) => `<div class="sp-set">${set.map((f) => `<button class="sp-zone" data-f="${f.join(',')}" aria-label="${SNAP_NAME(f)}" style="left:${f[0] * 100}%;top:${f[1] * 100}%;width:${(f[2] - f[0]) * 100}%;height:${(f[3] - f[1]) * 100}%"></button>`).join('')}</div>`).join('');
+  pick.hidden = false;
+  const r = btn.getBoundingClientRect(), pr = pick.getBoundingClientRect();
+  pick.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - pr.width / 2, innerWidth - pr.width - 8))}px`;
+  pick.style.top = `${r.bottom + pr.height + 12 > innerHeight ? r.top - pr.height - 6 : r.bottom + 6}px`;
+  pick.classList.add('open');
+}
+function hidePick() { pick.classList.remove('open'); pick.hidden = true; pickWin = null; snapPreview(null); }
+document.addEventListener('pointerover', (e) => {
+  const btn = e.target.closest('.wbtn[data-act="float"]');
+  if (btn && osNow() === 'win' && e.pointerType !== 'touch') {
+    clearTimeout(pickTimer);
+    const win = workspaces.flatMap((x) => x.order).find((w) => w.el.contains(btn));
+    if (win && pickWin !== win) pickTimer = setTimeout(() => showPick(win, btn), 380);
+  } else if (e.target.closest('#snap-pick')) clearTimeout(pickTimer);
+  else if (!pick.hidden || pickTimer) { clearTimeout(pickTimer); pickTimer = setTimeout(hidePick, 220); }
+});
+pick.addEventListener('click', (e) => {
+  const z = e.target.closest('.sp-zone');
+  if (!z || !pickWin) return;
+  const f = z.dataset.f.split(',').map(Number), w = pickWin;
+  hidePick(); snapTo(w, f); hud(`${w.app.name}: ${SNAP_NAME(f)}`);
+});
+pick.addEventListener('pointerover', (e) => {
+  const z = e.target.closest('.sp-zone');
+  snapPreview(z ? z.dataset.f.split(',').map(Number) : null);
+});
+pick.addEventListener('pointerleave', () => snapPreview(null));
+
+/* ---------- Windows: Start menu ---------- */
+const startEl = $('#start');
+let startOpen = false;
+$('.start-search .ln-icon').innerHTML = svg('search');
+$('#start-power').innerHTML = svg('power');
+const PINNED = [...APPS.map((a) => ({ label: a.name, tile: `<span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>`, run: () => openOrFront(a.id) })),
+  { label: 'Templates', tile: `<span class="tile" style="background:linear-gradient(160deg,#7aa7ff,#3b5bdb);color:#fff">${svg('layers')}</span>`, run: () => openStudio('tpl') },
+  { label: 'AI agent', tile: `<span class="tile" style="background:linear-gradient(160deg,#c084fc,#7c3aed);color:#fff">${svg('sparkle')}</span>`, run: () => openStudio('agent') }];
+function recent() {
+  const t = WALLPAPERS[state.wallpaper];
+  return [
+    { label: 'Ideas', sub: 'Notes · opened today', app: 'notes', run: () => openOrFront('notes') },
+    { label: 'todo.md', sub: 'Files · 1 KB', app: 'files', run: () => openFolder('Home') },
+    { label: 'notes.txt', sub: 'Files · 2 KB', app: 'files', run: () => openFolder('Home') },
+    { label: t ? t.name : 'AI theme', sub: 'Template in use', icon: 'layers', run: () => openStudio('tpl') },
+  ];
+}
+function renderStart() {
+  $('#start-pinned').innerHTML = PINNED.map((p, i) => `<button class="start-app" data-pin="${i}">${p.tile}<span>${p.label}</span></button>`).join('');
+  $('#start-rec').innerHTML = recent().map((r, i) => `<button class="start-item" data-rec="${i}"><span class="tile-s"${r.app ? ` style="background:${APP[r.app].bg};color:${APP[r.app].fg}"` : ''}>${svg(r.app || r.icon)}</span><span><b>${esc(r.label)}</b><small>${r.sub}</small></span></button>`).join('');
+}
+function openStart() {
+  if (startOpen) return;
+  closePanel(false); closeLauncher(false); closeMenus();
+  renderStart();
+  startOpen = true;
+  $('.dock-btn[data-act="launcher"]').setAttribute('aria-expanded', 'true');
+  showEl(startEl);
+  $('#start-q').value = '';
+  $('#start-q').focus({ preventScroll: true });
+}
+function closeStart(restore) {
+  if (!startOpen) return;
+  startOpen = false;
+  const b = $('.dock-btn[data-act="launcher"]');
+  b.setAttribute('aria-expanded', 'false');
+  hideEl(startEl);
+  if (restore) b.focus({ preventScroll: true });
+}
+const toggleStart = () => (startOpen ? closeStart(true) : openStart());
+startEl.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-pin]'), r = e.target.closest('[data-rec]');
+  if (p) { closeStart(); PINNED[+p.dataset.pin].run(); }
+  if (r) { closeStart(); recent()[+r.dataset.rec].run(); }
+});
+// typing in Start hands over to search, like the real one
+$('#start-q').addEventListener('input', (e) => {
+  const v = e.target.value;
+  closeStart(); openLauncher();
+  lnReturn = $('.dock-btn[data-act="launcher"]');
+  lnInput.value = v; renderLauncher();
+});
+$('#start-power').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  openMenu([{ label: 'Restart', run: () => location.reload() }, { label: 'Close every window', run: () => { closeStart(); shutDown(); } }], r.left, r.top - 84, { owner: e.currentTarget, focus: e.detail === 0 });
+});
+startEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeStart(true); } });
+document.addEventListener('pointerdown', (e) => {
+  if (startOpen && !startEl.contains(e.target) && !e.target.closest('.dock-btn[data-act="launcher"], .menu')) closeStart();
+});
+
+/* ---------- taskbar search pill, tray bell, Mac Spotlight button ---------- */
+const searchPill = document.createElement('button');
+searchPill.className = 'tb-search';
+searchPill.innerHTML = `${svg('search')}<span>Search</span>`;
+searchPill.setAttribute('aria-label', 'Search');
+searchPill.addEventListener('click', () => (lnOpen ? closeLauncher() : openLauncher()));
+$('#clock-btn').insertAdjacentHTML('beforeend', `<span class="bell" aria-hidden="true">${svg('bell')}</span>`);
+$('#spot-btn').innerHTML = svg('search');
+$('#spot-btn').addEventListener('click', () => toggleLauncher());
+
+/* ---------- notifications: what the shell told you lately (the HUD lines), shown above the calendar ---------- */
+const notes = [];
+function logNotice(text) {
+  if (notes[0]?.text === text) return;
+  notes.unshift({ text, t: new Date() });
+  notes.length = Math.min(notes.length, 5);
+}
+function noticesHTML() {
+  return `<div class="ntf"><div class="ntf-head"><strong>Notifications</strong>${notes.length ? '<button class="ai-btn ntf-clear">Clear all</button>' : ''}</div>`
+    + (notes.length ? `<ul>${notes.map((n) => `<li><span class="tile-s">${svg('sparkle')}</span><span>${esc(n.text)}<small>${n.t.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</small></span></li>`).join('')}</ul>` : '<p class="ntf-empty">No new notifications</p>') + '</div>';
+}
+cal.addEventListener('click', (e) => { if (e.target.closest('.ntf-clear')) { notes.length = 0; renderCal(); $('#cal-panel button')?.focus(); } });
+
+/* ---------- Mac menu bar: the cloud menu, the app's name, File Edit View Window Help ---------- */
+const mbNav = $('#mb-menus');
+mbNav.innerHTML = ['app', 'File', 'Edit', 'View', 'Window', 'Help'].map((k) => `<button class="mb-btn${k === 'app' ? ' mb-app' : ''}" data-mb="${k}" aria-haspopup="menu" aria-expanded="false">${k === 'app' ? 'Desktop' : k}</button>`).join('');
+const appName = () => focusedWin()?.app.name || 'Desktop';
+function mbItems(k) {
+  const f = focusedWin(), name = appName();
+  if (k === 'cloud') return [
+    { label: `About ${BRAND || 'this desktop'}`, run: () => hud(`${BRAND || 'Desktop'} · a desktop that runs in your browser`) },
+    '-', { label: 'Settings…', run: () => openOrFront('settings') }, { label: 'Templates…', run: () => openStudio('tpl') }, { label: 'Switch to Windows', run: () => switchOs('win') },
+    '-', { label: 'Restart…', run: () => location.reload() }, { label: 'Close Every Window', run: shutDown }];
+  if (k === 'app') return [
+    { label: `About ${name}`, run: () => hud(`${name} · part of ${BRAND || 'this desktop'}`) },
+    '-', { label: 'Settings…', kbd: `${MOD},`, run: () => openOrFront('settings') },
+    '-', { label: `Hide ${name}`, kbd: `${ALT}H`, off: !f, run: () => minimizeWin(f) },
+    { label: `Quit ${name}`, off: !f, run: () => [...cur().order].filter((w) => w.app === f.app).forEach(closeWin) }];
+  if (k === 'File') return [
+    { label: 'New Window', run: () => openApp(f ? f.app.id : 'notes') }, { label: 'New Note', run: () => openApp('notes') },
+    { label: 'Open Files', run: () => openOrFront('files') }, '-', { label: 'Close Window', kbd: `${ALT}W`, off: !f, run: () => closeWin(f) }];
+  if (k === 'Edit') return [
+    { label: 'Undo', kbd: `${MOD}Z`, edit: true, run: () => document.execCommand('undo') }, '-',
+    { label: 'Cut', kbd: `${MOD}X`, edit: true, run: () => document.execCommand('cut') },
+    { label: 'Copy', kbd: `${MOD}C`, edit: true, run: () => document.execCommand('copy') },
+    { label: 'Paste', kbd: `${MOD}V`, off: true },
+    { label: 'Select All', kbd: `${MOD}A`, edit: true, run: () => document.execCommand('selectAll') }];
+  if (k === 'View') return [
+    { label: 'Templates Panel', check: state.studio, run: () => setState('studio', !state.studio) }, '-',
+    ...LAYOUTS.map((l) => ({ label: `${LAYOUT_NAME[l]} Layout`, check: state.layout === l, run: () => setState('layout', l) })), '-',
+    { label: document.fullscreenElement ? 'Exit Full Screen' : 'Enter Full Screen', run: fullscreen }];
+  if (k === 'Window') return [
+    { label: 'Minimize', kbd: `${ALT}H`, off: !f, run: () => minimizeWin(f) }, { label: 'Zoom', off: !f, run: () => zoomWin(f) }, '-',
+    { label: 'Move Window to Left Side', off: !f, run: () => snapTo(f, SNAPS[0][0]) }, { label: 'Move Window to Right Side', off: !f, run: () => snapTo(f, SNAPS[0][1]) }, '-',
+    { label: 'Bring All to Front', run: () => cur().order.filter((w) => w.minimized).forEach(restoreWin) },
+    ...(cur().order.length ? ['-', ...cur().order.filter((w) => !w.closing).map((w) => ({ label: w.app.name, check: w === f, run: () => (w.minimized ? restoreWin(w) : focusWin(w, { kbd: true })) }))] : [])];
+  return [{ label: 'Keyboard Shortcuts', kbd: '?', run: () => openSheet() }, { label: 'Ask the AI Agent', run: () => openStudio('agent') }];
+}
+function mbOpen(btn, focus) {
+  const r = btn.getBoundingClientRect();
+  openMenu(mbItems(btn.dataset.mb), r.left, r.bottom + 4, { owner: btn, focus });
+}
+function mbStep(d) {
+  const bs = [$('#brand-btn'), ...$$('.mb-btn')], i = bs.indexOf(menuOwner), b = bs[(i + d + bs.length) % bs.length];
+  b.focus({ preventScroll: true });
+  if (b.id === 'brand-btn') cloudMenu(b, true); else mbOpen(b, true);
+}
+mbNav.addEventListener('click', (e) => {
+  const b = e.target.closest('.mb-btn');
+  if (!b) return;
+  if (menuOwner === b) closeMenus(); else mbOpen(b, e.detail === 0);
+});
+// once a menu is open, the others open as the pointer crosses them
+document.addEventListener('pointerover', (e) => {
+  const b = e.target.closest('.mb-btn, #brand-btn');
+  if (b && menuOwner && menuOwner !== b && (menuOwner.classList.contains('mb-btn') || menuOwner.id === 'brand-btn') && osNow() === 'mac') b.id === 'brand-btn' ? cloudMenu(b, false) : mbOpen(b, false);
+});
+$('#brand-btn').dataset.mb = 'cloud';
+function cloudMenu(b, focus) { const r = b.getBoundingClientRect(); openMenu(mbItems('cloud'), r.left, r.bottom + 4, { owner: b, focus }); }
+
+/* ---------- right-click on the desktop ---------- */
+let iconSize = 'm';
+function newFolder() {
+  const base = osNow() === 'mac' ? 'untitled folder' : 'New folder';
+  let name = base, n = 2;
+  while (DESK_FOLDERS.includes(name)) name = `${base} ${n++}`;
+  DESK_FOLDERS.push(name); // ponytail: not saved, a reload brings back the four folders
+  renderIcons();
+  $(`.dicon[data-dir="${name}"]`)?.focus();
+  hud(`${name} created`);
+}
+function deskMenu() {
+  if (osNow() === 'mac') return [
+    { label: 'New Folder', run: newFolder }, '-',
+    { label: 'Get Info', run: () => hud(`Desktop · ${DESK_FOLDERS.length} folders · ${cur().order.length} windows open`) },
+    { label: 'Change Wallpaper…', run: () => openStudio('tpl', 'st-wp') }, { label: 'Switch to Windows', run: () => switchOs('win') }, '-',
+    { label: 'Sort By Name', run: () => { DESK_FOLDERS.sort(); renderIcons(); } },
+    { label: 'Show View Options', run: () => openStudio('tpl', 'st-fold') }];
+  const size = (k, label) => ({ label, check: iconSize === k, run: () => { iconSize = k; document.documentElement.dataset.icons = k; } });
+  return [
+    { label: 'View', sub: [size('l', 'Large icons'), size('m', 'Medium icons'), size('s', 'Small icons')] },
+    { label: 'Sort by', sub: [{ label: 'Name', run: () => { DESK_FOLDERS.sort(); renderIcons(); } }, { label: 'Name, Z to A', run: () => { DESK_FOLDERS.sort().reverse(); renderIcons(); } }] },
+    { label: 'Refresh', run: () => { const h = $('#icons'); h.classList.remove('refresh'); void h.offsetWidth; h.classList.add('refresh'); } }, '-',
+    { label: 'New', sub: [{ label: 'Folder', run: newFolder }, { label: 'Text document', run: () => openApp('notes') }] }, '-',
+    { label: 'Display settings', run: () => openOrFront('settings') },
+    { label: 'Switch to macOS', run: () => switchOs('mac') },
+    { label: 'Personalize', run: () => openStudio('tpl') }];
+}
+document.addEventListener('contextmenu', (e) => {
+  if (!osNow() || e.target.closest('.win, .topbar, .dock, .studio, .studio-open, .panel, .launcher, .start, .menu, .os-gate, .sheet, .ai-card, input, textarea')) return;
+  e.preventDefault();
+  closeStart(); closePanel(false);
+  openMenu(deskMenu(), e.clientX, e.clientY, { focus: e.button !== 2 });
+});
+
 function syncHint() {
   lnInput.placeholder = phone() ? 'Search or describe a desktop' : 'Search, or describe the desktop you want';
   $('#hint').innerHTML = phone()
@@ -1672,6 +2055,7 @@ function syncHint() {
 }
 function boot() {
 buildDock();
+dock.items[0].el.after(searchPill); // Windows search pill, right after Start
 buildIcons();
 renderStudio();
 syncStudio();

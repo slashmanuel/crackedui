@@ -20,9 +20,12 @@
       <nav class="ws-switch" aria-label="Workspaces">
         <span class="ws-indicator" aria-hidden="true"></span>
       </nav>
+      <nav class="mb-menus" id="mb-menus" aria-label="Menu bar"></nav>
     </div>
     <div class="tb-center" id="tb-title"></div>
     <div class="tb-right">
+      <button class="tb-btn tb-studio" id="studio-tb" aria-pressed="false" aria-label="Templates and AI agent panel" title="Templates and AI agent"></button>
+      <button class="tb-btn spot" id="spot-btn" aria-label="Search"></button>
       <button class="tb-btn status" id="status-btn" aria-label="Quick settings" aria-expanded="false" aria-controls="qs-panel"></button>
       <button class="tb-btn clock" id="clock-btn" aria-label="Open calendar" aria-expanded="false" aria-controls="cal-panel"><time id="clock"></time></button>
     </div>
@@ -51,6 +54,17 @@
     <ul id="ln-list" role="listbox" aria-label="Results"></ul>
     <p class="ln-empty" id="ln-empty" role="status" hidden>Nothing matches. Try “notes” or “layout”.</p>
   </section>
+
+  <section class="start glass" id="start" role="dialog" aria-label="Start" hidden>
+    <label class="start-search"><span class="ln-icon" aria-hidden="true"></span><input id="start-q" type="text" autocomplete="off" placeholder="Search for apps, settings and documents"></label>
+    <h3>Pinned</h3>
+    <div class="start-grid" id="start-pinned"></div>
+    <h3>Recommended</h3>
+    <div class="start-rec" id="start-rec"></div>
+    <footer class="start-foot"><span class="start-user"><span class="avatar" aria-hidden="true">G</span>Guest</span><button class="icon-btn" id="start-power" aria-label="Power" aria-haspopup="menu" aria-expanded="false"></button></footer>
+  </section>
+  <div class="snap-pick glass" id="snap-pick" role="group" aria-label="Snap layouts" hidden></div>
+  <div class="snap-preview" id="snap-preview" aria-hidden="true"></div>
 
   <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
     <div class="sheet-head">
@@ -101,7 +115,6 @@
       <p class="chat-mode" id="chat-mode"></p>
     </div>
     <footer class="st-foot">
-      <button class="ai-btn" id="st-os"></button>
       <button class="ai-btn primary" id="st-full">Full screen</button>
     </footer>
   </aside>
@@ -116,6 +129,7 @@
         <button class="os-card" data-os-pick="win"><span class="os-mock os-win" aria-hidden="true"><i></i></span><b>Windows</b><small>Taskbar and Start at the bottom</small><span class="os-here">This computer</span></button>
         <button class="os-card" data-os-pick="mac"><span class="os-mock os-mac" aria-hidden="true"><i></i><i></i></span><b>macOS</b><small>Menu bar on top, Dock below</small><span class="os-here">This computer</span></button>
       </div>
+      <p class="os-note">You can switch anytime from Templates or quick settings.</p>
     </div>
   </section>
 
