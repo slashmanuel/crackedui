@@ -1,0 +1,396 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 4,
+  "metadata": {
+    "id": "format-four",
+    "name": "Format four",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#5cd2ff",
+      "background": "#070b14",
+      "surface": "#0b111d",
+      "text": "#f2f4f8"
+    },
+    "typography": {
+      "ui": "system"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "midnight-city.jpg",
+      "sha256": "048463237f78a72bf78096d58c0794e2b100234652d43ddf511b9231de806736",
+      "bytes": 219253
+    },
+    {
+      "id": "arrow",
+      "kind": "cursor",
+      "file": "arrow.cur",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 4286
+    },
+    {
+      "id": "busy",
+      "kind": "cursor",
+      "file": "busy.ani",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "bytes": 30000
+    },
+    {
+      "id": "tick",
+      "kind": "sound",
+      "file": "tick.wav",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "bytes": 12000
+    },
+    {
+      "id": "folder-icon",
+      "kind": "icon",
+      "file": "folder.png",
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "bytes": 9000
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    },
+    {
+      "id": "bar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 48
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "#ffffff",
+        "radius": 0
+      },
+      "props": {
+        "position": "bottom",
+        "height": 48,
+        "labels": false,
+        "centered": true,
+        "look": "pills",
+        "autoHide": false,
+        "items": [
+          "clock",
+          "start",
+          "search",
+          "apps",
+          "tray"
+        ],
+        "trayIcons": [
+          "bluetooth",
+          "wifi",
+          "power"
+        ]
+      }
+    },
+    {
+      "id": "search",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 640,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "system"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 640,
+        "results": 8,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -60,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": 16
+      },
+      "props": {
+        "columns": 6,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -12,
+        "y": -60,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": 16
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "volume",
+          "night-light"
+        ],
+        "showMedia": true
+      }
+    },
+    {
+      "id": "weather",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 300,
+        "height": 200
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "handwritten"
+      },
+      "props": {
+        "kind": "weather",
+        "look": "detailed",
+        "units": "c"
+      }
+    },
+    {
+      "id": "rail",
+      "type": "rail",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "center-left",
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "side": "left",
+        "width": 48,
+        "clock": true,
+        "workspaces": 5,
+        "autoHide": false
+      }
+    },
+    {
+      "id": "dashboard",
+      "type": "dashboard",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": 720,
+        "height": 360
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "edge": "top",
+        "tabs": [
+          "overview",
+          "media",
+          "performance",
+          "workspaces"
+        ],
+        "hotkey": "win+shift+d"
+      }
+    }
+  ],
+  "windows": {
+    "border": "{color.accent}",
+    "corners": "round"
+  },
+  "cursor": {
+    "arrow": "arrow",
+    "busy": "busy"
+  },
+  "sounds": {
+    "click": "tick"
+  },
+  "desktop": {
+    "corner": "top-left",
+    "iconSize": 48,
+    "spacingX": 24,
+    "spacingY": 20,
+    "label": "{color.text}",
+    "labelShadow": true,
+    "tint": "#000000",
+    "tintStrength": 20
+  },
+  "shortcuts": [
+    {
+      "id": "notes",
+      "label": "Notes",
+      "target": {
+        "kind": "app",
+        "value": "C:\\Windows\\notepad.exe"
+      },
+      "hotkey": "ctrl+alt+shift+1",
+      "col": 0,
+      "row": 0,
+      "enabled": true
+    },
+    {
+      "id": "docs",
+      "label": "Documents",
+      "target": {
+        "kind": "folder",
+        "value": "C:\\Users\\Public\\Documents"
+      },
+      "icon": "folder-icon",
+      "col": 0,
+      "row": 1,
+      "enabled": true
+    },
+    {
+      "id": "news",
+      "label": "Course page",
+      "target": {
+        "kind": "link",
+        "value": "https://example.com/course?week=3#notes"
+      },
+      "col": 0,
+      "row": 2,
+      "enabled": false
+    },
+    {
+      "id": "themes",
+      "label": "Themes",
+      "target": {
+        "kind": "page",
+        "value": "themes"
+      },
+      "col": 1,
+      "row": 0,
+      "enabled": true
+    }
+  ],
+  "edge": {
+    "thickness": 8,
+    "color": "{color.surface}",
+    "radius": "{radius.md}"
+  },
+  "motion": {
+    "panels": "spring",
+    "speed": "normal"
+  }
+}

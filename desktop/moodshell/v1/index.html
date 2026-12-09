@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moodshell: your desktop, in the mood you're in</title>
+  <meta name="description" content="Design one theme for your Windows desktop: wallpaper, dock, taskbar, widgets and cursor. Still being built.">
+  <meta name="theme-color" content="#f5f8ff">
+  <link rel="icon" id="favicon" href="data:,">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2">
+  <link rel="stylesheet" href="./moodshell.css">
+</head>
+<body data-mood="study">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#top" aria-label="Moodshell home">
+      <span class="brand-tile" data-mascot='{"tile":true,"small":true}'></span>
+      <svg class="wordmark" viewBox="0 -72.8 429 73.6" aria-hidden="true"><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#start">How it starts</a>
+      <a href="#moods">Moods</a>
+      <a href="#parts">Parts</a>
+      <a href="#dashboard">Dashboard</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="/#/dashboard">Open the dashboard</a>
+  </header>
+
+  <main id="main">
+    <!-- hero: the shell picks a mood and the desktop pours out of it -->
+    <section class="hero" id="top" aria-labelledby="hero-h">
+      <div class="hero-copy">
+        <h1 id="hero-h"><span class="line">Your desktop,</span> <span class="line">in the mood you're in.</span></h1>
+        <p class="lede">Design one theme for your Windows desktop: wallpaper, dock, taskbar, widgets and cursor. Change any part, undo anything, and preview it all in the dashboard. Moodshell is still being built.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/#/dashboard">Open the dashboard</a>
+          <a class="btn btn-quiet" href="#start">See how it starts</a>
+        </div>
+        <div class="moods" role="group" aria-label="Try a look">
+          <button type="button" data-mood="study" aria-pressed="true"><i></i>Study</button>
+          <button type="button" data-mood="gaming" aria-pressed="false"><i></i>Gaming</button>
+          <button type="button" data-mood="cozy" aria-pressed="false"><i></i>Cozy</button>
+          <button type="button" data-mood="anime" aria-pressed="false"><i></i>Anime</button>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <figure class="screen" id="screen">
+          <div class="wall" id="wall"></div>
+          <div class="wall wall-next" id="wall-next" aria-hidden="true"></div>
+          <time class="clock" id="clock"></time>
+          <div class="dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </figure>
+        <p class="screen-cap"><span id="tpl-name">Study OS</span> template</p>
+        <div class="bubble" id="say" role="status" aria-live="polite">Pick a look, or tap me.</div>
+        <button class="shell" id="shell" type="button" aria-label="Moodshell agent. Tap to switch the look.">
+          <span class="shell-in" id="shell-in"><span class="layer" id="shell-body"></span><span class="layer eyes" id="shell-eyes"></span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- the first visit, as the dashboard runs it: two questions, then a 15-second try -->
+    <section class="band" id="start" aria-labelledby="start-h">
+      <div class="band-head">
+        <h2 id="start-h">Two questions to your first theme</h2>
+        <p>The dashboard asks what the desktop is for, then dark or light, and puts a whole template on screen. Nothing leaves your computer.</p>
+      </div>
+      <div class="start-grid">
+        <ol class="steps">
+          <li>
+            <h3>What's the desktop for?</h3>
+            <div class="chips" role="group" aria-label="What's the desktop for?" id="q-for">
+              <button type="button" data-v="focus" aria-pressed="true">Study and focus</button>
+              <button type="button" data-v="work" aria-pressed="false">Work</button>
+              <button type="button" data-v="code" aria-pressed="false">Coding</button>
+              <button type="button" data-v="play" aria-pressed="false">Games</button>
+              <button type="button" data-v="unwind" aria-pressed="false">Relaxing</button>
+            </div>
+          </li>
+          <li>
+            <h3>Dark or light?</h3>
+            <div class="chips" role="group" aria-label="Dark or light?" id="q-tone">
+              <button type="button" data-v="dark" aria-pressed="true">Dark</button>
+              <button type="button" data-v="light" aria-pressed="false">Light</button>
+            </div>
+          </li>
+          <li>
+            <h3>Try it for 15 seconds</h3>
+            <p>Keep it, or it goes back by itself.</p>
+          </li>
+        </ol>
+        <figure class="pick">
+          <div class="pick-shot"><img id="pick-img" src="/wallpapers/study-os.jpg" alt="" width="960" height="600"></div>
+          <figcaption>
+            <span><b id="pick-name">Study OS</b> is the pick</span>
+            <span class="trial" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="trial-run" id="trial-run" cx="18" cy="18" r="15"/></svg><span id="trial-n">15</span></span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- moods: say how it should feel -->
+    <section class="band" id="moods" aria-labelledby="moods-h">
+      <div class="band-head">
+        <h2 id="moods-h">Say how it should feel</h2>
+        <p>Six moods change the whole theme at once. Each press is one undo step, and pressing again goes a little further. A mood won't make text harder to read: it skips any step that would drop text contrast under 4.5:1.</p>
+      </div>
+      <div class="feel">
+        <div class="feel-screen" id="feel" style="--m-sat:1;--m-warm:0;--m-light:1;--m-r:14px;--m-dock:1;--m-busy:1">
+          <img src="/wallpapers/midnight-city.jpg" alt="" width="960" height="600">
+          <div class="feel-widget"><b>11:33</b><span>Rain, 9°</span></div>
+          <div class="feel-note">Read chapter 4</div>
+          <div class="feel-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="feel-side">
+          <div class="feel-btns" role="group" aria-label="Moods">
+            <button type="button" data-feel="calmer">Calmer</button>
+            <button type="button" data-feel="cosier">Cosier</button>
+            <button type="button" data-feel="bolder">Bolder</button>
+            <button type="button" data-feel="darker">Darker</button>
+            <button type="button" data-feel="lighter">Lighter</button>
+            <button type="button" data-feel="quieter">Less busy</button>
+          </div>
+          <div class="feel-foot">
+            <p id="feel-did" role="status" aria-live="polite">Midnight City, unchanged.</p>
+            <button type="button" class="btn btn-quiet btn-sm" id="feel-undo" disabled>Undo</button>
+          </div>
+          <p class="fine">A sketch of the idea. In the dashboard, moods change the theme's own colours, corners and parts.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- parts, grouped by how each one reaches the desktop -->
+    <section class="band" id="parts" aria-labelledby="parts-h">
+      <div class="band-head">
+        <h2 id="parts-h">Every part of the desktop, labeled honestly</h2>
+        <p>Windows lets apps change some things and not others. Each part says how it reaches your desktop, so nobody tells you Windows changed when it didn't. Moodshell is still being built: today the dashboard previews every part, and applying them to Windows comes one part at a time.</p>
+      </div>
+      <div class="reach">
+        <div class="reach-col" data-reach="native">
+          <h3>Set through Windows</h3>
+          <p class="reach-why">Changed with a supported Windows setting.</p>
+          <dl>
+            <div><dt>Cursor</dt><dd>Schemes from .cur and .ani files. Your old scheme is saved first, so you can switch back.</dd></div>
+            <div><dt>Wallpaper</dt><dd>A still picture per monitor. Live wallpapers play in their own window behind your apps.</dd></div>
+          </dl>
+        </div>
+        <div class="reach-col" data-reach="drawn">
+          <h3>Drawn by Moodshell</h3>
+          <p class="reach-why">Windows has no public way to restyle these, so Moodshell draws its own on top.</p>
+          <dl class="two">
+            <div><dt>Taskbar</dt><dd>Position, size, glass and items.</dd></div>
+            <div><dt>Dock</dt><dd>Pinned apps, icon size, magnification, auto-hide.</dd></div>
+            <div><dt>Launcher</dt><dd>Apps, files and web searches on a hotkey.</dd></div>
+            <div><dt>Widgets</dt><dd>Clock, weather, calendar, countdown, note, battery and music.</dd></div>
+            <div><dt>Start panel</dt><dd>A start panel of its own.</dd></div>
+            <div><dt>Quick settings</dt><dd>Toggles and notifications next to the tray.</dd></div>
+            <div><dt>Shortcuts</dt><dd>Apps, folders and pages with your own icons and hotkeys.</dd></div>
+            <div><dt>Fonts and sounds</dt><dd>For everything Moodshell draws.</dd></div>
+          </dl>
+        </div>
+        <div class="reach-col" data-reach="preview">
+          <h3>Previewed in Studio</h3>
+          <p class="reach-why">Shown on your theme so you can plan, without changing Windows.</p>
+          <dl>
+            <div><dt>Window style</dt><dd>Border colour and corners. Windows lets an app style only its own windows.</dd></div>
+            <div><dt>Layouts</dt><dd>Side-by-side arrangements at your screen's shape, with the Snap keys that get close.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- the bridge: the real dashboard, running on this computer -->
+    <section class="night" id="dashboard" aria-labelledby="dash-h">
+      <div class="night-in">
+        <div class="night-head">
+          <p class="status" id="dash-status"><i></i><span>Checking the dashboard…</span></p>
+          <h2 id="dash-h">Your dashboard is one click away</h2>
+          <p>Pick a template, edit any part in Studio, or type the change you want. This is the dashboard itself, running on your computer.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Dashboard pages">
+          <button type="button" role="tab" id="tab-dashboard" aria-controls="dash-panel" aria-selected="true" data-route="dashboard" data-label="Open the dashboard">Dashboard</button>
+          <button type="button" role="tab" id="tab-studio" aria-controls="dash-panel" aria-selected="false" data-route="studio" data-label="Open Studio">Studio</button>
+          <button type="button" role="tab" id="tab-ai" aria-controls="dash-panel" aria-selected="false" data-route="ai" data-label="Open Describe it">Describe it</button>
+          <button type="button" role="tab" id="tab-themes" aria-controls="dash-panel" aria-selected="false" data-route="themes" data-label="Open your themes">Themes</button>
+        </div>
+        <div class="window" role="tabpanel" id="dash-panel" aria-labelledby="tab-dashboard">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span id="dash-url">localhost:1420/#/dashboard</span></div>
+          <div class="window-view" id="dash-view">
+            <iframe id="dash-frame" title="The Moodshell dashboard, live" tabindex="-1" aria-hidden="true"></iframe>
+            <a class="window-open" id="dash-open" href="/#/dashboard"><span class="btn btn-light">Open the dashboard</span></a>
+            <p class="window-off" id="dash-off" hidden>The dashboard isn't running. Start it with <code>npm run dev</code> in the crackedui-desktop folder, then reload this page.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- describe it -->
+    <section class="band" id="describe" aria-labelledby="describe-h">
+      <div class="describe">
+        <div class="band-head">
+          <h2 id="describe-h">Or just say it</h2>
+          <p>Short phrases like "dock on the left" or "make it pink" change your theme. The helper runs on your computer, with no account and no key. Longer descriptions come later, and they'll only ever write theme files that pass the same checks.</p>
+        </div>
+        <div class="chat" aria-label="Example conversation">
+          <div class="chat-log" id="chat-log"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- library and what comes later -->
+    <section class="band band-tight" aria-labelledby="keep-h">
+      <div class="keep">
+        <div>
+          <h2 id="keep-h">Keep every version</h2>
+          <p>Every theme you save keeps its earlier versions. Share one as a file, or open a file someone sent you.</p>
+        </div>
+        <div class="later">
+          <h3>Coming later</h3>
+          <ul>
+            <li><b>Marketplace.</b> Themes other people made. It will need an account; nothing else does.</li>
+            <li><b>Plugins.</b> Widgets and tools from others, each in a sandbox that asks for what it needs.</li>
+            <li><b>Profile.</b> The themes you publish. Optional.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="end" aria-labelledby="end-h">
+      <span class="end-shell" data-mascot='{"eyes":"happy"}'></span>
+      <h2 id="end-h">Start with a mood</h2>
+      <a class="btn btn-primary" href="/#/dashboard">Open the dashboard</a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <a class="brand" href="#top" aria-label="Moodshell, back to top">
+      <span class="brand-tile" data-mascot='{"tile":true,"small":true}'></span>
+      <svg class="wordmark" viewBox="0 -72.8 429 73.6" aria-hidden="true"><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg>
+    </a>
+    <p>A desktop theming app for Windows, still being built. Runs on your computer.</p>
+  </footer>
+
+  <!-- the agent docks in the corner once the hero is gone, and answers three questions -->
+  <div class="agent" id="agent" hidden>
+    <div class="agent-panel" id="agent-panel" role="dialog" aria-labelledby="agent-h" hidden>
+      <div class="agent-head"><span class="agent-av" data-mascot='{"tile":true,"small":true}'></span><b id="agent-h">Ask Moodshell</b><button type="button" class="x" id="agent-x" aria-label="Close">×</button></div>
+      <div class="agent-log" id="agent-log" aria-live="polite"><p class="msg bot">Hi! What would you like to know?</p></div>
+      <div class="agent-qs" id="agent-qs">
+        <button type="button" data-q="windows">Does it change Windows itself?</button>
+        <button type="button" data-q="account">Do I need an account?</button>
+        <button type="button" data-q="data">Does anything leave my computer?</button>
+      </div>
+    </div>
+    <button type="button" class="agent-btn" id="agent-btn" aria-expanded="false" aria-controls="agent-panel" aria-label="Ask Moodshell a question">
+      <span class="layer" id="agent-body"></span><span class="layer eyes" id="agent-eyes"></span>
+    </button>
+  </div>
+
+  <script type="module" src="./moodshell.js"></script>
+</body>
+</html>

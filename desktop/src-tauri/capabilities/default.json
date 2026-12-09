@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Milestone 1: core window basics and the settings store, nothing else",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "store:default"
+  ]
+}

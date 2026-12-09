@@ -1,0 +1,153 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 3,
+  "metadata": {
+    "id": "sakura-line",
+    "name": "Sakura Line",
+    "description": "Cherry blossom over a railway crossing at dusk. Pink and glowing.",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ff8fb3",
+      "background": "#141329",
+      "surface": "#1e1b36",
+      "text": "#fff3f6",
+      "petal": "#ffd3e0",
+      "signal": "#ff5a64"
+    },
+    "typography": {
+      "ui": "rounded"
+    },
+    "radius": {
+      "md": 18,
+      "pill": 22
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "sakura-line.jpg",
+      "sha256": "e0e892b68375fe344086dff7a9f87b185654cd9f5f2028b94797746028dc274e",
+      "bytes": 1602891
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "bottom-center", "x": 0, "y": -12, "width": "auto", "height": 68 },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}" },
+      "props": { "iconSize": 46, "autoHide": false, "pinned": [] }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "top-right", "x": -32, "y": 60, "width": 240, "height": 96 },
+      "style": { "color": "{color.text}", "font": "{typography.ui}" },
+      "props": { "hour12": false, "showDate": true }
+    },
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-center", "x": 0, "y": 0, "width": "auto", "height": 40 },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "text": "{color.text}", "radius": "{radius.pill}" },
+      "props": { "position": "top", "height": 40, "labels": false, "centered": true, "autoHide": false, "look": "pills" }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-center", "x": 0, "y": 160, "width": 640, "height": "auto" },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "hotkey": "alt+space", "width": 640, "results": 7, "webSearch": false }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-center", "x": 0, "y": 52, "width": 600, "height": 520 },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}" },
+      "props": { "columns": 5, "showRecent": true, "pinned": [] }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": { "anchor": "top-right", "x": -12, "y": 52, "width": 360, "height": "auto" },
+      "style": { "background": "{color.surface}", "accent": "{color.accent}", "radius": "{radius.md}" },
+      "props": { "toggles": ["wifi", "volume", "brightness", "night-light", "focus", "battery"], "showMedia": true }
+    },
+    {
+      "id": "hanami",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "top-left", "x": 32, "y": 64, "width": 260, "height": 170 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.accent}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "countdown", "look": "bold", "label": "Hanami", "date": "2027-03-27" }
+    },
+    {
+      "id": "last-train",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "top-left", "x": 32, "y": 250, "width": 230, "height": 86 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.signal}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "note", "look": "small", "text": "Last train home 23:42" }
+    },
+    {
+      "id": "music",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": { "anchor": "bottom-right", "x": -32, "y": -100, "width": 230, "height": 86 },
+      "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.petal}", "radius": "{radius.md}", "font": "{typography.ui}" },
+      "props": { "kind": "media", "look": "small" }
+    }
+  ],
+  "windows": { "border": "{color.accent}", "corners": "round" },
+  "desktop": {
+    "corner": "bottom-left",
+    "iconSize": 48,
+    "spacingX": 18,
+    "spacingY": 14,
+    "label": "{color.text}",
+    "labelShadow": true,
+    "tint": "{color.background}",
+    "tintStrength": 10
+  },
+  "shortcuts": [
+    { "id": "studio", "label": "Studio", "target": { "kind": "page", "value": "studio" }, "col": 0, "row": 0, "enabled": true },
+    { "id": "widgets", "label": "Widgets", "target": { "kind": "page", "value": "widgets" }, "col": 0, "row": 1, "enabled": true },
+    { "id": "themes", "label": "My themes", "target": { "kind": "page", "value": "themes" }, "col": 0, "row": 2, "enabled": true }
+  ]
+}

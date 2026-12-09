@@ -1,0 +1,11 @@
+[package]
+name = "crackedui-theme"
+version = "0.1.0"
+edition = "2021"
+description = "Theme file v1: parse and check. Shared by the desktop app and the runtime; mirrors src/schema/theme.ts."
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: parse floats exactly as JavaScript does, so a long decimal rounds to the same whole number in both
+serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moodshell: your desktop, in the mood you're in</title>
+  <meta name="description" content="Moodshell is a desktop theming app for Windows and Mac, still being built. Pick a look and it carries through your wallpaper, dock, taskbar, widgets and cursor.">
+  <meta name="theme-color" content="#cfe3ff">
+  <link rel="icon" id="favicon" href="data:,">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2">
+  <link rel="stylesheet" href="./moodshell.css">
+</head>
+<body data-mood="study" data-os="win">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav-wrap">
+    <nav class="nav" id="nav" aria-label="Main">
+      <a class="brand" href="#top" aria-label="Moodshell home">
+        <span class="brand-tile" data-mascot='{"tile":true,"small":true}'></span>
+        <svg class="wordmark" viewBox="0 -72.8 429 73.6" aria-hidden="true"><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg>
+      </a>
+      <div class="nav-links" id="nav-links">
+        <a href="#parts">Parts</a>
+        <a href="#templates">Templates</a>
+        <a href="#moods">Moods</a>
+        <a href="#dashboard">Dashboard</a>
+      </div>
+      <a class="btn btn-blue btn-sm" href="/#/dashboard">Open the dashboard</a>
+    </nav>
+  </header>
+  <button type="button" class="swimmer" id="swimmer" aria-label="Ask Moodshell a question" aria-expanded="false" aria-controls="agent-panel" hidden>
+    <span class="swim-bob"><span class="layer" id="swim-body"></span><span class="layer eyes" id="swim-eyes"></span></span>
+  </button>
+  <p class="swim-hint" id="swim-hint" aria-hidden="true">Hi! Ask me anything</p>
+  <div class="agent-panel glass" id="agent-panel" role="dialog" aria-labelledby="agent-h" hidden>
+    <div class="agent-head"><span class="av" data-mascot='{"tile":true,"small":true}'></span><b id="agent-h">Ask Moodshell</b><button type="button" class="x" id="agent-x" aria-label="Close">×</button></div>
+    <div class="agent-log" id="agent-log" aria-live="polite"><p class="msg bot">Hi! What would you like to know?</p></div>
+    <div class="agent-qs" id="agent-qs">
+      <button type="button" data-q="system">Does it change my system settings?</button>
+      <button type="button" data-q="account">Do I need an account?</button>
+      <button type="button" data-q="data">Does anything leave my computer?</button>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- HERO: a shore at the hour the mood sets. Picking a look sends a wave over the desktop. -->
+    <section class="hero" id="top" aria-labelledby="hero-h" data-anim data-tint data-mood="study">
+      <div class="shore" id="shore" aria-hidden="true">
+        <div class="sky"><div class="halo"></div><div class="clouds"></div><div class="sun"></div></div>
+        <div class="sea">
+          <div class="glints"></div>
+          <svg class="swell sw1" preserveAspectRatio="none"></svg>
+          <svg class="swell sw2" preserveAspectRatio="none"></svg>
+          <svg class="swell sw3" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="sand"><div class="wet"></div></div>
+        <svg class="foam fo1" viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 34 C 120 14 240 46 360 30 S 600 10 720 32 S 960 50 1080 28 S 1320 12 1440 30 V90 H0Z"/></svg>
+        <svg class="foam fo2" viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 40 C 160 22 280 54 440 36 S 700 18 860 40 S 1120 58 1260 36 S 1400 26 1440 34 V90 H0Z"/></svg>
+        <svg class="foam surge" viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 30 C 140 8 260 44 400 26 S 660 6 800 30 S 1060 52 1200 26 S 1380 14 1440 28 V90 H0Z"/></svg>
+      </div>
+
+      <div class="hero-in">
+        <div class="hero-copy">
+          <h1 id="hero-h"><span class="h-line"><span>A new shell</span></span> <span class="h-line"><span>for every mood.</span></span></h1>
+          <p class="lede">Moodshell is a desktop theming app for Windows and Mac, still being built. Pick a look and it carries through your wallpaper, dock, taskbar, widgets and cursor. Change any part, undo any change. Today you can preview every part in the dashboard.</p>
+          <div class="cta-row">
+            <a class="btn btn-blue magnet" href="/#/dashboard">Open the dashboard</a>
+            <a class="btn btn-glass magnet" href="#parts">See every part</a>
+          </div>
+          <ul class="proof" role="list"><li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Made for Windows and Mac</li><li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Undo any change</li><li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>No account needed</li></ul>
+        </div>
+      </div>
+
+      <div class="float" id="float">
+        <div class="os-pick glass" id="os" role="radiogroup" aria-label="Preview on"><button type="button" role="radio" data-os="win" aria-checked="true">Windows</button><button type="button" role="radio" data-os="mac" aria-checked="false" tabindex="-1">Mac</button></div>
+            <div class="float-in" id="float-in">
+          <div aria-hidden="true" class="mock mock-hero" id="mock-hero" data-wall="study-os"></div>
+          <div class="reflect" id="reflect" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="beach">
+        <div class="shell-spot">
+          <p class="say" id="say" role="status" aria-live="polite">Pick a look, or tap me.</p>
+          <button class="shell" id="shell" type="button" aria-label="Moodshell agent. Tap to switch the look.">
+            <span class="shell-in" id="shell-in"><span class="layer" id="shell-body"></span><span class="layer eyes" id="shell-eyes"></span></span>
+          </button>
+        </div>
+        <div class="looks" role="radiogroup" aria-label="Try a look" id="looks">
+          <button type="button" role="radio" aria-checked="true" data-mood="study"><i></i>Study</button>
+          <button type="button" role="radio" aria-checked="false" data-mood="gaming" tabindex="-1"><i></i>Gaming</button>
+          <button type="button" role="radio" aria-checked="false" data-mood="cozy" tabindex="-1"><i></i>Cozy</button>
+          <button type="button" role="radio" aria-checked="false" data-mood="anime" tabindex="-1"><i></i>Anime</button>
+        </div>
+        <p class="tpl-cap"><b id="tpl-name">Study OS</b> template</p>
+      </div>
+    </section>
+
+    <!-- PARTS: the desktop puts itself together, one part per step -->
+    <section class="story shallows" id="parts" aria-labelledby="parts-h" data-anim>
+      <div class="caustics" aria-hidden="true"></div>
+      <div class="story-grid">
+        <div class="story-copy">
+          <h2 id="parts-h">Every part follows the mood</h2>
+          <p class="intro">Pick a look and Moodshell carries it from the wallpaper to the cursor.</p>
+          <ol class="steps" id="steps">
+            <li data-step="0"><h3>Wallpaper</h3><p>A still picture per monitor, or a live scene that plays behind your apps.</p><span class="reach reach-native"><span>Set through <span class="os-name">Windows</span></span></span></li>
+            <li data-step="1"><h3>Top bar and taskbar</h3><p>Position, size, glass and what sits on them.</p><span class="reach reach-drawn">Drawn by Moodshell</span></li>
+            <li data-step="2"><h3>App windows and layouts</h3><p>Corners, borders and side-by-side arrangements at your screen's shape.</p><span class="reach reach-preview">Previewed in Studio</span></li>
+            <li data-step="3"><h3>Dock and widgets</h3><p>Pinned apps with magnification, plus clock, weather, calendar, notes and music.</p><span class="reach reach-drawn">Drawn by Moodshell</span></li>
+            <li data-step="4"><h3>Cursor</h3><p class="os-win-only">Schemes from .cur and .ani files. Your old one is saved first.</p><p class="os-mac-only">Cursor themes on Mac are planned, after the parts above.</p><span class="reach reach-native os-win-only">Set through Windows</span><span class="reach reach-later os-mac-only">Planned for Mac</span></li>
+          </ol>
+          <p class="note">Each part says how it reaches your desktop. Today the dashboard previews them all, and applying to your desktop comes one part at a time.</p>
+        </div>
+        <div class="story-stage">
+          <div class="stage-in">
+            <div aria-hidden="true" class="mock mock-story building" id="mock-story" data-wall="midnight-city"></div>
+            <div class="stage-bar" aria-hidden="true"><i id="stage-fill"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEMPLATES: the seven real templates, laid along the tide line -->
+    <section class="gallery" id="templates" aria-labelledby="tpl-h" data-anim>
+      <div class="band-head">
+        <h2 id="tpl-h">Start from a world you love</h2>
+        <p>Seven ready-made desktops, each with its own wallpaper, colours, dock, widgets and layout. Not sure which? Answer two questions below.</p>
+      </div>
+      <div class="carousel" id="carousel" role="group" aria-roledescription="carousel" aria-label="Templates">
+        <div class="car-track" id="car-track"></div>
+        <button type="button" class="car-nav car-prev btn-glass" id="car-prev" aria-label="Previous template"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="car-nav car-next btn-glass" id="car-next" aria-label="Next template"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <svg class="tideline" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C 100 2 200 22 300 12 S 500 2 600 12 S 800 22 900 12 S 1100 2 1200 12"/></svg>
+      <div class="car-cap" aria-live="polite"><b id="car-name">Midnight City</b><span id="car-about">Rain-soaked rooftops lit by cyan and magenta neon. Dark and busy.</span></div>
+      <div class="ask">
+        <p class="ask-lead">Not sure? The dashboard asks two questions:</p>
+        <div class="ask-row">
+          <div class="seg" role="radiogroup" aria-label="What's the desktop for?" id="q-for">
+            <button type="button" role="radio" aria-checked="false" data-v="focus" tabindex="-1">Study</button>
+            <button type="button" role="radio" aria-checked="true" data-v="work">Work</button>
+            <button type="button" role="radio" aria-checked="false" data-v="code" tabindex="-1">Coding</button>
+            <button type="button" role="radio" aria-checked="false" data-v="play" tabindex="-1">Games</button>
+            <button type="button" role="radio" aria-checked="false" data-v="unwind" tabindex="-1">Relaxing</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Dark or light?" id="q-tone">
+            <button type="button" role="radio" aria-checked="true" data-v="dark">Dark</button>
+            <button type="button" role="radio" aria-checked="false" data-v="light" tabindex="-1">Light</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOODS: say how it should feel, one undo step per press -->
+    <section class="feel shallows" id="moods" aria-labelledby="moods-h" data-anim>
+      <div class="caustics" aria-hidden="true"></div>
+      <div class="split">
+        <div class="split-copy">
+          <h2 id="moods-h">Not quite right? Nudge it.</h2>
+          <p>Calmer, cosier, bolder: one tap changes the whole theme, and each tap is one undo step. Tap again to go a little further. In the dashboard, a mood never makes text harder to read: it skips any step that would drop contrast under 4.5:1.</p>
+          <div class="pebbles" role="group" aria-label="Moods">
+            <button type="button" class="pebble" data-feel="calmer">Calmer</button>
+            <button type="button" class="pebble" data-feel="cosier">Cosier</button>
+            <button type="button" class="pebble" data-feel="bolder">Bolder</button>
+            <button type="button" class="pebble" data-feel="darker">Darker</button>
+            <button type="button" class="pebble" data-feel="lighter">Lighter</button>
+            <button type="button" class="pebble" data-feel="quieter">Less busy</button>
+          </div>
+          <div class="undo-row">
+            <p id="feel-did" role="status" aria-live="polite">Lo-fi Room, as it comes.</p>
+            <button type="button" class="btn btn-glass btn-sm" id="feel-undo" disabled>Undo</button>
+          </div>
+          <p class="fine">This preview is a sketch. The dashboard applies moods to the theme's own colours, corners and parts.</p>
+        </div>
+        <div class="split-stage"><div aria-hidden="true" class="mock mock-feel" id="mock-feel" data-wall="lofi-room"></div></div>
+      </div>
+    </section>
+
+    <!-- SAY IT: the chat changes the desktop while you watch -->
+    <section class="sayit" id="describe" aria-labelledby="describe-h" data-anim>
+      <div class="say-wrap">
+        <div class="say-head">
+          <h2 id="describe-h">Describe it, watch it build</h2>
+          <div>
+            <p>Longer descriptions come later: you describe a whole look, and a crew of helpers builds it in front of you, one part each, so you can undo any part on its own. Short phrases like “dock on the left” or “make it pink” already work today, on your computer, with no account and no key.</p>
+            <button type="button" class="btn btn-glass btn-sm" id="chat-replay">Play it again</button>
+          </div>
+        </div>
+        <div class="say-stage">
+          <p class="vh">A mock-up of a feature that is not in the app yet. In this example someone asks for a gothic cemetery in thick fog. The chat paints the wallpaper first: a winged stone angel among snowy graves and bare trees, in fog. The picture drops into the preview, and twelve helpers clear the fog from it bit by bit. The icons, windows, taskbar and clock turn to grey stone with a little red.</p>
+          <div aria-hidden="true" class="mock mock-say" id="mock-say" data-wall="catppuccin-mocha"></div>
+          <div class="chat glass" id="chat">
+            <div class="chat-head"><span class="av" data-mascot='{"tile":true,"small":true}'></span><b>Describe it</b><span class="soon">Not in the app yet</span></div>
+            <div class="chat-log" id="chat-log" role="group" aria-label="Example conversation"></div>
+            <div class="chat-input" id="chat-input" aria-hidden="true"><span class="ci-text" id="ci-text"></span><span class="ci-send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE DEEP: a dive down to the real dashboard, running on this computer -->
+    <section class="deep night" id="dashboard" aria-labelledby="dash-h" data-anim>
+      <div class="descent" aria-hidden="true"><div class="rays"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="specks" id="specks" aria-hidden="true"></div>
+      <div class="lamp" aria-hidden="true"></div>
+      <div class="deep-in">
+        <div class="deep-head">
+          <p class="status" id="dash-status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+          <h2 id="dash-h">See the real dashboard</h2>
+          <p>Screenshots of the dashboard's pages. Press Live view to watch the running app in this window, or open it to pick a template, edit any part in Studio or type the change you want.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Dashboard pages">
+          <button type="button" role="tab" id="tab-dashboard" aria-controls="dash-panel" aria-selected="true" data-route="dashboard" data-label="Open the dashboard">Dashboard</button>
+          <button type="button" role="tab" id="tab-studio" aria-controls="dash-panel" aria-selected="false" data-route="studio" data-label="Open Studio">Studio</button>
+          <button type="button" role="tab" id="tab-ai" aria-controls="dash-panel" aria-selected="false" data-route="ai" data-label="Open Describe it">Describe it</button>
+          <button type="button" role="tab" id="tab-themes" aria-controls="dash-panel" aria-selected="false" data-route="themes" data-label="Open your themes">Themes</button>
+        </div>
+        <div class="window-persp">
+          <div class="window" data-tint data-mood="study" role="tabpanel" id="dash-panel" aria-labelledby="tab-dashboard">
+            <div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span id="dash-url" aria-hidden="true">localhost:1420/#/dashboard</span><button type="button" class="live-btn" id="dash-live" aria-pressed="false"><i aria-hidden="true"></i>Live view</button></div>
+            <div class="window-view" id="dash-view">
+              <img class="window-still" id="dash-still" src="img/dash-dashboard.webp" alt="Screenshot of the Dashboard page" width="1440" height="900" loading="lazy" decoding="async">
+              <iframe id="dash-frame" title="The dashboard, live" tabindex="-1" aria-hidden="true" inert></iframe>
+              <a class="window-open" id="dash-open" href="/#/dashboard"><span class="btn btn-white">Open the dashboard</span></a>
+              <p class="window-off" id="dash-off" hidden>The dashboard isn't running. Start it with <code>npm run dev</code> in the crackedui-desktop folder, then reload this page.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="surfacing" aria-hidden="true"><div class="rays up"><i></i><i></i><i></i><i></i></div></div>
+    </section>
+
+    <!-- KEEP + LATER -->
+    <section class="keep" aria-labelledby="keep-h">
+      <div class="keep-grid">
+        <div class="glass keep-card">
+          <svg class="keep-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 2"/><path d="M3.05 11a9 9 0 1 1 .5 4"/><path d="M3 4v5h5"/></svg>
+          <h2 id="keep-h">Keep every version</h2>
+          <p>Every theme you save keeps its earlier versions, with what changed between them. Share one as a file, or open a file someone sent you.</p>
+        </div>
+        <div class="glass later">
+          <h3>Coming later</h3>
+          <ul>
+            <li><b>Marketplace</b><span>Themes other people made. It will need an account; nothing else does.</span></li>
+            <li><b>Plugins</b><span>Widgets and tools from others, each in a sandbox that asks for what it needs.</span></li>
+            <li><b>Profile</b><span>The themes you publish. Optional.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL: back on the sand -->
+    <section class="final" aria-labelledby="end-h" data-anim data-tint data-mood="study">
+      <div class="shore shore-final" aria-hidden="true">
+        <div class="sky"><div class="halo"></div><div class="clouds"></div><div class="sun"></div></div>
+        <div class="sea"><div class="glints"></div><svg class="swell sw1" preserveAspectRatio="none"></svg><svg class="swell sw2" preserveAspectRatio="none"></svg></div>
+        <div class="sand"><div class="wet"></div></div>
+        <svg class="foam fo1" viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 34 C 120 14 240 46 360 30 S 600 10 720 32 S 960 50 1080 28 S 1320 12 1440 30 V90 H0Z"/></svg>
+      </div>
+      <div class="final-in">
+        <h2 id="end-h">Give your desktop a new mood</h2>
+        <p>Open the dashboard, pick a template and make it yours.</p>
+        <div class="cta-row">
+          <a class="btn btn-blue magnet" href="/#/dashboard">Open the dashboard</a>
+          <a class="btn btn-glass magnet" href="#top">Back to the top</a>
+        </div>
+      </div>
+      <div class="shell final-shell" id="shell-final" aria-hidden="true"><span class="shell-in" id="final-in"><span class="layer" id="final-body"></span><span class="layer eyes" id="final-eyes"></span></span></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <a class="brand" href="#top" aria-label="Moodshell, back to top">
+      <span class="brand-tile" data-mascot='{"tile":true,"small":true}'></span>
+      <svg class="wordmark" viewBox="0 -72.8 429 73.6" aria-hidden="true"><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg>
+    </a>
+    <p>A desktop theming app for Windows and Mac, still being built. Runs on your computer.</p>
+  </footer>
+
+  <!-- one shell swims between the sand, a corner of the screen, and the sand again at the end -->
+
+  <script type="module" src="./moodshell.js"></script>
+</body>
+</html>
