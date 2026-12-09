@@ -11,7 +11,7 @@ const BLAME: Record<string, string> = {
   "unknown-key": "components.0.props", "unknown-top-key": "file", "colour-not-hex": "designTokens.color.accent",
   "style-colour-not-hex": "components.0.style.accent", "wallpaper-escapes-folder": "assets.0.file", "wallpaper-full-path": "assets.0.file",
   "wallpaper-not-image": "assets.0.file", "wallpaper-device-name": "assets.0.file", "asset-bad-hash": "assets.0.sha256",
-  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-6": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
+  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-7": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
   "newer-app": "compatibility.minimumAppVersion", "wrong-format": "format", "missing-displays": "displays", "two-displays": "displays",
   "display-ref-missing": "components.0.display", "icon-size-too-big": "components.0.props.iconSize", "radius-not-whole": "designTokens.radius.md",
   "pinned-not-exe": "components.0.props.pinned.0.path", "pinned-relative-path": "components.0.props.pinned.0.path",
@@ -56,7 +56,7 @@ describe("theme contract v1", () => {
   });
 
   it("explains a theme that is too new instead of listing unknown keys", () => {
-    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 6, somethingNew: true };
+    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 7, somethingNew: true };
     expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer CrackedUI/)] });
   });
 
@@ -69,6 +69,30 @@ describe("theme contract v1", () => {
     expect(checkTheme(t).ok).toBe(true);
     expect(checkTheme({ ...t, schemaVersion: 4 })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^schemaVersion: this theme lists macos/)] });
     expect(checkTheme({ ...t, compatibility: { ...t.compatibility, platforms: ["macos", "macos"] } }).ok).toBe(false);
+  });
+
+  it("reads clock faces, the notification panel and the island as format 6, one panel and one island at most", () => {
+    const t = structuredClone(TEMPLATES[0]);
+    expect(settleVersion(structuredClone(t)).schemaVersion).toBeLessThan(6);
+    const clock = t.components.find((c) => c.type === "clock");
+    if (clock?.type === "clock") {
+      clock.props.face = "analog";
+      expect(settleVersion(structuredClone(t)).schemaVersion).toBe(6);
+      expect(checkTheme({ ...t, schemaVersion: 5 })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^schemaVersion: this theme uses theme format 6 parts/)] });
+      delete clock.props.face; // left out, the clock reads as it always has
+    }
+    const display = t.displays[0].id;
+    const notes = { id: "notes-panel", type: "notifications", display, layer: "above-windows", frame: { anchor: "bottom-right", x: -12, y: -60, width: 380, height: "auto" },
+      style: { background: "#1e1e2e", accent: "#cba6f7", text: "#cdd6f4", radius: 12 }, props: { showCalendar: true } } as const;
+    const island = { id: "island", type: "island", display, layer: "above-windows", frame: { anchor: "top-center", x: 0, y: 8, width: "auto", height: "auto" },
+      style: { background: "#000000", accent: "#cba6f7", text: "#ffffff" }, props: { shows: ["media", "battery"], expandOnHover: true } } as const;
+    const v6 = settleVersion({ ...structuredClone(t), components: [...t.components, notes, island] } as Theme);
+    expect(v6.schemaVersion).toBe(6);
+    expect(checkTheme(v6)).toEqual({ ok: true, theme: expect.anything() });
+    expect(checkTheme({ ...v6, components: [...v6.components, { ...island, id: "island-2" }] })).toMatchObject({ ok: false, problems: [expect.stringMatching(/at most one island/)] });
+    expect(checkTheme({ ...v6, components: [...t.components, { ...island, props: { shows: ["media", "media"], expandOnHover: false } }] }).ok).toBe(false);
+    expect(checkTheme({ ...v6, components: [...t.components, { ...island, props: { shows: [], expandOnHover: false } }] }).ok).toBe(false);
+    expect(checkTheme({ ...v6, components: [...t.components, { ...notes, props: { showCalendar: true, extra: 1 } }] }).ok).toBe(false); // unknown fields are refused
   });
 
   it("follows token links, and leaves literals alone", () => {

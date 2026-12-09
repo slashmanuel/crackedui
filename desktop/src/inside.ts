@@ -8,10 +8,10 @@ type Part = Theme["components"][number]["type"] | "wallpaper" | "windows" | "cur
 export const PART_NAME: Record<Part, string> = {
   wallpaper: "Wallpaper", dock: "Dock", clock: "Clock", taskbar: "Taskbar", launcher: "Launcher", start: "Start panel",
   tray: "Quick settings", windows: "Window style", cursor: "Cursor", sounds: "Sounds", desktop: "Desktop", shortcuts: "Desktop shortcuts", widget: "Widgets",
-  rail: "Side rail", dashboard: "Dashboard", edge: "Screen frame", motion: "Motion",
+  rail: "Side rail", dashboard: "Dashboard", edge: "Screen frame", motion: "Motion", notifications: "Notification panel", island: "Island",
 };
-/** Format 4 parts add something Windows has no version of, so a theme without them leaves nothing alone. */
-export const EXTRAS: Part[] = ["rail", "dashboard", "edge", "motion"];
+/** Format 4 parts and the island add something Windows has no version of, so a theme without them leaves nothing alone. */
+export const EXTRAS: Part[] = ["rail", "dashboard", "edge", "motion", "island"];
 const FILE_NAME = { image: ["picture", "pictures"], cursor: ["cursor", "cursors"], sound: ["sound", "sounds"], icon: ["icon", "icons"] } as const;
 /** The fields this summary reads, and the ones it knowingly leaves out because they don't change what you see. */
 export const READS: (keyof Theme)[] = ["assets", "displays", "components", "windows", "cursor", "sounds", "desktop", "shortcuts", "edge", "motion"];

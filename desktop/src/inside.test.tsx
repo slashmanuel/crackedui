@@ -27,14 +27,14 @@ describe("what's inside a theme", () => {
     for (const t of shipped) {
       const s = inside(t);
       expect(s.parts[0]).toBe("Wallpaper");
-      expect(s.parts.length + s.leavesAlone.length).toBe(13 + s.parts.filter((p) => ["Side rail", "Dashboard", "Screen frame", "Motion"].includes(p)).length);
+      expect(s.parts.length + s.leavesAlone.length).toBe(14 + s.parts.filter((p) => ["Side rail", "Dashboard", "Screen frame", "Motion", "Island"].includes(p)).length);
       expect(s.files.reduce((n, f) => n + parseInt(f), 0)).toBe(t.assets.length);
       expect(s.pins).toBe(t.components.reduce((n, c) => n + ("pinned" in c.props ? c.props.pinned.length : 0), 0));
     }
     expect(inside(TEMPLATES[0])).toMatchObject({ parts: ["Wallpaper", "Dock", "Clock"], pins: 0, webSearch: false });
-    expect(inside(fx("format-2-every-part"))).toMatchObject({ leavesAlone: ["Desktop", "Desktop shortcuts", "Widgets"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)"] });
-    expect(inside(fx("format-3-every-part"))).toMatchObject({ leavesAlone: [], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)", "1 icon (.png)"], opens: 2, links: 1 });
-    expect(inside(fx("format-4-every-part"))).toMatchObject({ leavesAlone: [] });
+    expect(inside(fx("format-2-every-part"))).toMatchObject({ leavesAlone: ["Desktop", "Desktop shortcuts", "Widgets", "Notification panel"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)"] });
+    expect(inside(fx("format-3-every-part"))).toMatchObject({ leavesAlone: ["Notification panel"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)", "1 icon (.png)"], opens: 2, links: 1 });
+    expect(inside(fx("format-4-every-part"))).toMatchObject({ leavesAlone: ["Notification panel"] }); // format 6 added it after these files
     expect(inside(fx("format-4-every-part")).parts).toEqual(expect.arrayContaining(["Side rail", "Dashboard", "Screen frame", "Motion"]));
     expect(inside(fx("no-components")).parts).toEqual(["Wallpaper"]);
     expect(inside(fx("with-pinned")).pins).toBe(2);
@@ -126,7 +126,7 @@ describe("previewing templates with the keyboard", () => {
     const box = screen.getByRole("region", { name: "What's inside" });
     expect(within(box).getByText(/2 cursors \(\.ani, \.cur\)/)).toBeTruthy();
     expect(within(box).getByText(/No pinned apps\. Importing a theme file always leaves pinned apps out/)).toBeTruthy();
-    expect(within(box).queryByText(/Leaves alone/)).toBeNull();
+    expect(inside(useLibrary.getState().items[0].theme).leavesAlone).toEqual(["Notification panel"]); // a format 3 file can't style format 6's panel
     expect(within(box).getByText(/^3 desktop shortcuts: 2 to programs or folders on this computer and 1 to web pages\. Importing a theme file brings them in switched off\./)).toBeTruthy();
   });
 });
