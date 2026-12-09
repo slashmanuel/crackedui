@@ -532,10 +532,15 @@ checkPerm(false);
 async function runOnComputer(task) {
   const key = sessionStorage.getItem(KEY_SLOT);
   if (!key) { byok.open = true; keyIn.focus(); return; }
-  if (!confirm('Claude will move your mouse and type on this computer until it finishes or you press Stop. Typing into Terminal and password apps is blocked. Start?')) return;
   aiBusy = true;
   chatIn.value = '';
   chatAdd('me', `<p>${esc(task)}</p>`);
+  // ask in the chat, not with confirm(): a browser dialog can be dismissed by extensions or hidden behind other windows
+  const ask = chatAdd('bot', '<p>Claude will move your mouse and type on this computer until it finishes or you press Stop. Typing into Terminal and password apps is blocked.</p><div class="byok-row" style="margin-top:8px"><button class="ai-btn primary" type="button" data-go>Start</button><button class="ai-btn" type="button">Cancel</button></div>');
+  $('[data-go]', ask).focus();
+  const go = await new Promise((done) => ask.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) done(b.hasAttribute('data-go')); }));
+  $('.byok-row', ask).remove();
+  if (!go) { $('p', ask).textContent = 'Cancelled.'; aiBusy = false; chatIn.focus(); return; }
   const bubble = chatAdd('bot thinking', '<p>Starting<span class="dots" aria-hidden="true"></span></p><ul class="ai-actions"></ul><button class="ai-btn pc-stop" type="button">Stop</button><small class="pc-cost"></small>');
   const head = $('p', bubble), list = $('ul', bubble), stopBtn = $('.pc-stop', bubble), cost = $('.pc-cost', bubble);
   stopBtn.addEventListener('click', () => { pcPost('stop'); stopBtn.disabled = true; stopBtn.textContent = 'Stopping…'; });
