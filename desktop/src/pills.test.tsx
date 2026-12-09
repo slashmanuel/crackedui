@@ -41,7 +41,7 @@ describe("the pills look for the taskbar", () => {
     const [left, middle, right] = [...strip.children] as HTMLElement[];
     expect(left.textContent).toMatch(/\d/); // the date and time
     expect(middle.querySelectorAll("span > span").length).toBeGreaterThanOrEqual(5); // the app slots
-    expect(right.children).toHaveLength(4); // Wi-Fi, volume, language, and the pill that opens Quick settings
+    expect(right.children).toHaveLength(5); // the other apps' icons, Wi-Fi, volume, language, and the pill that opens Quick settings
     expect(strip.getAttribute("aria-hidden")).toBe("true"); // the figure's caption says it in words instead
     expect(container.querySelector("figcaption")!.textContent).toMatch(/taskbar at the top as separate pills/);
     expect(right.textContent).toBe(navigator.language.slice(0, 2).toUpperCase());
