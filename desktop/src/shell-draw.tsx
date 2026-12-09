@@ -1,5 +1,5 @@
 import { WidgetView, type WidgetPart } from "./widgets-draw";
-import { createContext, Fragment, useContext, type CSSProperties } from "react";
+import { createContext, Fragment, useContext, type CSSProperties, type ReactNode } from "react";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { MENU_H, TrafficLights } from "./mac-draw";
@@ -156,7 +156,11 @@ function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
   );
 }
 
+/** The full-size view gives the launcher a working search to draw inside its frame; everywhere else it's null and the launcher is a drawing. */
+export const LauncherPlayCtx = createContext<((t: Theme, l: LauncherComponent) => ReactNode) | null>(null);
+
 function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
+  const play = useContext(LauncherPlayCtx);
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
   const text = t.designTokens.color.text ?? "#ffffff";
   return (
@@ -164,6 +168,7 @@ function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
       background: `${bg}f2`, borderRadius: px(r + 6), padding: px(10), boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(24)} ${px(64)} rgba(0,0,0,.45)`, backdropFilter: "blur(18px)",
     }}>
+      {play ? play(t, l) : <>
       <div className="flex items-center" style={{ gap: px(10), height: px(48), padding: `0 ${px(12)}`, borderRadius: px(r), background: `${text}0f` }}>
         <Search aria-hidden style={icon(18, accent)} />
         <span className="flex-1 truncate" style={{ fontSize: px(17), opacity: 0.55 }}>Search apps and files</span>
@@ -183,6 +188,7 @@ function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
           </div>
         )}
       </div>
+      </>}
     </div>
   );
 }

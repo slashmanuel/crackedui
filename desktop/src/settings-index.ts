@@ -1,3 +1,5 @@
+import { MODULES } from "./modules";
+
 /*
  * Every setting Ctrl+K can find, by the label its row shows, so "icon size" opens the page that has it, puts focus on the
  * control and lights the row for a moment. Rows carry data-row={label} (Row in preview.tsx); `nth` picks between rows
@@ -45,6 +47,11 @@ let latest = 0;
 /** Waits until page `heading` is the one on screen (pages load lazily, and the page being left may have a row with the same
  *  label) and the page isn't inert (the palette closing hands focus back first), then focuses the row's control and lights the row.
  *  A newer call cancels an older one; it gives up after 8 s. */
+/** Opens a setting's page and puts focus on its row: what Ctrl+K and the full-size launcher both do. */
+export function goToSetting(go: (to: string) => void, s: Setting) {
+  go(`/${s.page}`); focusRow(s.row, s.nth, s.gate, MODULES.find((m) => m.id === s.page)?.name);
+}
+
 export function focusRow(row: string, nth = 0, gate?: string, heading?: string) {
   const me = ++latest, until = performance.now() + 8000; // a page opened for the first time loads its code first
   const find = (r: string, n: number) => document.querySelectorAll<HTMLElement>(`[data-row="${CSS.escape(r)}"]`)[n];
