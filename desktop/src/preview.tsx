@@ -7,6 +7,7 @@ import { FONT, place, px, ScreenCtx, type Frame } from "./frame";
 import { partOf, ShellLayer, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
 import { EdgeLayer } from "./edge-draw";
 import { DashboardLayer } from "./dashboard-draw";
+import { ClockFace } from "./clock-faces";
 import { DesktopLayer } from "./desktop-draw";
 import { usePreviewMotion } from "./preview-motion";
 import { dockIcons } from "./dock-fit";
@@ -116,9 +117,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
         <div data-part="clock" aria-hidden onPointerDown={canvas && ((e) => { e.stopPropagation(); canvas.grab("clock", e); })}
           className={canvas ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}
           style={{ ...place(clock.frame), color: text, textShadow: "0 1px 6px rgba(0,0,0,.35)", borderRadius: 4, ...ring(canvas?.selected === "clock") }}>
-          <div className="font-semibold leading-none tracking-tight" style={{ fontSize: px(clockPx) }}>
-            {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: clock.props.hour12 })}
-          </div>
+          <ClockFace face={clock.props.face} now={now} hour12={clock.props.hour12} size={clockPx} />
           {/* The date is a third of the time's height but never under 9 px. Under a 15 px time there's no room for that, so its box
               closes to nothing: 100cqw is the preview's width, and the time is 15 px tall at 15 × screen width / clockPx of it. */}
           {clock.props.showDate && <div data-date style={{ overflow: "hidden", maxHeight: `clamp(0px, calc((100cqw - ${Math.round((15 * screen.w) / clockPx)}px) * 999), 100cqw)` }}>

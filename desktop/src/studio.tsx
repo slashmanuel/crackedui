@@ -5,6 +5,7 @@ import { Header } from "./pages";
 import { Link } from "react-router";
 import { EditBar } from "./edit-bar";
 import { useDraft } from "./theme-state";
+import { FaceSelect, setFace } from "./clock-faces";
 import { useNow, clockOf, dockAt, dockGap, dockOf, FONT, Preview, Row, Segmented, moveDock, setDock, Stage, Switch, WallpaperPicker, type Canvas, type DockAt } from "./preview";
 import { setWallpaperTo } from "./pictures";
 import { MotionRow } from "./live-wall-row";
@@ -186,6 +187,7 @@ function ClockInspector({ t, edit }: { t: Theme; edit: Edit }) {
         <Slider label="Clock size" min={64} max={240} step={8} value={h} onChange={(v, m) => set((x) => { x.frame.height = v; x.frame.width = Math.round(v * 2.5); }, m)} />
       </Row>
       <LayerRow of="Clock" value={c.layer} onChange={(v) => set((x) => { x.layer = v; })} />
+      <Row label="Clock face"><FaceSelect face={c.props.face} onChange={(f) => set((x) => setFace(x, f))} /></Row>
       <Row label="Time format"><Segmented name="Time format" value={c.props.hour12 ? "12" : "24"} options={[{ v: "24", label: "24-hour" }, { v: "12", label: "12-hour" }]} onChange={(v) => set((x) => { x.props.hour12 = v === "12"; })} /></Row>
       <Row label="Show the date"><Switch label="Show the date" checked={c.props.showDate} onChange={(v) => set((x) => { x.props.showDate = v; })} /></Row>
       <Linkable of="Clock" label="Colour" group="color" t={t} value={c.style.color} own={resolve(t, c.style.color)} onChange={(v) => set((x) => { x.style.color = String(v); }, "clock-color")}>

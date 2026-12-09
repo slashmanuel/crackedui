@@ -13,6 +13,7 @@ export const SETTINGS: Setting[] = [
   { name: "Hide the dock until pointed at", page: "customize", row: "Hide until pointed at", words: "auto-hide autohide" },
   { name: "Show the clock", page: "customize", row: "Show the clock", words: "time" },
   { name: "Clock position", page: "customize", row: "Position", nth: 1, words: "time move" },
+  { name: "Clock face", page: "customize", row: "Clock face", words: "analog digital ring stacked style" },
   { name: "Time format", page: "customize", row: "Time format", words: "12 24 hour clock" },
   { name: "Gap between the dock and the edge", page: "dock", row: "Gap from the edge", words: "margin space" },
   { name: "How the wallpaper fills the screen", page: "wallpaper", row: "Fit", words: "cover contain stretch picture" },
