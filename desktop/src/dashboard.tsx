@@ -68,12 +68,18 @@ function Inside({ t }: { t: Theme }) {
 }
 
 /* ---------- the templates, drawn the same way as the theme above ---------- */
+const CHOSE = "crackedui.template-chosen"; // picking the template you already start on changes no draft, so the choice is kept here
 function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
   const lone = loneTile(TEMPLATES.length);
   const { baseId, undo, pick, restore } = useDraft();
+  // a first visit starts on a plain copy of a template, but nothing is chosen yet: no tile shows as picked until you pick one
+  // or change the theme (a saved draft means you did, on an earlier visit too)
+  const draft = useDraft((s) => s.draft), [chose, setChose] = useState(false);
+  const [fresh] = useState(() => { try { return !localStorage.getItem("draft-theme") && !localStorage.getItem(CHOSE); } catch { return false; } }), first = useRef({ baseId, draft });
+  const current = fresh && !chose && baseId === first.current.baseId && draft === first.current.draft ? null : baseId;
   // the theme panel above changes height with the template: the tile you chose stays where it was on screen
   const anchor = useRef<{ id: string; top: number } | null>(null);
-  const choose = (id: string, from: Element) => { anchor.current = { id, top: from.closest("[data-tile]")!.getBoundingClientRect().top }; pick(id); };
+  const choose = (id: string, from: Element) => { setChose(true); try { localStorage.setItem(CHOSE, "1"); } catch { /* blocked storage: it shows as chosen until the page closes */ } anchor.current = { id, top: from.closest("[data-tile]")!.getBoundingClientRect().top }; pick(id); };
   useLayoutEffect(() => {
     const a = anchor.current; anchor.current = null;
     const el = a && document.querySelector(`[data-tile="${a.id}"]`), main = document.querySelector("main");
@@ -119,14 +125,14 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           // a last tile alone in its row sits centred, the same size as the rest, instead of stuck to the left (gap-3 is 0.75rem)
           <div key={t.metadata.id} data-tile={t.metadata.id} className={`group relative @container ${i === TEMPLATES.length - 1 ? lone : ""}`}>
           <label className="cursor-pointer">
-            <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={baseId === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
+            <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={current === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
             <div aria-hidden className="rounded-[12px] border-2 border-transparent p-0.5 transition-colors group-hover:border-control peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               <Preview t={t} />
             </div>
             <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-[13px] hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
             {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-[12px] leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
           </label>
-          {t.metadata.id !== baseId && ( // try it for 15 seconds, or just take it
+          {t.metadata.id !== current && ( // try it for 15 seconds, or just take it
             <div className="absolute right-2 top-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
               <button onClick={() => useTrial.getState().start(t.metadata.name, () => pick(t.metadata.id))} aria-label={`Try ${t.metadata.name} full size for 15 seconds`}
                 className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
