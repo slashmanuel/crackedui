@@ -1,4 +1,3 @@
-import "@fontsource-variable/figtree"; // the app's own text (look A), served from the app itself (OFL, see public/licenses)
 import "@fontsource-variable/nunito"; // the Rounded theme font, served from the app itself (OFL, see public/licenses)
 // the format 3 text styles, bundled too so a theme looks the same on every PC (OFL, see public/licenses)
 import "@fontsource-variable/playfair-display";
@@ -11,6 +10,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { startCloudCursor } from "./cloud-cursor";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
@@ -23,6 +23,7 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
     : import("./part-windows").then((m) => (label === "island" ? m.IslandWindow : m.DeskWindow));
   page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));
 } else {
+  startCloudCursor(); // the main window only: the dock, island and desk windows keep the real pointer
   if (isTauri()) {
     // a theme file Windows opened the app with goes straight to Apply to this PC; the dock, island, clock and widgets you applied last come back
     import("./apply-here").then((m) => m.goIfOpened()).catch(() => {});

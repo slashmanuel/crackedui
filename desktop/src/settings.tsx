@@ -18,9 +18,9 @@ import { useClicks } from "./click-sounds";
  * Start over has an Undo instead of an "are you sure?" box, like deleting a theme.
  */
 const MODES: { v: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { v: "system", label: "Match Windows", icon: Laptop }, // drawn as "Match macOS" on a Mac: it follows the system the app runs on, whatever the previews are drawn for
+  { v: "light", label: "Light", icon: Sun }, // the main look, the landing page's sky
   { v: "dark", label: "Dark", icon: Moon },
-  { v: "light", label: "Light", icon: Sun },
+  { v: "system", label: "Match Windows", icon: Laptop }, // drawn as "Match macOS" on a Mac: it follows the system the app runs on, whatever the previews are drawn for
 ];
 
 function Appearance() {
@@ -138,7 +138,6 @@ const BUILT_WITH: { name: string; licence: string; href?: string }[] = [
   { name: "Tailwind CSS", licence: "MIT" },
   { name: "Lucide icons", licence: "ISC" },
   { name: "Catppuccin Mocha colours, in the template of that name, by the Catppuccin project", licence: "MIT", href: `${import.meta.env.BASE_URL}licenses/catppuccin-MIT.txt` },
-  { name: "Figtree, the app's own font, by the Figtree Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/figtree-OFL.txt` },
   { name: "Nunito, the Rounded font, by the Nunito Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/nunito-OFL.txt` },
   { name: "Playfair Display, the Display font, by the Playfair Display Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/playfair-display-OFL.txt` },
   { name: "Caveat, the Handwritten font, by the Caveat Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/caveat-OFL.txt` },

@@ -282,10 +282,10 @@
   }
 
   const panel = document.createElement('section');
-  panel.className = 'panel glass studio'; panel.id = 'studio'; panel.hidden = true;
-  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-labelledby', 'studio-h');
+  panel.className = 'panel glass cz'; panel.id = 'customize'; panel.hidden = true;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-labelledby', 'customize-h');
   panel.innerHTML = `
-    <header class="st-head"><div><h2 id="studio-h">Customize</h2><p class="st-for"></p></div>
+    <header class="cz-head"><div><h2 id="customize-h">Customize</h2><p class="st-for"></p></div>
       <button class="icon-btn st-close" aria-label="Close">${svg('close')}</button></header>
     <h3 id="st-acc-l">Accent</h3>
     <div class="st-acc" role="radiogroup" aria-labelledby="st-acc-l">
@@ -296,9 +296,6 @@
     <h3 id="st-bar-l">Top bar</h3>
     <div class="seg st-seg3" role="radiogroup" aria-labelledby="st-bar-l" data-k="bar">
       ${BARS.map(([k, n]) => `<button role="radio" data-v="${k}"><i class="bar-ic bar-${k}" aria-hidden="true"></i>${n}</button>`).join('')}</div>
-    <h3 id="st-w-l">Desktop widget</h3>
-    <div class="seg st-seg3" role="radiogroup" aria-labelledby="st-w-l" data-k="widget">
-      ${WIDGETS.map(([k, n]) => `<button role="radio" data-v="${k}">${n}</button>`).join('')}</div>
     <h3 id="st-f-l">Font</h3>
     <div class="seg" role="radiogroup" aria-labelledby="st-f-l" data-k="font">
       ${FONT_OPTS.map(([k, n, f]) => `<button role="radio" data-v="${k}"><b style="font-family:${f}" aria-hidden="true">Aa</b>${n}</button>`).join('')}</div>
@@ -306,7 +303,7 @@
     <div class="slider-row"><label for="st-radius">Corners</label><input id="st-radius" type="range" min="0" max="24" data-k="radius"><output></output></div>
     <div class="slider-row"><label for="st-opacity">Opacity</label><input id="st-opacity" type="range" min="40" max="100" data-k="opacity"><output></output></div>
     <div class="slider-row"><label for="st-blur">Blur</label><input id="st-blur" type="range" min="0" max="40" data-k="blur"><output></output></div>
-    <footer class="st-foot"><button class="ai-btn st-reset">Reset this template</button></footer>`;
+    <footer class="cz-foot"><button class="ai-btn st-reset">Reset this template</button></footer>`;
   document.body.append(panel);
   const acc = $('.st-acc', panel), pick = $('.st-pick input', panel);
 

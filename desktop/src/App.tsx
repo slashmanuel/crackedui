@@ -277,8 +277,8 @@ function Shell() {
         <NotSaving />
         <LookGuard />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
-          <div className={`max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
-        </div>{/* room at the end so the cloud never covers the last line; on Describe it the cloud sits in the page */}
+          <div className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
+        </div>{/* room at the end so the cloud never covers the last line; on Cloudy Agent the cloud sits in the page */}
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
       <Assistant />

@@ -491,40 +491,46 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity 600ms ease-out, transform 900ms var(--spring); }
 .js .reveal.in { opacity: 1; transform: none; }
 
-/* ---------- scroll-driven animation (Chrome, Edge, Safari 26+); every effect explains position or progress ---------- */
+/* ---------- scroll-driven animation (Chrome, Edge, Safari 26+); every effect explains position or progress ----------
+   The hero parts share one timeline (the hero leaving the screen), so they keep pace on any screen height.
+   Distances are capped in px and scale with the viewport below that: small phones get the same motion, smaller. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* the hero sky deepens and the cloud drifts up as you leave the hero */
-    .hero::before { animation: sky-dusk linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+    .hero { view-timeline: --hero block; }
+    .hero::before, .hero-cloud, .hero-copy, .chip-float, .cloud-bank, .hero .puff {
+      animation-timeline: --hero; animation-fill-mode: both; animation-timing-function: linear;
+      animation-range: exit 0% exit 100%;                       /* older engines */
+      animation-range: exit-crossing 0% exit-crossing 100%;     /* from the first pixel of scroll until the hero is gone */
+    }
+    .hero::before { animation-name: sky-dusk; }                 /* the deeper sky fades in (opacity only) */
     @keyframes sky-dusk { to { opacity: 1; } }
-    .chip-float.c1 { animation: chip-a linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-    .chip-float.c2 { animation: chip-b linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-    .chip-float.c3 { animation: chip-c linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-    @keyframes chip-a { to { translate: -60px -120px; opacity: 0; } }
-    @keyframes chip-b { to { translate: 70px -200px; opacity: 0; } }
-    @keyframes chip-c { to { translate: 40px -60px; opacity: 0; } }
-    .cloud-bank { animation: bank-rise linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-    @keyframes bank-rise { to { translate: 0 -90px; } }
-    .chip-float { animation-fill-mode: both; }
-    .hero-cloud { animation: cloud-rise linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-    @keyframes cloud-rise { to { transform: translateY(-140px) scale(0.86) rotate(-5deg); } }
-    .hero-copy { animation: copy-out linear both; animation-timeline: view(); animation-range: exit 10% exit 90%; }
-    @keyframes copy-out { to { transform: translateY(-60px); opacity: 0.2; } }
+    .chip-float.c1 { animation-name: chip-a; }
+    .chip-float.c2 { animation-name: chip-b; }
+    .chip-float.c3 { animation-name: chip-c; }
+    @keyframes chip-a { to { translate: calc(min(60px, 8vw) * -1) calc(min(120px, 14svh) * -1); opacity: 0; } }
+    @keyframes chip-b { to { translate: min(70px, 9vw) calc(min(200px, 22svh) * -1); opacity: 0; } }
+    @keyframes chip-c { to { translate: min(40px, 6vw) calc(min(60px, 8svh) * -1); opacity: 0; } }
+    .cloud-bank { animation-name: bank-rise; }
+    @keyframes bank-rise { to { translate: 0 calc(min(90px, 10svh) * -1); } }
+    .hero-cloud { animation-name: cloud-rise; }
+    @keyframes cloud-rise { to { transform: translateY(calc(min(140px, 16svh) * -1)) scale(0.86) rotate(-5deg); } }
+    .hero-copy { animation-name: copy-out; animation-range: exit-crossing 10% exit-crossing 90%; }
+    @keyframes copy-out { to { transform: translateY(calc(min(60px, 7svh) * -1)); opacity: 0.2; } }
     /* background puffs move at different speeds: depth */
-    .hero .p1 { animation: drift-a linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
-    .hero .p2 { animation: drift-b linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
-    .hero .p3 { animation: drift-c linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
-    .hero .p4 { animation: drift-b linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
-    @keyframes drift-a { to { translate: 120px -160px; } }
-    @keyframes drift-b { to { translate: -90px -260px; } }
-    @keyframes drift-c { to { translate: -160px -90px; } }
-    /* cards and blocks rise into place as they enter */
-    .js .reveal, .js .reveal.in, .reveal { opacity: 1; transform: none; transition: none; animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
-    @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(0.98); } }
-    .way-agent.reveal { animation-range: entry 10% cover 34%; }
+    .hero .p1 { animation-name: drift-a; }
+    .hero .p2, .hero .p4 { animation-name: drift-b; }
+    .hero .p3 { animation-name: drift-c; }
+    @keyframes drift-a { to { translate: min(120px, 16vw) calc(min(160px, 18svh) * -1); } }
+    @keyframes drift-b { to { translate: calc(min(90px, 12vw) * -1) calc(min(260px, 28svh) * -1); } }
+    @keyframes drift-c { to { translate: calc(min(160px, 20vw) * -1) calc(min(90px, 10svh) * -1); } }
+    /* cards and blocks rise into place as they enter; done when their top is a fifth of the screen up, whatever their height or the screen's */
+    .js .reveal, .js .reveal.in, .reveal { opacity: 1; transform: none; transition: none; animation: rise linear both; animation-timeline: view();
+      animation-range: entry 0% cover 28%; animation-range: cover 0% cover 22svh; }
+    @keyframes rise { from { opacity: 0; transform: translateY(min(40px, 5svh)) scale(0.98); } }
+    .way-agent.reveal { animation-range: entry 10% cover 34%; animation-range: cover 4svh cover 28svh; }
     /* the final cloud floats in */
-    .cloud-final { animation: float-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-    @keyframes float-in { from { transform: translateY(80px) scale(0.8); opacity: 0; } }
+    .cloud-final { animation: float-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; animation-range: cover 0% cover 42svh; }
+    @keyframes float-in { from { transform: translateY(min(80px, 10svh)) scale(0.8); opacity: 0; } }
   }
 }
 
@@ -722,14 +728,88 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 /* ---------- cursor (added by JS for mouse and trackpad only) ---------- */
 .has-cursor, .has-cursor * { cursor: none !important; }
 .has-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
-.cur-dot, .cur-ring, .cur-splash { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; border-radius: 50%; will-change: transform; transition: opacity 160ms ease-out; }
-.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--brand); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9); }
-.cur-ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 60%);
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--brand) 42%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(37, 99, 235, 0.14);
-  transition: opacity 160ms ease-out, background-color 200ms ease-out; }
-.cur-ring.is-hot { background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 62%), color-mix(in oklab, var(--brand) 8%, transparent); } /* lighter glare so the label under it stays readable */
-.cur-splash { width: 36px; height: 36px; margin: -18px 0 0 -18px; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--brand) 55%, transparent); }
+/* the pointer is a glass cloud centred on the click point; scale and lean pivot on that centre */
+.cur-cloud, .cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; will-change: transform; }
+/* the cloud's trail (cur-wisp): a soft mini cloud, three feathered puffs over a faint blue haze, so it shows on the light sky and on
+   dark pages alike */
+.cur-wisp { position: fixed; left: 0; top: 0; z-index: 9998; width: 32px; height: 22px; margin: -11px 0 0 -16px; pointer-events: none; opacity: 0; will-change: transform, opacity;
+  background:
+    radial-gradient(7px 7px at 9px 14px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(9px 9px at 16px 9px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(7px 7px at 23px 13px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(16px 10px at 16px 13px, rgba(110, 160, 255, 0.4), rgba(110, 160, 255, 0) 100%); }
+@media (forced-colors: active) { .cur-wisp { display: none; } }
+.cur-cloud { width: 38px; height: 28px; margin: -16px 0 0 -19px; transform-origin: 19px 16px; transition: opacity 160ms ease-out; filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.25)); }
+.cur-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; fill: initial; stroke: none; transition: opacity 180ms ease-out; }
+.cur-cloud.is-hot svg { opacity: 0.45; }   /* over a button the glass clears so the label reads through it; the eyes stay */
+.cur-eyes { position: absolute; left: 51%; top: 60%; display: flex; gap: 4px; margin: -4.25px 0 0 -6px; will-change: transform; }
+.cur-eyes i { width: 4px; height: 8.5px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, #2f6bff); transition: transform 160ms ease-out; }
+.cur-cloud.is-hot .cur-eyes i { transform: scaleY(0.4); }   /* happy squint over anything clickable */
+.cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff, rgba(214, 233, 255, 0.85) 70%); box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.22), 0 2px 6px rgba(37, 99, 235, 0.18); }
 .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* baked clouds (landing.js bakeCloud) have the shadow drawn into the bitmap, so the CSS drop-shadow filter goes */
 .cloud-hero.is-baked, .final .cloud-final.is-baked, .devices .cloud-perch.is-baked { filter: none; }
+
+/* ---------- phones: the copy sits under the cloud, so it fades only once it is really leaving ---------- */
+@media (max-width: 960px) { .hero-copy { animation-range: exit-crossing 40% exit-crossing 100%; } }
+/* landscape phones: the screen is too short for cloud-over-copy and a pinned preview over the steps */
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .hero { grid-template-columns: 1.1fr 0.9fr; padding: 84px 28px 72px; align-items: center; }
+  .hero-cloud { order: 0; width: min(260px, 36vw); }
+  .hero h1 { font-size: clamp(30px, 5.4vw, 40px); }
+  .lede { font-size: 16px; margin-top: 14px; }
+  .cta-row { margin-top: 20px; }
+  .cta-row .btn { width: auto; }
+  .story-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .stage { order: 0; top: 76px; margin: 0; padding: 8px 0; background: transparent; box-shadow: none; }
+  .stage .preview { width: 100%; }
+  .step { padding: 22px 0 28px; }
+}
+
+/* ---------- glass surfaces: the same liquid glass as the buttons, on the cards ----------
+   Soft sky light sits behind each card group so the glass has something to show. Real blur only on desktop:
+   on phones a blur under scrolling content costs a GPU pass every frame, and the gradient alone reads as glass. */
+:root {
+  --glass-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.6) 48%, rgba(226, 240, 255, 0.72));
+  --glass-edge: inset 0 1px 0.5px #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 -1px 1px rgba(37, 99, 235, 0.12), inset 0 -16px 30px -20px rgba(37, 99, 235, 0.24);
+  --glass-drop: 0 24px 50px -24px rgba(37, 99, 235, 0.34), 0 2px 6px rgba(11, 27, 58, 0.04);
+}
+.ways, .bento, .dl-grid, .faq-wrap { position: relative; isolation: isolate; }
+.ways::before, .bento::before, .dl-grid::before, .faq-wrap::before { content: ""; position: absolute; z-index: -1; inset: -56px 0; pointer-events: none;
+  background: radial-gradient(28% 40% at 24% 38%, rgba(100, 172, 255, 0.42), transparent 70%), radial-gradient(28% 40% at 76% 64%, rgba(130, 198, 255, 0.42), transparent 70%), radial-gradient(22% 30% at 52% 32%, rgba(186, 224, 255, 0.5), transparent 70%); } /* every glow fades out inside the box: no hard edges */
+.way, .cell, .dl-card, .help-card, .chat, .manual, .theme { background: var(--glass-fill); border: 1px solid rgba(255, 255, 255, 0.78); box-shadow: var(--glass-edge), var(--glass-drop); }
+.dl-card.primary { background: linear-gradient(200deg, rgba(246, 251, 255, 0.88), rgba(184, 221, 255, 0.78)); border-color: rgba(255, 255, 255, 0.85); }
+.theme[aria-checked="true"] { box-shadow: 0 0 0 2px var(--brand), var(--glass-edge), var(--glass-drop); }
+/* step pills and chat chips: small glass pills; the current step is blue glass, like "Open the app" */
+.stage-steps li, .chips button { background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(232, 243, 255, 0.78)); border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgba(37, 99, 235, 0.14), 0 4px 12px -4px rgba(37, 99, 235, 0.22); }
+.chips button:hover { background: #fff; color: var(--ink); }
+.stage-steps li.on { color: #fff; border-color: transparent; text-shadow: 0 1px 1px rgba(0, 20, 80, 0.25);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 86%, #fff), var(--brand) 40%, color-mix(in oklab, var(--brand) 88%, #000));
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.7), inset 0 -1px 1px rgba(0, 20, 80, 0.28), 0 6px 14px -4px color-mix(in oklab, var(--brand) 60%, transparent); }
+@media (min-width: 961px) and (hover: hover) {
+  .way, .cell, .dl-card, .help-card, .manual { -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .way, .cell, .dl-card, .help-card, .chat, .manual, .theme { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ---------- language switch and device adaptation ---------- */
+.lang { display: inline-flex; gap: 2px; }
+.lang button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-weight: 650; color: var(--ink-3); cursor: pointer; border-radius: 10px; }
+.lang button[aria-pressed="true"] { color: var(--ink); }
+.lang button:hover { color: var(--ink); }
+.os-line { margin: 14px 0 0; font-size: 14.5px; color: var(--ink-3); }
+/* Windows: no top bar and dock; a taskbar along the bottom instead */
+html[data-os="windows"] .pv-bar { display: none; }
+html[data-os="windows"] .pv-dock { left: 0; right: 0; bottom: 0; transform: none; justify-content: center; gap: 1.1cqw; padding: 0.7cqw; border-radius: 0; border-width: 1px 0 0; }
+html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
+/* the visitor's own device leads the device row */
+@media (min-width: 1001px) {
+  .devices[data-lead="mac"] { grid-template-columns: 1.18fr 1.32fr 0.4fr 0.4fr; }
+  .devices[data-lead="ios"], .devices[data-lead="and"] { grid-template-columns: 0.4fr 0.4fr 1.32fr 1.18fr; }
+}
+.foot { flex-wrap: wrap; row-gap: 4px; }
+.lang button { min-width: 40px; }

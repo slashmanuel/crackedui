@@ -68,12 +68,18 @@ function Inside({ t }: { t: Theme }) {
 }
 
 /* ---------- the templates, drawn the same way as the theme above ---------- */
+const CHOSE = "crackedui.template-chosen"; // picking the template you already start on changes no draft, so the choice is kept here
 function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
   const lone = loneTile(TEMPLATES.length);
   const { baseId, undo, pick, restore } = useDraft();
+  // a first visit starts on a plain copy of a template, but nothing is chosen yet: no tile shows as picked until you pick one
+  // or change the theme (a saved draft means you did, on an earlier visit too)
+  const draft = useDraft((s) => s.draft), [chose, setChose] = useState(false);
+  const [fresh] = useState(() => { try { return !localStorage.getItem("draft-theme") && !localStorage.getItem(CHOSE); } catch { return false; } }), first = useRef({ baseId, draft });
+  const current = fresh && !chose && baseId === first.current.baseId && draft === first.current.draft ? null : baseId;
   // the theme panel above changes height with the template: the tile you chose stays where it was on screen
   const anchor = useRef<{ id: string; top: number } | null>(null);
-  const choose = (id: string, from: Element) => { anchor.current = { id, top: from.closest("[data-tile]")!.getBoundingClientRect().top }; pick(id); };
+  const choose = (id: string, from: Element) => { setChose(true); try { localStorage.setItem(CHOSE, "1"); } catch { /* blocked storage: it shows as chosen until the page closes */ } anchor.current = { id, top: from.closest("[data-tile]")!.getBoundingClientRect().top }; pick(id); };
   useLayoutEffect(() => {
     const a = anchor.current; anchor.current = null;
     const el = a && document.querySelector(`[data-tile="${a.id}"]`), main = document.querySelector("main");
@@ -105,7 +111,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
   return (
     <section aria-labelledby="tpl-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="tpl-h" tabIndex={-1} className="text-[13px] font-semibold text-ink-2 outline-none">Start from a template</h2>
+        <h2 id="tpl-h" tabIndex={-1} className="font-display text-[19px] font-semibold tracking-tight text-ink outline-none">Start from a template</h2>
         <p role="status" className="flex items-center gap-2 text-[12px] text-ink-3">
           {undo && <>
             {undo.baseId === baseId ? `${templateById(baseId).metadata.name} is back to the plain template.`
@@ -119,14 +125,14 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           // a last tile alone in its row sits centred, the same size as the rest, instead of stuck to the left (gap-3 is 0.75rem)
           <div key={t.metadata.id} data-tile={t.metadata.id} className={`group relative @container ${i === TEMPLATES.length - 1 ? lone : ""}`}>
           <label className="cursor-pointer">
-            <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={baseId === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
+            <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={current === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
             <div aria-hidden className="rounded-[12px] border-2 border-transparent p-0.5 transition-colors group-hover:border-control peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               <Preview t={t} />
             </div>
             <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-[13px] hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
             {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-[12px] leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
           </label>
-          {t.metadata.id !== baseId && ( // try it for 15 seconds, or just take it
+          {t.metadata.id !== current && ( // try it for 15 seconds, or just take it
             <div className="absolute right-2 top-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
               <button onClick={() => useTrial.getState().start(t.metadata.name, () => pick(t.metadata.id))} aria-label={`Try ${t.metadata.name} full size for 15 seconds`}
                 className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
@@ -217,9 +223,10 @@ export function Dashboard() {
         {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
         <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
           <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>
-          <div className="flex min-w-0 flex-col gap-4 @4xl:row-span-2">
+          <div className="flex min-w-0 flex-col gap-4">
             <div>
-              <h2 id="theme-h" className="font-display text-[26px] font-semibold leading-tight tracking-tight">{t.metadata.name}</h2>
+              <p className="text-[12px] font-semibold uppercase tracking-wider text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
+              <h2 id="theme-h" className="mt-1 font-display text-[26px] font-semibold leading-tight tracking-tight">{t.metadata.name}</h2>
               <p className="mt-1 text-[13px] text-ink-2">{looking ? `A preview. You're still on ${draft.metadata.name}.` : inLibrary ? `From your library, started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : `The ${base.metadata.name} template, unchanged.`}</p>
               {t.metadata.description && <p className="mt-2 max-w-prose text-[13px] text-ink-3">{t.metadata.description}</p>}
             </div>
@@ -230,20 +237,23 @@ export function Dashboard() {
               <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
             </div>
             </>}
-            <div className="border-t border-line pt-4">
-              <h3 className="mb-3 text-[13px] font-semibold text-ink-2">How {t.metadata.name} looks</h3>
-              <Inside t={t} />
-            </div>
           </div>
-          <div className="self-start border-t border-line pt-4 @4xl:col-start-1 @4xl:row-start-2">{wide ? inside : (
-            <details><summary className="cursor-pointer text-[13px] text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
-          )}</div>
         </section>
 
-        {!looking && <LookCheck />}
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
         <Templates setPeek={setPeek} />
+
+        <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
+          <div className="min-w-0">
+            <h2 id="details-h" className="mb-3 text-[13px] font-semibold text-ink-2">How {t.metadata.name} looks</h2>
+            <Inside t={t} />
+          </div>
+          <div className="min-w-0 border-t border-line pt-4 @4xl:border-t-0 @4xl:border-l @4xl:pl-6 @4xl:pt-0">{wide ? inside : (
+            <details><summary className="cursor-pointer text-[13px] text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
+          )}</div>
+        </section>
+        {!looking && <LookCheck />}
 
         <ThisComputer />
       </div>

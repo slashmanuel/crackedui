@@ -116,10 +116,10 @@ describe("the cloud on the Dashboard", () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
     await screen.findByRole("heading", { level: 1, name: "Dashboard" });
 
-    const cloud = screen.getByRole("button", { name: "CrackedUI cloud chat" });
+    const cloud = screen.getByRole("button", { name: "Cloudy Agent chat" });
     fireEvent.click(cloud);
     expect(cloud.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.change(screen.getByLabelText("Message the cloud"), { target: { value: "lofi" } });
+    fireEvent.change(screen.getByLabelText("Message Cloudy Agent"), { target: { value: "lofi" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(screen.getAllByText("Switched to Lo-fi Room.").length).toBe(2); // the bubble, and the line read out to screen readers
@@ -130,14 +130,14 @@ describe("the cloud on the Dashboard", () => {
     expect(screen.getByText("Undone.")).toBeTruthy();
 
     // a change made elsewhere retires the chat's Undo, so it can't throw that change away
-    fireEvent.change(screen.getByLabelText("Message the cloud"), { target: { value: "pink" } });
+    fireEvent.change(screen.getByLabelText("Message Cloudy Agent"), { target: { value: "pink" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(screen.getByRole("button", { name: "Undo this change" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Arena" }));
     expect(screen.queryByRole("button", { name: "Undo this change" })).toBeNull();
 
-    fireEvent.keyDown(screen.getByLabelText("Message the cloud"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("Message Cloudy Agent"), { key: "Escape" });
     expect(cloud.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(cloud);
     vi.useRealTimers();
@@ -145,23 +145,23 @@ describe("the cloud on the Dashboard", () => {
 });
 
 describe("the cloud on every page", () => {
-  it("waits in its corner on other pages, moves into Describe it, and comes back when you leave", async () => {
+  it("waits in its corner on other pages, moves into Cloudy Agent, and comes back when you leave", async () => {
     const { routes } = await import("./App");
     const router = createMemoryRouter(routes, { initialEntries: ["/studio"] });
     render(<RouterProvider router={router} />);
     await screen.findByRole("heading", { level: 1, name: "Studio" });
-    expect(screen.getByRole("button", { name: "CrackedUI cloud chat" })).toBeTruthy(); // not only on the Dashboard
+    expect(screen.getByRole("button", { name: "Cloudy Agent chat" })).toBeTruthy(); // not only on the Dashboard
     await act(() => router.navigate("/ai"));
-    await screen.findByRole("heading", { level: 1, name: "Describe it" });
-    expect(screen.queryByRole("button", { name: "CrackedUI cloud chat" })).toBeNull(); // it lives in the page now
+    await screen.findByRole("heading", { level: 1, name: "Cloudy Agent" });
+    expect(screen.queryByRole("button", { name: "Cloudy Agent chat" })).toBeNull(); // it lives in the page now
     expect(document.querySelector("[data-cloud-seat]")).toBeTruthy();
     expect(document.documentElement.hasAttribute("data-cloud-entering")).toBe(false); // no animation here, so the page is never left closed
     await act(() => router.navigate("/settings"));
     await screen.findByRole("heading", { level: 1, name: "Settings" });
-    expect(screen.getByRole("button", { name: "CrackedUI cloud chat" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cloudy Agent chat" })).toBeTruthy();
   });
 
-  it("never leaves Describe it closed when the trip can't be made, and drops a reply that would land unseen", async () => {
+  it("never leaves Cloudy Agent closed when the trip can't be made, and drops a reply that would land unseen", async () => {
     const fake = () => ({ finished: new Promise(() => {}), cancel() {} }) as unknown as Animation;
     HTMLElement.prototype.animate = vi.fn(fake); // animations "work", but jsdom lays nothing out, so the seat has no size
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(f, 16));
@@ -171,17 +171,17 @@ describe("the cloud on every page", () => {
       const router = createMemoryRouter(routes, { initialEntries: ["/studio"] });
       render(<RouterProvider router={router} />);
       await screen.findByRole("heading", { level: 1, name: "Studio" });
-      fireEvent.click(screen.getByRole("button", { name: "CrackedUI cloud chat" }));
-      const box = screen.getByRole("textbox", { name: "Message the cloud" });
+      fireEvent.click(screen.getByRole("button", { name: "Cloudy Agent chat" }));
+      const box = screen.getByRole("textbox", { name: "Message Cloudy Agent" });
       fireEvent.change(box, { target: { value: "make it pink" } });
       fireEvent.submit(box.closest("form")!);
       const accent = draft().designTokens.color.accent;
       await act(() => router.navigate("/ai"));
-      await screen.findByRole("heading", { level: 1, name: "Describe it" });
+      await screen.findByRole("heading", { level: 1, name: "Cloudy Agent" });
       await act(() => new Promise((r) => setTimeout(r, 700))); // longer than the reply's 480 ms
       expect(draft().designTokens.color.accent).toBe(accent); // the chat closed, so the reply never came
       expect(document.documentElement.hasAttribute("data-cloud-entering")).toBe(false);
-      expect(screen.queryByRole("button", { name: "CrackedUI cloud chat" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Cloudy Agent chat" })).toBeNull();
     } finally { delete (HTMLElement.prototype as { animate?: unknown }).animate; vi.unstubAllGlobals(); hidden.mockRestore(); }
   });
 
@@ -195,7 +195,7 @@ describe("the cloud on every page", () => {
       const { routes } = await import("./App");
       render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />);
       await screen.findByRole("heading", { level: 1, name: "Settings" });
-      const cloud = screen.getByRole("button", { name: "CrackedUI cloud chat" });
+      const cloud = screen.getByRole("button", { name: "Cloudy Agent chat" });
       await act(() => new Promise((r) => setTimeout(r, 50)));
       expect(cloud.hasAttribute("data-duck")).toBe(false); // nothing under it
       under.push(screen.getAllByRole("radio", { name: "Light" })[0]);

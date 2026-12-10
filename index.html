@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>/* Android or iOS picked on a wide screen: show the app at phone size, in a phone frame (device.html) */
-    try { const os = localStorage.getItem('crackedui-os'), q = new URLSearchParams(location.search);
-      if (!q.has('embed') && (os === 'android' || os === 'ios') && innerWidth >= 700) location.replace('/device.html' + location.search + location.hash); } catch { /* no storage: stay here */ }</script>
   <title>Desktop</title>
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="/assets/crackedui-icon.svg">
   <link rel="alternate icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='8' height='8' rx='2.2' fill='%235fe3cf'/%3E%3Crect x='13' y='3' width='8' height='8' rx='4' fill='%23eef1f6'/%3E%3Crect x='3' y='13' width='8' height='8' rx='2.2' fill='%23eef1f6'/%3E%3Crect x='13' y='13' width='8' height='8' rx='2.2' fill='%23eef1f6'/%3E%3C/svg%3E">
+  <script>/* Android or iOS on a wide screen: show the app at phone size, in a phone frame (device.html) */
+    try { const os = localStorage.getItem('crackedui-os'), q = new URLSearchParams(location.search);
+      if (!q.has('embed') && (os === 'android' || os === 'ios') && innerWidth >= 700) location.replace('/device.html' + location.search + location.hash); } catch { /* no storage: stay here */ }</script>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="onboard.css">
   <link rel="stylesheet" href="studio.css">
@@ -21,6 +21,7 @@
 <body>
   <div id="wallpaper" aria-hidden="true"></div>
   <div id="widget" aria-hidden="true"></div>
+  <div id="icons" aria-label="Desktop folders"></div>
 
   <header class="topbar glass" aria-label="Top bar">
     <div class="tb-left">
@@ -28,9 +29,12 @@
       <nav class="ws-switch" aria-label="Workspaces">
         <span class="ws-indicator" aria-hidden="true"></span>
       </nav>
+      <nav class="mb-menus" id="mb-menus" aria-label="Menu bar"></nav>
     </div>
     <div class="tb-center" id="tb-title"></div>
     <div class="tb-right">
+      <button class="tb-btn tb-studio" id="studio-tb" aria-pressed="false" aria-label="Templates and AI agent panel" title="Templates and AI agent"></button>
+      <button class="tb-btn spot" id="spot-btn" aria-label="Search"></button>
       <button class="tb-btn status" id="status-btn" aria-label="Quick settings" aria-expanded="false" aria-controls="qs-panel"></button>
       <button class="tb-btn clock" id="clock-btn" aria-label="Open calendar" aria-expanded="false" aria-controls="cal-panel"><time id="clock"></time></button>
     </div>
@@ -60,6 +64,17 @@
     <p class="ln-empty" id="ln-empty" role="status" hidden>Nothing matches. Try “notes” or “layout”.</p>
   </section>
 
+  <section class="start glass" id="start" role="dialog" aria-label="Start" hidden>
+    <label class="start-search"><span class="ln-icon" aria-hidden="true"></span><input id="start-q" type="text" autocomplete="off" placeholder="Search for apps, settings and documents"></label>
+    <h3>Pinned</h3>
+    <div class="start-grid" id="start-pinned"></div>
+    <h3>Recommended</h3>
+    <div class="start-rec" id="start-rec"></div>
+    <footer class="start-foot"><span class="start-user"><span class="avatar" aria-hidden="true">G</span>Guest</span><button class="icon-btn" id="start-power" aria-label="Power" aria-haspopup="menu" aria-expanded="false"></button></footer>
+  </section>
+  <div class="snap-pick glass" id="snap-pick" role="group" aria-label="Snap layouts" hidden></div>
+  <div class="snap-preview" id="snap-preview" aria-hidden="true"></div>
+
   <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
     <div class="sheet-head">
       <h2 id="sheet-title">Keyboard shortcuts</h2>
@@ -82,6 +97,38 @@
       <button class="ai-btn primary" id="ai-again">Ask again</button>
     </div>
   </section>
+
+  <aside class="studio glass" id="studio" aria-label="Templates and AI agent" hidden>
+    <header class="st-head">
+      <nav class="st-tabs" aria-label="Sections">
+        <button class="st-tab" data-tab="tpl" aria-current="page">Templates</button>
+        <button class="st-tab" data-tab="agent" aria-current="false">AI agent</button>
+      </nav>
+      <button class="icon-btn" id="studio-close" aria-label="Hide the panel"></button>
+    </header>
+    <div class="st-body" id="studio-body"></div>
+    <div class="agent" id="agent-body" hidden>
+      <ol class="chat" id="chat-log" aria-live="polite" aria-label="Chat with the AI agent">
+        <li class="msg bot"><p>Tell me how you want your desktop. I can switch templates, change the wallpaper, move the taskbar or dock, place the clock, pick widgets and folder styles, open apps and write notes.</p></li>
+      </ol>
+      <div class="chips" id="chat-chips" aria-label="Try one">
+        <button class="chip" data-ask="Switch to Midnight City">Switch to Midnight City</button>
+        <button class="chip" data-ask="Move the taskbar to the left">Move the bar to the left</button>
+        <button class="chip" data-ask="Put the clock on the desktop and add the calendar widget">Clock and calendar on the desktop</button>
+        <button class="chip" data-ask="Make it a cozy rainy night with glass folders">Cozy rainy night</button>
+      </div>
+      <form class="chat-form" id="chat-form">
+        <input id="chat-input" type="text" autocomplete="off" maxlength="600" placeholder="Describe a change" aria-label="Message the AI agent">
+        <button class="ai-btn primary" type="submit">Send</button>
+      </form>
+      <p class="chat-mode" id="chat-mode"></p>
+    </div>
+    <footer class="st-foot">
+      <button class="ai-btn primary" id="st-full">Full screen</button>
+    </footer>
+  </aside>
+  <button class="studio-open glass" id="studio-open" hidden>Templates</button>
+
 
   <script src="app.js"></script>
   <script src="ai.js"></script>

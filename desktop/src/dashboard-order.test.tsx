@@ -17,11 +17,14 @@ const open = async (path: string) => {
 };
 
 describe("the Dashboard's order", () => {
-  it("your theme, then the templates; What's inside folds on a narrow page and This computer is a line at the foot", async () => {
+  it("your theme, then the templates, then the details; What's inside folds on a narrow page and This computer is a line at the foot", async () => {
     await open("/dashboard");
     const theme = screen.getByRole("region", { name: "Midnight City" }), templates = screen.getByRole("region", { name: "Start from a template" });
     expect(theme.compareDocumentPosition(templates) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const inside = within(theme).getByRole("region", { name: "What's inside" });
+    const details = screen.getByRole("region", { name: "How Midnight City looks" });
+    expect(templates.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the details come after the templates
+    expect(within(theme).getByRole("link", { name: "Quick edit" })).toBeTruthy(); // the actions sit with your theme
+    const inside = within(details).getByRole("region", { name: "What's inside" });
     const fold = inside.closest("details")!;
     expect(fold.querySelector("summary")?.textContent).toBe("What's inside, and what it can't do");
     expect(fold.open).toBe(false); // folded until asked for
@@ -60,7 +63,7 @@ describe("the Dashboard's order", () => {
   it("on a page wide enough for two columns, What's inside is open from the first paint", async () => {
     widthIs(56 * 16); // the content box at 56rem, where the two-column layout starts
     await open("/dashboard");
-    const inside = within(screen.getByRole("region", { name: "Midnight City" })).getByRole("region", { name: "What's inside" });
+    const inside = within(screen.getByRole("region", { name: "How Midnight City looks" })).getByRole("region", { name: "What's inside" });
     expect(inside.closest("details")).toBeNull();
     cleanup(); widthIs(56 * 16 - 1);
     await open("/dashboard");

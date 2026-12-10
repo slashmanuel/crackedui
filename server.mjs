@@ -19,6 +19,7 @@ if (LIVE) {
 }
 
 const APPS = ['terminal', 'notes', 'files', 'music', 'monitor', 'settings'];
+const TEMPLATES = ['clear', 'rose', 'graphite', 'snow', 'midnight', 'cloud', 'lofi', 'ink'];
 const hex = { type: 'string', description: '6-digit hex colour like #1a2b3c' };
 const TOOLS = [
   {
@@ -63,6 +64,20 @@ const TOOLS = [
     input_schema: { type: 'object', additionalProperties: false, required: ['workspace'], properties: { workspace: { type: 'integer' } } } },
   { name: 'write_note', description: 'Open Notes (if needed) and add this text at the end. Existing text is kept.', strict: true,
     input_schema: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string' } } } },
+  { name: 'apply_template', description: 'Switch to one of the 8 free templates. It sets wallpaper, colours, widgets, clock, folder style and opens its apps. clear = Clear Sky (basic light), rose = Rose Hills (basic light), graphite (basic dark), snow (basic bright), midnight = Midnight City (coding), cloud = Cloud Nine (writing), lofi = Lo-fi Room (music), ink = Ink & Paper (focus).', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['template'], properties: { template: { type: 'string', enum: TEMPLATES } } } },
+  { name: 'set_os', description: 'Lay the desktop out like Windows (taskbar) or macOS (menu bar and dock).', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['os'], properties: { os: { type: 'string', enum: ['win', 'mac'] } } } },
+  { name: 'set_wallpaper', description: 'Change only the wallpaper to the picture of one template, keeping everything else.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['wallpaper'], properties: { wallpaper: { type: 'string', enum: TEMPLATES } } } },
+  { name: 'set_bar_position', description: 'Move the Windows taskbar (bottom, top, left, right) or the Mac dock (bottom, left, right; never top).', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['position'], properties: { position: { type: 'string', enum: ['bottom', 'top', 'left', 'right'] } } } },
+  { name: 'set_clock', description: 'Where the clock shows: in the bar, big on the desktop, or hidden.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['where'], properties: { where: { type: 'string', enum: ['bar', 'desktop', 'hidden'] } } } },
+  { name: 'set_widgets', description: 'The full list of desktop widgets to show (replaces the current list; empty = none).', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['widgets'], properties: { widgets: { type: 'array', items: { type: 'string', enum: ['weather', 'calendar', 'sys', 'nowplaying'] } } } } },
+  { name: 'set_folders', description: 'How the desktop folders look.', strict: true,
+    input_schema: { type: 'object', additionalProperties: false, required: ['style'], properties: { style: { type: 'string', enum: ['classic', 'flat', 'outline', 'glass'] } } } },
   { name: 'say', description: 'One short sentence back to the user about what you did. Call exactly once.', strict: true,
     input_schema: { type: 'object', additionalProperties: false, required: ['message'], properties: { message: { type: 'string' } } } },
 ];
@@ -73,6 +88,7 @@ How to act:
 - Do everything the request needs in one reply, using as many tool calls as it takes, then call say once.
 - For any look, mood, colour or style request, call set_theme with a coherent, tasteful palette. Keep text readable: in the dark scheme surfaces are dark, in the light scheme they are near white. Blobs should be rich but not neon unless asked.
 - Only open, close or move windows when the request asks for it or clearly implies it (for example "set me up for coding" implies a terminal, notes and the monitor).
+- For a template, the bar, the clock, widgets, folders, the wallpaper picture or Windows/macOS, use those tools, not set_theme. Read the current values from the screen state.
 - Never invent apps: the only apps are terminal, notes, files, music, monitor, settings.
 - If something cannot be done with these tools, say so in the say message.`;
 

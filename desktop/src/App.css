@@ -6,41 +6,43 @@
    is 4.5:1 or more and every control edge 3:1 or more (checked 8 Dec 2026). The theme being edited shows through as the
    blurred wallpaper behind the panels. */
 :root {
-  --bg: #0a0e17;
-  --veil: rgba(9, 13, 22, 0.82); /* dims the wallpaper so text on the panels stays readable */
-  --surface: rgba(18, 24, 38, 0.74);
+  --bg: #060b1c;
+  /* night sky: the wallpaper dimmed under a deep blue, with the cloud's blue glowing in from the top right */
+  --veil: radial-gradient(90% 70% at 88% -12%, rgba(59, 130, 246, 0.28), transparent 62%), radial-gradient(70% 60% at -5% 110%, rgba(37, 99, 235, 0.16), transparent 60%), linear-gradient(180deg, rgba(7, 12, 30, 0.84), rgba(5, 9, 24, 0.92));
+  --surface: rgba(20, 30, 58, 0.6);
   --surface-2: rgba(170, 192, 235, 0.07);
-  --line: rgba(160, 186, 240, 0.11);
+  --line: rgba(170, 200, 255, 0.12);
   --control: #74819a; /* borders that mark a control: 3.5:1 or more against every dark surface (WCAG 1.4.11 asks 3:1) */
   --text: #eef2fa;
   --text-2: #aab4c8;
   --text-3: #8a95ab;
   --accent: #8fb5ff; /* accent text, borders and focus: 7.6:1 or more on the panels */
-  --accent-fill: #2d6bf3; /* the cloud's blue, for filled buttons: white text at 4.66:1 */
+  --accent-fill: #2563eb; /* the landing's blue, for filled buttons: white text at 5.2:1 */
   --on-accent: #ffffff;
   --ok: #62d69a;
   --warn: #f3c26b;
-  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px -10px rgba(0, 0, 0, 0.45);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(0, 0, 0, 0.2), 0 18px 40px -18px rgba(0, 0, 0, 0.55); /* light on the top edge of the glass, then depth */
   --scrim: rgba(4, 8, 18, 0.62); /* behind a dialog: the page steps back but stays recognisable */
   --btn-edge: rgba(255, 255, 255, 0.2); /* a button's edge: lighter than an input's --control, clearly more than a card's --line */ /* light catching the top edge, and depth */
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg: #f5f7fc;
-  --veil: rgba(245, 247, 252, 0.94); /* the wallpaper only tints the page, so light mode reads crisp, not foggy */
-  --surface: #ffffff;
-  --surface-2: rgba(29, 64, 150, 0.06);
-  --line: rgba(29, 52, 120, 0.11);
+  --bg: #eef6ff;
+  /* the landing's sky: pale at the bottom, sky blue drifting in from the top corners; the wallpaper only tints it */
+  --veil: radial-gradient(90% 70% at 88% -15%, rgba(185, 224, 255, 0.92), transparent 62%), radial-gradient(60% 50% at 0% -5%, rgba(214, 236, 255, 0.85), transparent 60%), linear-gradient(180deg, rgba(244, 250, 255, 0.93), rgba(250, 252, 255, 0.96));
+  --surface: #ffffff; /* the landing's cards are plain white, lifted by a blue-tinted shadow */
+  --surface-2: #f1f7ff; /* the landing's --card-2 */
+  --line: rgba(11, 27, 58, 0.08);
   --control: #717c92; /* 3.7:1 or more on every light surface */
-  --text: #0d1526;
+  --text: #0b1b3a;
   --text-2: #45506a;
-  --text-3: #5a6580;
-  --accent: #1f56d6;
-  --accent-fill: #2d6bf3;
+  --text-3: #56617c;
+  --accent: #1d4ed8;
+  --accent-fill: #2563eb; /* the landing's --brand */
   --on-accent: #ffffff;
   --ok: #18774a;
   --warn: #8a5800;
-  --edge: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -16px rgba(29, 52, 120, 0.16); /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(37, 99, 235, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
   --scrim: rgba(13, 21, 38, 0.32);
   --btn-edge: rgba(15, 23, 42, 0.22);
   color-scheme: light;
@@ -139,8 +141,13 @@
   --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --font-sans: "Figtree Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Figtree Variable", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* softer corners everywhere: rounded-md fields, rounded-lg rows, rounded-xl cards, rounded-2xl big panels */
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px; /* the landing's card radius */
 }
 .bg-accent-fill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); } /* a lit top edge, nothing more */
 
@@ -148,7 +155,7 @@
    32px high, or 28px (btn-sm) in rows inside cards. In the components layer, so a utility on the element still wins. */
 @layer components {
   /* one radius for every button; colour moves calmly (150 ms), the press is quick (120 ms) and springs back when let go */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px;
     font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--text-2);
     transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out, filter 150ms ease-out, transform 240ms var(--spring); }
   /* primary: lit from above, a soft glow of its own blue under it */
@@ -159,6 +166,7 @@
   [data-theme="light"] .btn-secondary { background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(15, 23, 42, 0.06); }
   .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
   .btn-icon { width: 32px; padding: 0; }
+  .btn-sm.btn-icon { width: 28px; }
   .btn:is(:disabled, [aria-disabled="true"]) { opacity: 0.4; cursor: not-allowed; box-shadow: none; } /* solid edge, never dashed */
   /* hover only where there is a real pointer: a tap on a touch screen leaves no stuck hover colour */
   @media (hover: hover) and (pointer: fine) {
@@ -185,8 +193,6 @@
 @media (prefers-reduced-transparency: reduce) { .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; } } /* after .scrim, so it wins */
 
 /* light mode: a solid sidebar, and the sliding pill under the current page tinted lighter on white (accent text stays above 4.5:1) */
-[data-theme="light"] aside { background: #edf1f8; }
-[data-theme="light"] aside [data-pill] { background: color-mix(in oklab, var(--accent-fill) 10%, #ffffff); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent); }
 
 /* Light effects, for slower computers (Settings, Effects). Blur is the costliest thing a page can ask an old graphics chip
    for, so it goes everywhere, inline styles included; so do the endless bob and the full-screen wipes. Panels that relied on
@@ -376,3 +382,123 @@ label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-v
 /* Look Guard's card rises into place; the reduced-motion rule above makes it appear at once */
 .guard-in { animation: guard-in 420ms var(--spring) both; }
 @keyframes guard-in { from { opacity: 0; translate: 0 10px; } }
+/* Drop-down menus wear the same skin as the text fields beside them: the field keeps its border and fill from its classes,
+   and loses only the browser's own bevel and arrow for a quiet chevron in the secondary text colour. 30 px tall, so a
+   select lines up with the 28-32 px buttons and stays easy to hit. Unlayered on purpose: it must outrank px-2 on the right. */
+select:not([multiple]) { -webkit-appearance: none; appearance: none; min-height: 30px; padding-right: 26px; border-radius: 10px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23aab4c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.75 6 2.5l2.5 2.25M3.5 7.25 6 9.5l2.5-2.25'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 12px;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
+[data-theme="light"] select:not([multiple]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%234a5468' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.75 6 2.5l2.5 2.25M3.5 7.25 6 9.5l2.5-2.25'/%3E%3C/svg%3E"); }
+@media (hover: hover) and (pointer: fine) { select:not([multiple], :disabled):hover { border-color: color-mix(in oklab, var(--control), var(--text) 30%); } }
+select:disabled { cursor: not-allowed; }
+@media (forced-colors: active) { select:not([multiple]) { -webkit-appearance: auto; appearance: auto; background-image: none; padding-right: 8px; } }
+
+/* The sidebar list fades where it slides under the brand row and the Appearance footer, instead of being cut by a hard
+   line, and only on a side that has more to scroll to (a scroll timeline drives the two fades; without one, the bottom
+   fade stays on, since the list is taller than the window on most screens). */
+@property --nav-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --nav-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+aside nav { scroll-padding-block: 28px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--nav-top), #000 calc(100% - var(--nav-bottom)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--nav-top), #000 calc(100% - var(--nav-bottom)), transparent); }
+@supports (animation-timeline: scroll()) {
+  aside nav { animation: nav-edges linear both; animation-timeline: scroll(self); }
+  @keyframes nav-edges { 0% { --nav-top: 0px; --nav-bottom: 28px; } 8% { --nav-top: 20px; } 92% { --nav-bottom: 28px; } 100% { --nav-top: 20px; --nav-bottom: 0px; } }
+}
+@supports not (animation-timeline: scroll()) { aside nav { --nav-bottom: 28px; } }
+@media (forced-colors: active) { aside nav { -webkit-mask-image: none; mask-image: none; } }
+
+
+/* The sidebar floats: a glass panel inset from the window's edges with the sky showing around it, instead of a strip
+   fused to the left side. The current page is a tinted, lit pill with its name in the accent. (The phone drawer keeps its own frame.) */
+@media (min-width: 640px) {
+  aside:not(dialog aside) { margin: 10px 0 10px 10px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+    background: color-mix(in oklab, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%);
+    box-shadow: var(--edge); }
+  [data-theme="light"] aside:not(dialog aside) { background: rgba(255, 255, 255, 0.62); border-color: rgba(255, 255, 255, 0.9); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(11, 27, 58, 0.05), 0 24px 60px -28px rgba(37, 99, 235, 0.3); }
+}
+aside [data-pill] { border-radius: 10px; }
+:root:not([data-theme="light"]) aside [data-pill] { background: color-mix(in oklab, var(--accent-fill) 26%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent); }
+aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+@media (prefers-reduced-transparency: reduce) { aside:not(dialog aside), [data-theme="light"] aside:not(dialog aside) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); } }
+@media (forced-colors: active) { aside:not(dialog aside) { border: 1px solid CanvasText; } }
+
+/* the cloud pointer (cloud-cursor.ts): the system cursor hides only while the cloud is drawn */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.cur-cloud, .cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; will-change: transform; }
+/* the cloud's trail (cur-wisp): a soft mini cloud, three feathered puffs over a faint blue haze, so it shows on the light sky and on
+   dark pages alike */
+.cur-wisp { position: fixed; left: 0; top: 0; z-index: 9998; width: 32px; height: 22px; margin: -11px 0 0 -16px; pointer-events: none; opacity: 0; will-change: transform, opacity;
+  background:
+    radial-gradient(7px 7px at 9px 14px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(9px 9px at 16px 9px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(7px 7px at 23px 13px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(16px 10px at 16px 13px, rgba(110, 160, 255, 0.4), rgba(110, 160, 255, 0) 100%); }
+@media (forced-colors: active) { .cur-wisp { display: none; } }
+.cur-cloud { width: 38px; height: 28px; margin: -16px 0 0 -19px; transform-origin: 19px 16px; transition: opacity 160ms ease-out; filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.3)); }
+.cur-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; transition: opacity 180ms ease-out; }
+.cur-cloud.is-hot svg { opacity: 0.45; } /* over a button the glass clears so the label reads through it; the eyes stay */
+.cur-eyes { position: absolute; left: 51%; top: 60%; display: flex; gap: 4px; margin: -4.25px 0 0 -6px; will-change: transform; }
+.cur-eyes i { width: 4px; height: 8.5px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, #2f6bff); transition: transform 160ms ease-out; }
+.cur-cloud.is-hot .cur-eyes i { transform: scaleY(0.4); } /* a happy squint over anything you can press */
+.cur-puff { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #d4e7ff 70%); box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25); }
+/* still for a moment: a slow float and a blink every few seconds; both stop the instant the pointer moves */
+.cur-cloud.is-idle svg { animation: cur-float 3.2s ease-in-out infinite; }
+.cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s ease-in-out infinite; transform-origin: 50% 60%; }
+@keyframes cur-float { 50% { translate: 0 -1.5px; } }
+@keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
+@media (forced-colors: active) { .cur-cloud, .cur-puff { display: none; } .has-cursor, .has-cursor * { cursor: auto !important; } }
+
+/* ---------- Light, the main look: the landing page's sky ----------
+   Pale sky at the top, white at the bottom, a bank of soft clouds along the foot of the window and two small ones drifting
+   high up, all painted as gradients (no image, no animation). The theme's wallpaper stays out of it: the page is the sky. */
+[data-theme="light"] .backdrop { background: linear-gradient(180deg, #cde6ff 0%, #e4f2ff 28%, #f4f9ff 58%, #ffffff 100%); }
+[data-theme="light"] .backdrop > div { display: none; }
+[data-theme="light"] .backdrop::after {
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.75) 60%, transparent) 78% 7% / 220px 90px no-repeat,
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.7) 60%, transparent) 84% 4% / 140px 80px no-repeat,
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6) 60%, transparent) 30% 12% / 180px 70px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 2% 104% / 520px 300px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 26% 108% / 560px 320px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 52% 104% / 600px 300px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 78% 108% / 560px 330px no-repeat,
+    radial-gradient(closest-side, #fff 70%, transparent) 100% 104% / 520px 300px no-repeat,
+    linear-gradient(to top, #fff 0, rgba(255, 255, 255, 0) 120px);
+}
+
+/* titles weigh what the landing's do: heavy and tight on the page, bold on a card */
+main h1 { font-weight: 800; letter-spacing: -0.035em; }
+main h2 { font-weight: 700; letter-spacing: -0.02em; }
+[data-theme="light"] main h1 { color: #0b1b3a; }
+
+@layer components {
+  /* the landing's buttons: the primary is the cloud blue with a lit rim, the secondary a pane of white glass */
+  [data-theme="light"] .btn-primary {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--accent-fill) 92%, #fff), var(--accent-fill) 30%, var(--accent-fill) 62%, color-mix(in oklab, var(--accent-fill) 88%, #000));
+    text-shadow: 0 1px 1px rgba(0, 20, 80, 0.25);
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.7), inset 0 -1px 1px rgba(0, 20, 80, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 16px -4px color-mix(in oklab, var(--accent-fill) 60%, transparent);
+  }
+  [data-theme="light"] .btn-secondary {
+    color: var(--text); border-color: rgba(255, 255, 255, 0.95);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.8) 45%, rgba(225, 239, 255, 0.85));
+    box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgba(37, 99, 235, 0.14), 0 0 0 1px rgba(11, 27, 58, 0.07), 0 6px 16px -6px rgba(37, 99, 235, 0.22);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-theme="light"] .btn-primary:not(:disabled, [aria-disabled="true"]):hover { filter: none; box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(0, 20, 80, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 10px 24px -8px color-mix(in oklab, var(--accent-fill) 75%, transparent); }
+    [data-theme="light"] .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.9) 45%, rgba(225, 239, 255, 0.95)); box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgba(37, 99, 235, 0.16), 0 0 0 1px rgba(11, 27, 58, 0.08), 0 10px 22px -8px rgba(37, 99, 235, 0.3); }
+  }
+}
+/* the sidebar is the landing's nav bar: white glass with a bright edge, floating over the sky */
+@media (min-width: 640px) {
+  [data-theme="light"] aside:not(dialog aside) { background: rgba(255, 255, 255, 0.72); border-color: rgba(255, 255, 255, 0.95);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(11, 27, 58, 0.05), 0 18px 50px -20px rgba(37, 99, 235, 0.28); }
+}
+[data-theme="light"] aside [data-pill] { background: linear-gradient(180deg, #ffffff, #eaf3ff); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(37, 99, 235, 0.16), 0 4px 12px -4px rgba(37, 99, 235, 0.3); }
+@media (prefers-reduced-transparency: reduce) { [data-theme="light"] .backdrop::after { background: none; } }
+@media (forced-colors: active) { [data-theme="light"] .backdrop::after { background: none; } }
+/* the cloud button on the pale sky: the landing's soft blue shadow under it, so white on white still reads as a cloud */
+[data-theme="light"] .cloud-button > span { filter: drop-shadow(0 8px 16px rgba(37, 99, 235, 0.28)) drop-shadow(0 1px 2px rgba(11, 27, 58, 0.12)); }
+[data-lite][data-theme="light"] .cloud-button > span { filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.35)); }
+/* the muted primary on the welcome screen stays muted in light too: no lit rim, glow or text shadow */
+[data-theme="light"] .welcome ~ section .btn-primary, [data-theme="light"] .welcome ~ section .btn-primary:hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }
