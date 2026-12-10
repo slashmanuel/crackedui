@@ -21,10 +21,10 @@ pub struct Hot(pub Mutex<std::collections::HashMap<String, [f64; 4]>>);
 /// For `hot`, measured from the window's own top left corner.
 #[derive(Deserialize, Clone, Copy)]
 pub struct Place {
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) w: f64,
+    pub(crate) h: f64,
 }
 
 #[derive(Serialize)]
