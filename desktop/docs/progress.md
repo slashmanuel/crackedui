@@ -4,6 +4,30 @@
 
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 
+## Fixes from a fresh review of the eight new modules, 10 Dec 2026
+
+A reviewer who hadn't seen the work read all of it. Five things it found are fixed. When the launcher opens Start, Quick settings or a window, focus now lands on that panel's button instead of getting lost. While the hidden-icons flyout is open, the dock under it can't be clicked through. The time-of-day wallpaper no longer fades in from blank when a page opens, and no longer flashes the morning picture when you turn it on late in the day. A slot's time field now lets you type through another slot's time and only goes back when you leave the field.
+
+Checked: each fix has a test that failed before the fix and passes after it.
+
+## Notification panel, 9 Dec 2026
+
+The app can now draw its own notification panel. Click the taskbar clock in the full-size view and a panel opens with three sample notifications and a small month calendar, in your theme's colours. Escape, a second click or a click on the desktop closes it. A new Notification panel page turns it on or off and sets its colours. Turning it off takes the theme back to its older format. A Mac keeps its own Notification Centre.
+
+Checked: 15 new tests, three deliberate breaks caught, type check clean, browser at 1280 and 520 px.
+
+## Island, 9 Dec 2026
+
+The island is a small pill at the top of the screen, in your theme's colours. At rest it only shows icons for what it watches: music, volume and battery. It grows for two seconds when you scroll the volume or when charging starts, stops or runs low, and it grows when you point at it. Turn it on from the Island page or the Studio. Turning it off takes it out of the theme, so the file goes back to its older format.
+
+Checked: 22 island tests and the full suite pass, 8 deliberate breaks caught, looked at in a real browser at 1280 and 500 wide, in both colour schemes and with reduced motion on.
+
+## Dock magnification, 9 Dec 2026
+
+Dock icons can now grow under the pointer, like a Mac dock. In View full size, the icon you point at swells to the size you chose, its neighbours swell a little less, and they settle back when you move away. A switch on the Dock page, Grow icons under the pointer, turns it on, and a slider sets how big, from 110 to 200 percent. Keyboard focus grows an icon too, and with reduced motion nothing grows. Turning it off removes the setting, so the file goes back to its older format.
+
+Checked: unit tests for the size curve, the Dock page control and the full-size view; five deliberate breaks, all caught; mouse sweeps in headless Chrome at 1280 and 760 wide with a bottom dock and a side dock, with no frame over 20 ms.
+
 ## The first visit asks about the computer first, and Cloud Nine gets a deeper pink, 9 Dec 2026
 
 Shimul agreed to both. On a first visit, "Which computer is this for?" now sits above the theme quiz, so the quiz's previews are drawn for the right system from the start. Cloud Nine's pink went from #ff6fb5 to #ec2f8a, the same hue a few steps darker. Its dock icons were at 2.4:1 against the dock and now reach 3.26:1, measured the way the app draws the dock: its pale surface at 80% over the clouds behind it. The landing page uses the new pink too.
