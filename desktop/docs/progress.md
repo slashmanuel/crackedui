@@ -3,6 +3,7 @@
 ## Waiting on Shimul
 
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
+- **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
 ## Fixes from a fresh review of the eight new modules, 10 Dec 2026
 

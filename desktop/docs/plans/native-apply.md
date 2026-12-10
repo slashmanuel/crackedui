@@ -1,6 +1,6 @@
 # Applying a theme to the real screen, so it feels built in
 
-Date: 10 Dec 2026. Status: a proposal. It needs a yes from Shimul and Manuel before any native code is written.
+Date: 10 Dec 2026. Status: Shimul approved the plan on 10 Dec 2026. Manuel's yes is still needed before any native code is written, and decisions 2 to 8 below are still open.
 
 ## The goal
 
