@@ -29,6 +29,7 @@ export const HOW: Record<string, string> = {
   windows: "The border colour and corners of the app's own windows. Other apps keep their usual look.",
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
   wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files.",
+  system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them, and the desktop app can't apply them to Windows yet.",
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Windows font.",
   sounds: "Add .wav files, then pick one for each moment: a click, a panel opening or closing, a notification.",
   widgets: "Pick a kind, such as Clock, Weather or Note, then one of its looks, and the widget appears in the preview. From a link adds a widget someone shared.",

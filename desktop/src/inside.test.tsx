@@ -27,14 +27,14 @@ describe("what's inside a theme", () => {
     for (const t of shipped) {
       const s = inside(t);
       expect(s.parts[0]).toBe("Wallpaper");
-      expect(s.parts.length + s.leavesAlone.length).toBe(14 + s.parts.filter((p) => ["Side rail", "Dashboard", "Screen frame", "Motion", "Island", "Window layout"].includes(p)).length);
+      expect(s.parts.length + s.leavesAlone.length).toBe(15 + s.parts.filter((p) => ["Side rail", "Dashboard", "Screen frame", "Motion", "Island", "Window layout"].includes(p)).length);
       expect(s.files.reduce((n, f) => n + parseInt(f), 0)).toBe(t.assets.length);
       expect(s.pins).toBe(t.components.reduce((n, c) => n + ("pinned" in c.props ? c.props.pinned.length : 0), 0));
     }
     expect(inside(TEMPLATES[0])).toMatchObject({ parts: ["Wallpaper", "Dock", "Clock"], pins: 0, webSearch: false });
-    expect(inside(fx("format-2-every-part"))).toMatchObject({ leavesAlone: ["Desktop", "Desktop shortcuts", "Widgets", "Notification panel"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)"] });
-    expect(inside(fx("format-3-every-part"))).toMatchObject({ leavesAlone: ["Notification panel"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)", "1 icon (.png)"], opens: 2, links: 1 });
-    expect(inside(fx("format-4-every-part"))).toMatchObject({ leavesAlone: ["Notification panel"] }); // format 6 added it after these files
+    expect(inside(fx("format-2-every-part"))).toMatchObject({ leavesAlone: ["Desktop", "Desktop shortcuts", "Widgets", "Notification panel", "Windows look"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)"] });
+    expect(inside(fx("format-3-every-part"))).toMatchObject({ leavesAlone: ["Notification panel", "Windows look"], files: ["1 picture (.jpg)", "2 cursors (.ani, .cur)", "1 sound (.wav)", "1 icon (.png)"], opens: 2, links: 1 });
+    expect(inside(fx("format-4-every-part"))).toMatchObject({ leavesAlone: ["Notification panel", "Windows look"] }); // formats 6 and 7 added these after the files
     expect(inside(fx("format-4-every-part")).parts).toEqual(expect.arrayContaining(["Side rail", "Dashboard", "Screen frame", "Motion"]));
     expect(inside(fx("no-components")).parts).toEqual(["Wallpaper"]);
     expect(inside(fx("with-pinned")).pins).toBe(2);
@@ -52,6 +52,15 @@ describe("what's inside a theme", () => {
     const r = useLibrary.getState().importBytes(new TextEncoder().encode(JSON.stringify(fx("with-pinned"))), "pins.crackedui.json");
     expect(r.ok).toBe(true);
     expect(inside(useLibrary.getState().items[0].theme).pins).toBe(0);
+  });
+
+  it("names Windows' own look when a theme sets it, and counts its lock screen picture as used", () => {
+    const t = structuredClone(TEMPLATES[0]), pic = { ...t.assets[0], id: "lock", sha256: "b".repeat(64) };
+    t.assets.push(pic);
+    expect(inside(t)).toMatchObject({ unused: 1 });
+    t.system = { lockScreen: "lock", appearance: { windows: "dark", apps: "dark" } };
+    expect(inside(t)).toMatchObject({ parts: ["Wallpaper", "Dock", "Clock", "Windows look"], files: ["2 pictures (.jpg)"], unused: 0 });
+    expect(inside(t).leavesAlone).not.toContain("Windows look");
   });
 
   it("counts only the files a theme uses, so Files never contradicts Leaves alone", () => {
@@ -126,7 +135,7 @@ describe("previewing templates with the keyboard", () => {
     const box = screen.getByRole("region", { name: "What's inside" });
     expect(within(box).getByText(/2 cursors \(\.ani, \.cur\)/)).toBeTruthy();
     expect(within(box).getByText(/No pinned apps\. Importing a theme file always leaves pinned apps out/)).toBeTruthy();
-    expect(inside(useLibrary.getState().items[0].theme).leavesAlone).toEqual(["Notification panel"]); // a format 3 file can't style format 6's panel
+    expect(inside(useLibrary.getState().items[0].theme).leavesAlone).toEqual(["Notification panel", "Windows look"]); // a format 3 file has neither format 6's panel nor format 7's Windows look
     expect(within(box).getByText(/^3 desktop shortcuts: 2 to programs or folders on this computer and 1 to web pages\. Importing a theme file brings them in switched off\./)).toBeTruthy();
   });
 });

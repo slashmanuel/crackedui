@@ -254,10 +254,11 @@ export function Pictures({ name, value, onChange, compact }: { name: string; val
   );
 }
 
-/** Pick the wallpaper from the pictures that ship with the app and your own; add one right here. */
-export function WallpaperPicker({ name, t, onPick, compact }: { name: string; t: Theme; onPick: (a: Theme["assets"][number]) => void; compact?: boolean }) {
-  const mine = usePictures((s) => s.items), urls = usePictures((s) => s.urls), ready = usePictures((s) => s.ready), cur = wallOf(t)?.sha256;
-  const lost = ready && cur && !knownPicture(cur) ? wallOf(t)!.file : null; // a theme from someone else can name a picture you don't have
+/** Pick the wallpaper from the pictures that ship with the app and your own; add one right here. `current` picks for another
+ *  picture than the wallpaper (the lock screen's sha256, or null for none), and leaves out the missing-wallpaper note. */
+export function WallpaperPicker({ name, t, onPick, compact, current }: { name: string; t: Theme; onPick: (a: Theme["assets"][number]) => void; compact?: boolean; current?: string | null }) {
+  const mine = usePictures((s) => s.items), urls = usePictures((s) => s.urls), ready = usePictures((s) => s.ready), cur = current === undefined ? wallOf(t)?.sha256 : current;
+  const lost = current === undefined && ready && cur && !knownPicture(cur) ? wallOf(t)!.file : null; // a theme from someone else can name a picture you don't have
   const file = useRef<HTMLInputElement>(null), [said, setSaid] = useState({ text: "", n: 0 });
   const all = [
     ...BUILT_IN.map((p) => ({ key: p.asset.sha256, name: p.name, url: shippedWall(p.asset.file, true), asset: p.asset })),

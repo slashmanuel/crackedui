@@ -5,6 +5,16 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## Windows look and theme format 7, 10 Dec 2026
+
+A theme can now say what Windows draws itself: light or dark, the accent colour and the lock screen picture. The new Windows look page sets them. Light or dark works like Windows Settings, with Custom for a dark taskbar and light apps. The accent starts linked to the theme's own accent. The lock screen starts as the wallpaper, shows a sketch with the time, and can be any picture you have. Any of these makes the file format 7, and turning all of them off puts it back. The desktop app will set them in Windows once it can apply themes (step 1 of [plans/native-apply.md](plans/native-apply.md)). Details: [format-v7-proposal.md](format-v7-proposal.md).
+
+A fresh reviewer found two problems before this was committed. Both are fixed. A lock screen picture missing from this computer now says so, on the page and when you delete it in Files. The copy no longer promises an Apply that isn't built. Picking a new wallpaper, from any page or from the time-of-day schedule, keeps the lock screen's picture, even though every shipped picture has the same id.
+
+Checked: 968 tests pass and the type check is clean. Each new rule was broken on purpose and its test failed. Chrome at 1280 and 500 px (the app's narrowest) showed no console errors and no sideways scroll.
+
+Not checked: Windows itself. Nothing is applied until the native app builds.
+
 ## Fixes from a fresh review of the eight new modules, 10 Dec 2026
 
 A reviewer who hadn't seen the work read all of it. Five things it found are fixed. When the launcher opens Start, Quick settings or a window, focus now lands on that panel's button instead of getting lost. While the hidden-icons flyout is open, the dock under it can't be clicked through. The time-of-day wallpaper no longer fades in from blank when a page opens, and no longer flashes the morning picture when you turn it on late in the day. A slot's time field now lets you type through another slot's time and only goes back when you leave the field.

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import "./zod-setup"; // first, so zod is set up before this file makes its schemas
 import { z } from "zod";
 import { TEMPLATES, type Theme } from "./schema/theme";
-import { BUILT_IN } from "./pictures";
+import { BUILT_IN, setWallpaperTo } from "./pictures";
 
 /*
  * The wallpaper by time of day: up to four slots, each with the time it starts and a picture. An app setting kept on this
@@ -48,8 +48,7 @@ export function slotsNow(slots: Slot[], now: Date) {
 /** The same theme with another picture as its wallpaper. The scene of a living wallpaper is keyed to the picture, so it follows. */
 export function withPicture(t: Theme, a: Asset): Theme {
   const c = structuredClone(t);
-  c.assets = [...c.assets.filter((x) => x.id !== a.id), { ...a }];
-  c.displays[0].wallpaper.asset = a.id;
+  setWallpaperTo(c, a); // keeps the lock screen's picture, which can share the id "wall" with a shipped one
   return c;
 }
 

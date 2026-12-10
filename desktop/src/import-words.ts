@@ -15,7 +15,7 @@ const SAFE = "Nothing in it was run.";
 const PART: Record<string, string> = {
   metadata: "its name and details", designTokens: "its colours, fonts and sizes", displays: "its wallpaper and screen", components: "the parts of its desktop",
   assets: "its list of files", windows: "its window style", cursor: "its cursor", sounds: "its sounds", desktop: "its desktop icons", shortcuts: "its shortcuts",
-  edge: "its edge shell", motion: "its motion", widgets: "its widgets", compatibility: "its version details", schemaVersion: "its version details",
+  edge: "its edge shell", motion: "its motion", layout: "its window layout", system: "its Windows look", widgets: "its widgets", compatibility: "its version details", schemaVersion: "its version details",
   file: "the file's top level", // an unknown key at the top, or a rule over the whole theme
 };
 

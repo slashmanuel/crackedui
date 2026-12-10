@@ -9,9 +9,9 @@ beforeAll(() => {
 });
 
 describe("module registry", () => {
-  it("has 28 modules with unique ids in known sections", () => {
-    expect(MODULES).toHaveLength(28);
-    expect(new Set(MODULES.map((m) => m.id)).size).toBe(28); // the island and the notification panel each added one
+  it("has 29 modules with unique ids in known sections", () => {
+    expect(MODULES).toHaveLength(29);
+    expect(new Set(MODULES.map((m) => m.id)).size).toBe(29); // the island, the notification panel and Windows look each added one
     for (const m of MODULES) {
       expect(SECTIONS).toContain(m.section);
       expect(m.about.length).toBeGreaterThan(10);

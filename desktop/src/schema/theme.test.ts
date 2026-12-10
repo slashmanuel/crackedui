@@ -11,7 +11,7 @@ const BLAME: Record<string, string> = {
   "unknown-key": "components.0.props", "unknown-top-key": "file", "colour-not-hex": "designTokens.color.accent",
   "style-colour-not-hex": "components.0.style.accent", "wallpaper-escapes-folder": "assets.0.file", "wallpaper-full-path": "assets.0.file",
   "wallpaper-not-image": "assets.0.file", "wallpaper-device-name": "assets.0.file", "asset-bad-hash": "assets.0.sha256",
-  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-7": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
+  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-8": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
   "newer-app": "compatibility.minimumAppVersion", "wrong-format": "format", "missing-displays": "displays", "two-displays": "displays",
   "display-ref-missing": "components.0.display", "icon-size-too-big": "components.0.props.iconSize", "radius-not-whole": "designTokens.radius.md",
   "pinned-not-exe": "components.0.props.pinned.0.path", "pinned-relative-path": "components.0.props.pinned.0.path",
@@ -56,7 +56,7 @@ describe("theme contract v1", () => {
   });
 
   it("explains a theme that is too new instead of listing unknown keys", () => {
-    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 7, somethingNew: true };
+    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 8, somethingNew: true };
     expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer CrackedUI/)] });
   });
 
@@ -115,6 +115,26 @@ describe("theme contract v1", () => {
     const { LAYOUTS, GAPS } = await import("../layouts"); // the file can name only layouts and gaps the app has
     expect(LAYOUTS.map((l) => l.id)).toEqual(["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"]);
     expect(GAPS.map((g) => g.v)).toEqual([0, 8, 16]);
+  });
+
+  it("reads Windows' own look (light or dark, accent, lock screen) as format 7, and checks what it points at", () => {
+    const t = structuredClone(TEMPLATES[0]);
+    expect(settleVersion(structuredClone(t)).schemaVersion).toBeLessThan(7);
+    const wall = t.displays[0].wallpaper.asset;
+    const v7 = settleVersion({ ...structuredClone(t), system: { appearance: { windows: "dark", apps: "light" }, accent: "#ec2f8a", lockScreen: wall } } as Theme);
+    expect(v7.schemaVersion).toBe(7);
+    expect(checkTheme(v7)).toEqual({ ok: true, theme: expect.anything() });
+    // each part is optional on its own, but an empty block says nothing
+    expect(checkTheme(settleVersion({ ...structuredClone(t), system: { accent: "#ec2f8a" } } as Theme)).ok).toBe(true);
+    expect(checkTheme(settleVersion({ ...structuredClone(t), system: {} } as Theme))).toMatchObject({ ok: false, problems: [expect.stringMatching(/^system:/)] });
+    expect(checkTheme({ ...v7, schemaVersion: 6 })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^schemaVersion: this theme sets Windows' own look/)] });
+    expect(checkTheme({ ...v7, system: { appearance: { windows: "dim", apps: "light" } } }).ok).toBe(false);
+    expect(checkTheme({ ...v7, system: { appearance: { windows: "dark" } } }).ok).toBe(false); // both modes, as Windows has both
+    expect(checkTheme({ ...v7, system: { lockScreen: "nope" } })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^system\.lockScreen: no asset called "nope"/)] });
+    const withCursor = { ...v7, assets: [...v7.assets, { id: "arrow", kind: "cursor", file: "arrow.cur", sha256: "a".repeat(64), bytes: 10 }], system: { lockScreen: "arrow" } };
+    expect(checkTheme(withCursor)).toMatchObject({ ok: false, problems: [expect.stringMatching(/^system\.lockScreen: "arrow" is a cursor, not a picture/)] });
+    expect(checkTheme({ ...v7, system: { accent: "{color.nope}" } })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^system\.accent: there's no token called/)] });
+    expect(checkTheme({ ...v7, system: { accent: "#ec2f8a", extra: 1 } }).ok).toBe(false);
   });
 
   it("follows token links, and leaves literals alone", () => {
