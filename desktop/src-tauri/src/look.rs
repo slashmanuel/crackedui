@@ -172,6 +172,24 @@ pub fn set_modes(windows: Mode, apps: Mode) -> Result<(), String> {
     Ok(())
 }
 
+/// Look Guard: which parts of the look differ now from right after the last apply. Windows updates are known to reset the
+/// wallpaper and accent, and a change in Settings counts too. The accent is compared by its base colour and whether Windows
+/// picks it from the wallpaper, not by the shade table, which Windows may work out again on its own.
+pub fn drift(applied: &Saved, now: &Saved) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if !applied.wallpaper.eq_ignore_ascii_case(&now.wallpaper) || applied.style != now.style || applied.tile != now.tile {
+        out.push("wallpaper");
+    }
+    if (applied.system_light, applied.apps_light) != (now.system_light, now.apps_light) {
+        out.push("mode");
+    }
+    let accent = |s: &Saved| s.accent.as_ref().map(|a| (a.menu, a.auto));
+    if accent(applied) != accent(now) {
+        out.push("accent");
+    }
+    out
+}
+
 /// Puts each part back even when another fails. Ok carries a note for what can never come back (the old wallpaper's file
 /// was deleted since); Err says what failed and may work on a second try.
 pub fn restore(s: &Saved) -> Result<Option<String>, String> {

@@ -128,6 +128,19 @@ pub fn take_before(d: &Path) -> Option<Saved> {
     s
 }
 
+/// What Windows showed right after the last apply, for Look Guard. A failed read keeps no record, so the guard stays quiet
+/// rather than guessing.
+const APPLIED: &str = "applied-look.json";
+pub fn keep_applied(d: &Path, now: Result<Saved, String>) {
+    match now.ok().and_then(|s| serde_json::to_vec(&s).ok()) {
+        Some(j) => { let _ = std::fs::write(d.join(APPLIED), j); }
+        None => { let _ = std::fs::remove_file(d.join(APPLIED)); }
+    }
+}
+pub fn read_applied(d: &Path) -> Option<Saved> {
+    serde_json::from_slice(&std::fs::read(d.join(APPLIED)).ok()?).ok()
+}
+
 fn stamp() -> u128 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis()).unwrap_or(0)
 }
@@ -187,6 +200,35 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
     }
+    keep_applied(&d, look::current());
+    Ok(())
+}
+
+/// Look Guard: the parts Windows changed since the last apply ("wallpaper", "mode", "accent"); none when nothing was applied.
+#[tauri::command]
+pub async fn look_drift(app: tauri::AppHandle) -> Result<Vec<&'static str>, String> {
+    let d = dir(&app)?;
+    let Some(applied) = read_applied(&d) else { return Ok(Vec::new()) };
+    Ok(look::drift(&applied, &look::current()?))
+}
+
+/// Put the applied look back. The applied wallpaper's file is the newest kept, so it's still there.
+#[tauri::command]
+pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let d = dir(&app)?;
+    let applied = read_applied(&d).ok_or("there's no applied look saved")?;
+    let note = look::restore(&applied)?;
+    keep_applied(&d, look::current());
+    Ok(note)
+}
+
+/// Keep the look as Windows has it now: it becomes what Look Guard compares with.
+#[tauri::command]
+pub async fn look_accept(app: tauri::AppHandle) -> Result<(), String> {
+    let d = dir(&app)?;
+    if read_applied(&d).is_some() {
+        keep_applied(&d, look::current());
+    }
     Ok(())
 }
 
@@ -209,6 +251,7 @@ pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, Strin
         }
     }
     take_before(&d);
+    let _ = std::fs::remove_file(d.join(APPLIED)); // the old look is back, so there's nothing to guard
     Ok((!notes.is_empty()).then(|| notes.join(" ")))
 }
 
@@ -318,5 +361,28 @@ mod tests {
         assert!(!d.join("before.json").exists(), "the damaged save is thrown away");
         keep_before(&d, || Ok(saved("now"))).unwrap();
         assert_eq!(read_before(&d), Some(saved("now")));
+    }
+
+    #[test]
+    fn look_guard_names_only_what_changed() {
+        let applied = Saved { accent: Some(look::SavedAccent { menu: Some(1), auto: Some(0), palette: Some(vec![1; 32]), ..Default::default() }), ..saved(r"C:\a\wallpaper-1.jpg") };
+        assert!(look::drift(&applied, &applied).is_empty());
+        let mut now = applied.clone();
+        now.wallpaper = r"c:\A\WALLPAPER-1.JPG".into(); // Windows may hand the same path back in other letters
+        now.accent.as_mut().unwrap().palette = Some(vec![2; 32]); // Windows working out the shades again isn't a change
+        assert!(look::drift(&applied, &now).is_empty());
+        now.wallpaper = r"C:\Windows\Web\Wallpaper\Windows\img0.jpg".into();
+        now.system_light = Some(0);
+        now.accent.as_mut().unwrap().auto = Some(1);
+        assert_eq!(look::drift(&applied, &now), vec!["wallpaper", "mode", "accent"]);
+    }
+
+    #[test]
+    fn the_applied_look_is_kept_and_a_failed_read_keeps_none() {
+        let d = temp("applied");
+        keep_applied(&d, Ok(saved(r"C:\w.jpg")));
+        assert_eq!(read_applied(&d), Some(saved(r"C:\w.jpg")));
+        keep_applied(&d, Err("couldn't read".into()));
+        assert_eq!(read_applied(&d), None);
     }
 }

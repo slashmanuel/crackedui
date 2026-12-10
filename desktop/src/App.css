@@ -372,3 +372,7 @@ label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-v
 
 /* the part menu in the Studio: the focused item and the disabled one, where High Contrast drops their backgrounds and colours */
 @media (forced-colors: active) { [role="menuitem"]:focus { outline: 2px solid Highlight; outline-offset: -2px; } [role="menuitem"][aria-disabled="true"] { color: GrayText; } }
+
+/* Look Guard's card rises into place; the reduced-motion rule above makes it appear at once */
+.guard-in { animation: guard-in 420ms var(--spring) both; }
+@keyframes guard-in { from { opacity: 0; translate: 0 10px; } }

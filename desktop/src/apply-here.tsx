@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { LOOK_CHANGED } from "./look-guard";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
 import { Check, Clock, Dock, Image, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
@@ -54,6 +55,9 @@ async function pictureBytes(wall: Theme["assets"][number], files: Files = []): P
 
 /** Apply a theme to Windows from inside the app. Returns what to say. */
 export async function applyHere(t: Theme, files?: Files): Promise<string> {
+  try { return await applyNow(t, files); } finally { window.dispatchEvent(new Event(LOOK_CHANGED)); } // Look Guard compares with what's on screen now
+}
+async function applyNow(t: Theme, files?: Files): Promise<string> {
   try {
     const pic = await pictureBytes(wallOf(t), files), lock = lockOf(t), lockPic = lock ? await pictureBytes(lock, files) : null;
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
@@ -82,6 +86,7 @@ export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").cat
 export async function restoreHere(): Promise<string> {
   await Promise.all([hideDock().catch(() => {}), hideParts().catch(() => {})]); // these go first: they aren't part of what Windows had, so nothing of yours is lost if they fail
   try { const note = await invoke<string | null>("restore_look"); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
+  finally { window.dispatchEvent(new Event(LOOK_CHANGED)); }
 }
 
 /** On the website: the theme as a .crackedui file for the app to open, with its own wallpaper inside. */

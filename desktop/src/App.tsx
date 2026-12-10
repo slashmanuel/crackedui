@@ -22,6 +22,7 @@ import "./App.css";
 import { followWallpaper } from "./match-wall";
 import { combo, comboSpoken, isMac } from "./keys";
 import { installClicks } from "./click-sounds";
+import { LookGuard } from "./look-guard";
 
 // under 900 px a full sidebar leaves the page too little room: it starts as icons, and follows the window across that width
 const narrow = () => (typeof matchMedia === "function" ? matchMedia("(width < 900px)") : null);
@@ -274,6 +275,7 @@ function Shell() {
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
       <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
         <NotSaving />
+        <LookGuard />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
           <div className={`max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
         </div>{/* room at the end so the cloud never covers the last line; on Describe it the cloud sits in the page */}
