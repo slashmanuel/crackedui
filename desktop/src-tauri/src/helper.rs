@@ -94,13 +94,14 @@ pub fn take_before(d: &Path) -> Option<Saved> {
     s
 }
 
-/// Apply a look. The picture comes as the raw body; x-fit, x-windows and x-apps say the rest.
+/// Apply a look. The picture comes as the raw body; x-fit, x-windows, x-apps and x-accent say the rest.
 #[tauri::command]
 pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
     let InvokeBody::Raw(bytes) = request.body() else { return Err("the wallpaper didn't arrive".into()) };
     let h = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let fit: Fit = choice(&h("x-fit"))?.ok_or("the wallpaper's fit is missing")?;
     let (windows, apps): (Option<Mode>, Option<Mode>) = (choice(&h("x-windows"))?, choice(&h("x-apps"))?);
+    let accent = match h("x-accent").as_str() { "" => None, v => Some(look::hex(v).ok_or("the accent isn't a colour like #0a7cff")?) };
     if bytes.len() > MAX_PICTURE {
         return Err("the wallpaper is too big".into());
     }
@@ -119,6 +120,9 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     }
     if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
+    }
+    if let Some(c) = accent {
+        look::set_accent(c)?;
     }
     Ok(())
 }
@@ -141,7 +145,7 @@ mod tests {
     use super::*;
 
     fn saved(w: &str) -> Saved {
-        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0) }
+        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None }
     }
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("crackedui-test-{name}-{}", std::process::id()));

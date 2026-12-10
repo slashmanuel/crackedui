@@ -1,8 +1,9 @@
 //! Layer 1 of docs/plans/native-apply.md: the parts of a theme Windows draws itself, set through Windows' own settings,
 //! with what was there before saved so "Put my old look back" works. Part of the bridge: nothing else calls these APIs.
 //!
-//! Only plain values come in (a picture the helper saved itself, a fit, two modes), never text from a theme file.
-//! Not here yet: the accent (Windows keeps it in several places that must change together) and the lock screen.
+//! Only plain values come in (a picture the helper saved itself, a fit, two modes, one colour), never text from a theme file.
+//! The accent has no supported API: Windows keeps it in six registry values and an eight-shade palette that change together,
+//! as Settings does (community-documented, not Microsoft's; see docs/plans/native-apply.md). Not here yet: the lock screen.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -44,6 +45,49 @@ pub struct Saved {
     pub tile: Option<String>,
     pub system_light: Option<u32>,
     pub apps_light: Option<u32>,
+    /// The accent's values. Saves from before the accent was applied have none, so they default to "not saved".
+    #[serde(default)]
+    pub accent: Option<SavedAccent>,
+}
+
+/// The accent as Windows keeps it. A value that was missing is taken out again on undo.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedAccent {
+    pub palette: Option<Vec<u8>>,
+    pub menu: Option<u32>,
+    pub start: Option<u32>,
+    pub dwm: Option<u32>,
+    pub colorization: Option<u32>,
+    pub afterglow: Option<u32>,
+    pub auto: Option<u32>,
+}
+
+/// Windows' eight accent shades (AccentPalette): three lighter, the accent, three darker, then one more that is kept as it was.
+/// Each is red, green, blue and a zero byte.
+pub fn palette(rgb: [u8; 3], last: [u8; 4]) -> [u8; 32] {
+    let mix = |to: f32, k: f32| rgb.map(|c| (c as f32 + (to - c as f32) * k).round() as u8);
+    let shades = [mix(255.0, 0.6), mix(255.0, 0.4), mix(255.0, 0.2), rgb, mix(0.0, 0.15), mix(0.0, 0.45), mix(0.0, 0.7)];
+    let mut p = [0u8; 32];
+    for (i, c) in shades.iter().enumerate() {
+        p[i * 4..i * 4 + 3].copy_from_slice(c);
+    }
+    p[28..].copy_from_slice(&last);
+    p
+}
+
+/// A colour as Windows' DWORDs hold it: alpha, blue, green, red (AccentColor) or alpha, red, green, blue (ColorizationColor).
+pub fn abgr([r, g, b]: [u8; 3]) -> u32 {
+    0xff00_0000 | (b as u32) << 16 | (g as u32) << 8 | r as u32
+}
+pub fn argb(alpha: u8, [r, g, b]: [u8; 3]) -> u32 {
+    (alpha as u32) << 24 | (r as u32) << 16 | (g as u32) << 8 | b as u32
+}
+
+/// "#rrggbb", and nothing else, as a colour.
+pub fn hex(s: &str) -> Option<[u8; 3]> {
+    let h = s.strip_prefix('#').filter(|h| h.len() == 6 && h.bytes().all(|c| c.is_ascii_hexdigit()))?;
+    let byte = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
+    Some([byte(0)?, byte(2)?, byte(4)?])
 }
 
 /// A wallpaper must be a whole path to a picture Windows reads. Checked before anything changes.
@@ -63,6 +107,36 @@ pub fn check_picture(p: &Path) -> Result<(), String> {
 
 const DESKTOP: &str = r"Control Panel\Desktop";
 const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+const ACCENT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
+const DWM: &str = r"Software\Microsoft\Windows\DWM";
+
+fn current_accent() -> SavedAccent {
+    SavedAccent {
+        palette: win::get_binary(ACCENT, "AccentPalette"),
+        menu: win::get_dword(ACCENT, "AccentColorMenu"),
+        start: win::get_dword(ACCENT, "StartColorMenu"),
+        dwm: win::get_dword(DWM, "AccentColor"),
+        colorization: win::get_dword(DWM, "ColorizationColor"),
+        afterglow: win::get_dword(DWM, "ColorizationAfterglow"),
+        auto: win::get_dword(DESKTOP, "AutoColorization"),
+    }
+}
+
+/// Sets the Windows accent, as Settings, Personalisation, Colours does with "Manual".
+pub fn set_accent(rgb: [u8; 3]) -> Result<(), String> {
+    let last = win::get_binary(ACCENT, "AccentPalette").and_then(|p| p.get(28..32)?.try_into().ok()).unwrap_or([0xf7, 0x63, 0x0c, 0]);
+    let p = palette(rgb, last);
+    let dark2 = [p[20], p[21], p[22]];
+    win::set_dword(DESKTOP, "AutoColorization", 0)?; // stop Windows picking the accent from the wallpaper
+    win::set_binary(ACCENT, "AccentPalette", &p)?;
+    win::set_dword(ACCENT, "AccentColorMenu", abgr(rgb))?;
+    win::set_dword(ACCENT, "StartColorMenu", abgr(dark2))?;
+    win::set_dword(DWM, "AccentColor", abgr(rgb))?;
+    win::set_dword(DWM, "ColorizationColor", argb(0xc4, rgb))?;
+    win::set_dword(DWM, "ColorizationAfterglow", argb(0xc4, rgb))?;
+    win::broadcast("ImmersiveColorSet");
+    Ok(())
+}
 
 pub fn current() -> Result<Saved, String> {
     Ok(Saved {
@@ -71,6 +145,7 @@ pub fn current() -> Result<Saved, String> {
         tile: win::get_sz(DESKTOP, "TileWallpaper"),
         system_light: win::get_dword(PERSONALIZE, "SystemUsesLightTheme"),
         apps_light: win::get_dword(PERSONALIZE, "AppsUseLightTheme"),
+        accent: Some(current_accent()),
     })
 }
 
@@ -108,6 +183,19 @@ pub fn restore(s: &Saved) -> Result<(), String> {
     if let Some(v) = s.apps_light {
         try_part("light or dark", win::set_dword(PERSONALIZE, "AppsUseLightTheme", v));
     }
+    if let Some(a) = &s.accent {
+        let dword = |key: &str, name: &str, v: Option<u32>| match v { Some(v) => win::set_dword(key, name, v), None => win::delete(key, name) };
+        let mut r = vec![
+            dword(ACCENT, "AccentColorMenu", a.menu),
+            dword(ACCENT, "StartColorMenu", a.start),
+            dword(DWM, "AccentColor", a.dwm),
+            dword(DWM, "ColorizationColor", a.colorization),
+            dword(DWM, "ColorizationAfterglow", a.afterglow),
+            dword(DESKTOP, "AutoColorization", a.auto),
+        ];
+        r.push(match &a.palette { Some(p) => win::set_binary(ACCENT, "AccentPalette", p), None => win::delete(ACCENT, "AccentPalette") });
+        try_part("the accent", r.into_iter().collect());
+    }
     win::broadcast("ImmersiveColorSet");
     failed.dedup();
     if failed.is_empty() { Ok(()) } else { Err(format!("{} didn't come back", failed.join(" and "))) }
@@ -118,7 +206,10 @@ mod win {
     use std::ffi::c_void;
     use std::ptr::null_mut;
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_DWORD, REG_SZ, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
+    use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+    use windows_sys::Win32::System::Registry::{
+        RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_BINARY, REG_DWORD, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
+    };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         SendMessageTimeoutW, SystemParametersInfoW, HWND_BROADCAST, SMTO_ABORTIFHUNG, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_GETDESKWALLPAPER,
         SPI_SETDESKWALLPAPER, WM_SETTINGCHANGE,
@@ -155,6 +246,27 @@ mod win {
         if r == ERROR_SUCCESS { Ok(()) } else { Err(format!("Windows didn't save {name} (error {r})")) }
     }
 
+    pub fn get_binary(key: &str, name: &str) -> Option<Vec<u8>> {
+        let (k, n) = (wide(key), wide(name));
+        let mut buf = vec![0u8; 256];
+        let mut len = buf.len() as u32;
+        let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, k.as_ptr(), n.as_ptr(), RRF_RT_REG_BINARY, null_mut(), buf.as_mut_ptr() as *mut c_void, &mut len) };
+        (r == ERROR_SUCCESS).then(|| buf[..len as usize].to_vec())
+    }
+
+    pub fn set_binary(key: &str, name: &str, value: &[u8]) -> Result<(), String> {
+        let (k, n) = (wide(key), wide(name));
+        let r = unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, k.as_ptr(), n.as_ptr(), REG_BINARY, value.as_ptr() as *const c_void, value.len() as u32) };
+        if r == ERROR_SUCCESS { Ok(()) } else { Err(format!("Windows didn't save {name} (error {r})")) }
+    }
+
+    /// Takes a value out. One that was already missing counts as done.
+    pub fn delete(key: &str, name: &str) -> Result<(), String> {
+        let (k, n) = (wide(key), wide(name));
+        let r = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, k.as_ptr(), n.as_ptr()) };
+        if r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND { Ok(()) } else { Err(format!("Windows didn't remove {name} (error {r})")) }
+    }
+
     pub fn wallpaper() -> Result<String, String> {
         let mut buf = vec![0u16; 1024];
         let ok = unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, buf.len() as u32, buf.as_mut_ptr() as *mut c_void, 0) };
@@ -184,6 +296,9 @@ mod win {
     const NO: &str = "only on Windows";
     pub fn get_sz(_: &str, _: &str) -> Option<String> { None }
     pub fn get_dword(_: &str, _: &str) -> Option<u32> { None }
+    pub fn get_binary(_: &str, _: &str) -> Option<Vec<u8>> { None }
+    pub fn set_binary(_: &str, _: &str, _: &[u8]) -> Result<(), String> { Err(NO.into()) }
+    pub fn delete(_: &str, _: &str) -> Result<(), String> { Err(NO.into()) }
     pub fn set_sz(_: &str, _: &str, _: &str) -> Result<(), String> { Err(NO.into()) }
     pub fn set_dword(_: &str, _: &str, _: u32) -> Result<(), String> { Err(NO.into()) }
     pub fn wallpaper() -> Result<String, String> { Err(NO.into()) }
@@ -209,6 +324,32 @@ mod tests {
         std::fs::write(&txt, b"x").unwrap();
         assert!(check_picture(&txt).is_err());
         assert!(check_picture(&dir.join("crackedui-missing.png")).is_err());
+    }
+
+    #[test]
+    fn makes_eight_shades_around_the_accent_in_windows_own_byte_order() {
+        let p = palette([0x00, 0x78, 0xd4], [0xf7, 0x63, 0x0c, 0]);
+        assert_eq!(&p[12..16], &[0x00, 0x78, 0xd4, 0], "the accent itself is the fourth shade");
+        assert_eq!(&p[28..], &[0xf7, 0x63, 0x0c, 0], "the last shade is kept");
+        let light = |i: usize| p[i * 4] as u32 + p[i * 4 + 1] as u32 + p[i * 4 + 2] as u32;
+        assert!((0..6).all(|i| light(i) > light(i + 1)), "each shade is darker than the one before");
+        assert!((0..8).all(|i| p[i * 4 + 3] == 0));
+    }
+
+    #[test]
+    fn writes_colours_the_way_windows_reads_them() {
+        assert_eq!(abgr([0x12, 0x34, 0x56]), 0xff56_3412);
+        assert_eq!(argb(0xc4, [0x12, 0x34, 0x56]), 0xc412_3456);
+        assert_eq!(hex("#0a7CFF"), Some([0x0a, 0x7c, 0xff]));
+        for bad in ["0a7cff", "#0a7cf", "#0a7cffa", "#gg0000", "", "#+12345"] {
+            assert_eq!(hex(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn reads_a_save_made_before_the_accent_was_applied() {
+        let old = r#"{"wallpaper":"","style":"10","tile":"0","system_light":1,"apps_light":1}"#;
+        assert_eq!(serde_json::from_str::<Saved>(old).unwrap().accent, None);
     }
 
     /// A 2 x 2 BMP, the simplest picture Windows always reads.
@@ -244,10 +385,14 @@ mod tests {
 
         set_wallpaper(&pic, Fit::Tile).expect("set the wallpaper");
         set_modes(Mode::Dark, Mode::Light).expect("set the modes");
+        set_accent([0x12, 0x34, 0x56]).expect("set the accent");
         let now = current().unwrap();
         assert_eq!(now.wallpaper.to_lowercase(), pic.to_string_lossy().to_lowercase());
         assert_eq!((now.style.as_deref(), now.tile.as_deref()), (Some("0"), Some("1")));
         assert_eq!((now.system_light, now.apps_light), (Some(0), Some(1)));
+        let a = now.accent.unwrap();
+        assert_eq!((a.dwm, a.colorization, a.auto), (Some(0xff56_3412), Some(0xc412_3456), Some(0)));
+        assert_eq!(&a.palette.unwrap()[12..15], &[0x12, 0x34, 0x56]);
 
         restore(&before).expect("put the old look back");
         let after = current().unwrap();

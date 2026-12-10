@@ -4,7 +4,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
 import { Card } from "./pages";
 import { pictureUrl, usePictures } from "./pictures";
-import { settleVersion, type Theme } from "./schema/theme";
+import { resolve, settleVersion, type Theme } from "./schema/theme";
 import { toJpeg } from "./windows-theme";
 
 /*
@@ -12,16 +12,18 @@ import { toJpeg } from "./windows-theme";
  * On the website, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which shows this
  * page: the theme is checked with the website's own rules (readBundle), you see what changes, and Apply sends plain
  * values to the Rust side (src-tauri/src/helper.rs). Inside the app, the Windows look page applies directly.
- * What applies today: the wallpaper and light or dark. The accent, lock screen, dock, clock and widgets come later.
+ * What applies today: the wallpaper, light or dark and the accent. The lock screen, dock, clock and widgets come later.
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;
 type Files = { asset: Theme["assets"][number]; bytes: Bytes }[];
 /** What the Rust side gets with the picture's raw bytes: plain choices as headers, nothing else from the theme. */
-export function lookHeaders(t: Theme): Record<"x-fit" | "x-windows" | "x-apps", string> {
+export function lookHeaders(t: Theme): Record<"x-fit" | "x-windows" | "x-apps" | "x-accent", string> {
   const a = t.system?.appearance;
-  return { "x-fit": t.displays[0].wallpaper.fit, "x-windows": a?.windows ?? "", "x-apps": a?.apps ?? "" };
+  return { "x-fit": t.displays[0].wallpaper.fit, "x-windows": a?.windows ?? "", "x-apps": a?.apps ?? "", "x-accent": accentOf(t) ?? "" };
 }
+/** The Windows accent a theme sets, as "#rrggbb" with a linked colour resolved, or null when it leaves the accent alone. */
+export const accentOf = (t: Theme) => (t.system?.accent === undefined ? null : String(resolve(t, t.system.accent)).toLowerCase());
 
 const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;
 
@@ -137,7 +139,8 @@ export function ApplyHerePage() {
             <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13px]">
               <dt className="text-ink-3">Wallpaper</dt><dd className="text-ink">{wallOf(t!).file}, {FIT[t!.displays[0].wallpaper.fit]}</dd>
               <dt className="text-ink-3">Light or dark</dt><dd className="text-ink">{MODE(t!)}</dd>
-              <dt className="text-ink-3">Not yet</dt><dd className="text-ink-2">The accent, lock screen, dock, clock and widgets come in later versions of the app.</dd>
+              <dt className="text-ink-3">Accent</dt><dd className="flex items-center gap-2 text-ink">{accentOf(t!) ? <><span aria-hidden className="size-3.5 rounded-full border border-line" style={{ background: accentOf(t!)! }} />{accentOf(t!)}</> : "Left as it is"}</dd>
+              <dt className="text-ink-3">Not yet</dt><dd className="text-ink-2">The lock screen, dock, clock and widgets come in later versions of the app.</dd>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(() => applyHere(t!, r.files))}>{busy ? "Applying…" : "Apply to this PC"}</button>
@@ -147,7 +150,7 @@ export function ApplyHerePage() {
         {isTauri() && canUndo && (
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-            <span className="text-[12px] text-ink-3">Returns the wallpaper and light or dark you had before the first apply.</span>
+            <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark and accent you had before the first apply.</span>
           </div>
         )}
         <p role="status" className={`text-[13px] text-ink-2 ${said ? "" : "sr-only"}`}>{said}</p>

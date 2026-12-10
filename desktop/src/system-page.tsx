@@ -110,7 +110,7 @@ function ApplyToLaptop({ t }: { t: Theme }) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div>
           <div className="text-[13px] text-ink">Apply to my laptop</div>
-          <div className="text-[12px] text-ink-3">{app ? "Sets the wallpaper and light or dark in Windows now. Your old look is saved, so you can put it back." : "Needs the CrackedUI app on your PC, which isn't released yet. Until then, use Save for Windows below."}</div>
+          <div className="text-[12px] text-ink-3">{app ? "Sets the wallpaper, light or dark and the accent in Windows now. Your old look is saved, so you can put it back." : "Needs the CrackedUI app on your PC, which isn't released yet. Until then, use Save for Windows below."}</div>
         </div>
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={go}>{busy ? "Applying…" : "Apply to my laptop"}</button>
       </div>
