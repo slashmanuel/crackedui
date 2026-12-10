@@ -29,8 +29,8 @@ describe("How to use", () => {
     expect(steps.map((s) => s.querySelector("h3")!.textContent)).toEqual(["Pick a starting point", "Make it yours", "Save it", "Share it"]);
     expect(within(steps[1]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/customize", "/studio", "/ai"]);
     const community = screen.getByRole("heading", { name: "Community" }).closest("section")!;
-    expect(within(community).getAllByText("Coming soon")).toHaveLength(3);
-    expect(within(community).queryByRole("link")).toBeNull(); // nothing to open yet
+    expect(within(community).getAllByText("Coming soon")).toHaveLength(1); // Plugins; Marketplace and Profile are built
+    expect(within(community).getAllByRole("link", { name: "Marketplace" }).length).toBeGreaterThan(0);
     const parts = screen.getByRole("heading", { name: "Parts" }).closest("section")!;
     expect(within(parts).getByRole("link", { name: "Desktop shortcuts" }).getAttribute("href")).toBe("/shortcuts");
   });

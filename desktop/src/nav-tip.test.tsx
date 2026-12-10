@@ -26,7 +26,7 @@ describe("sidebar tooltips", () => {
       expect(said).toContain(m.about);
     }
     // an upcoming page says so first
-    expect(document.getElementById(link("Marketplace").getAttribute("aria-describedby")!)!.textContent).toMatch(/^Coming soon\. It will:/);
+    expect(document.getElementById(link("Plugins").getAttribute("aria-describedby")!)!.textContent).toMatch(/^Coming soon\. It will:/);
     expect(tip().getAttribute("aria-hidden")).toBe("true"); // the drawn one is for eyes only
   });
 
@@ -38,8 +38,8 @@ describe("sidebar tooltips", () => {
     act(() => { vi.advanceTimersByTime(500); });
     expect(tip().dataset.navTip).toBe("studio");
     expect(tip().textContent).toContain(MODULES.find((m) => m.id === "studio")!.about);
-    hover(link("Marketplace"));
-    expect(tip().dataset.navTip).toBe("market");
+    hover(link("Plugins"));
+    expect(tip().dataset.navTip).toBe("plugins");
     expect(tip().textContent).toMatch(/Coming soon.*It will:/);
     act(() => { fireEvent.keyDown(window, { key: "Escape" }); });
     expect(tip().dataset.navTip).toBeUndefined();

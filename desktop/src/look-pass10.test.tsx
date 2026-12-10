@@ -59,7 +59,7 @@ describe("pass 10: Dashboard, How to use, Files and Community", () => {
   });
 
   it("the Community pages' badge and the Files page's \"Wallpaper now\" keep the 12 px floor", async () => {
-    await open("/market", "Marketplace");
+    await open("/plugins", "Plugins");
     expect(screen.getByText("In the app").className).toContain("text-[12px]");
     expect(under12()).toEqual([]);
     cleanup();

@@ -68,9 +68,9 @@ export const MODULES: Module[] = [
   { id: "widgets", name: "Widgets", icon: Gauge, section: "Parts", reach: "platform", milestone: 4, about: "Clock, weather, calendar, countdown, note, battery and music widgets, each in three looks, plus widgets people share by link. What the computer doesn't report says so instead of being made up." },
   { id: "assets", name: "Files", icon: FolderOpen, section: "Library", reach: "app", milestone: 2, about: "Pictures you add, and the ones that come with the app. Cursors and sounds have their own pages." },
   { id: "themes", name: "Themes", icon: Palette, section: "Library", reach: "app", milestone: 5, about: "Every theme you save, with its earlier versions. Share one as a file, or open a file someone sent you." },
-  { id: "market", name: "Marketplace", icon: Store, section: "Community", reach: "app", milestone: 7, about: "Will let you browse and install themes other people made. It will need an account, and the rest of the app works without one." },
+  { id: "market", name: "Marketplace", icon: Store, section: "Community", reach: "app", milestone: 7, about: "Browse and install themes other people made. Anyone can look; publishing needs a free account." },
   { id: "plugins", name: "Plugins", icon: Puzzle, section: "Community", reach: "app", milestone: 7, about: "Will add widgets and tools made by others. Each plugin will run in a sandbox and ask for the permissions it needs." },
-  { id: "profile", name: "Profile", icon: UserRound, section: "Community", reach: "app", milestone: 7, about: "Will hold your account, the themes you publish and your followers. Optional." },
+  { id: "profile", name: "Profile", icon: UserRound, section: "Community", reach: "app", milestone: 7, about: "Your account: your name on the Marketplace, the themes you've published, and whether you have premium. Optional; the rest of the app works without one." },
   { id: "settings", name: "Settings", icon: Settings, section: "System", reach: "app", milestone: 1, about: "Appearance, keyboard shortcuts, what the app keeps on this computer, and what it's built with." },
   { id: "devtools", name: "Developer tools", icon: CodeXml, section: "System", reach: "app", milestone: 8, about: "Read-only views of the theme file, the asset index and the apply log, for debugging themes and plugins." },
 ];

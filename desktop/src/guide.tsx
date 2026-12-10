@@ -30,6 +30,8 @@ export const HOW: Record<string, string> = {
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
   wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files.",
   system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them. Apply to my PC puts the wallpaper, light or dark and the accent on Windows; the lock screen needs the CrackedUI app. Save for Windows downloads the same kind of file for another PC.",
+  market: "Browse the newest themes people published and install any of them; each goes through the same checks as a file you open. Signed in, you can publish the theme you're editing, without its pinned apps.",
+  profile: "Sign in with a code sent to your email, pick the name people see, and find the themes you've published. Anyone can open your profile from a Marketplace card.",
   apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the CrackedUI app applies it at once and keeps your old look so you can put it back.",
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Windows font.",
   sounds: "Add .wav files, then pick one for each moment: a click, a panel opening or closing, a notification.",

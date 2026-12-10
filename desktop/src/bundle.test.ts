@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { crc32, exportTheme, importBundle, plainNames, readBundle, writeZip } from "./bundle";
+import { crc32, exportTheme, importBundle, packTheme, plainNames, readBundle, writeZip } from "./bundle";
 import { templateById } from "./theme-state";
 import { setWallpaperTo, usePictures, knownPicture } from "./pictures";
 import { assign, knownFile, useFiles, type Kept } from "./files";
@@ -215,5 +215,39 @@ describe("exporting names", () => {
     expect(d.type === "dock" && d.props.pinned.map((p) => p.name)).toEqual(["Paint"]);
     expect(said).toContain("1 pinned app in your user folder was left out");
     expect(dock.props.pinned).toHaveLength(2); // the theme you're editing keeps it
+  });
+
+  it("publishing draws each picture again, so what else it carried stays behind, and keeps the theme pointing at it", async () => {
+    const { t, files } = await studyWithFiles(), wall = t.assets.find((a) => a.kind === "image")!, clean = png(64, 3);
+    const byUrl: Record<string, Uint8Array> = {};
+    usePictures.setState({ ready: true, urls: { [wall.sha256]: "blob:pic" } }); byUrl["blob:pic"] = files[wall.file];
+    const kept = t.assets.filter((a) => a.kind !== "image");
+    useFiles.setState({ ready: true, urls: Object.fromEntries(kept.map((a) => [a.sha256, `blob:${a.file}`])) });
+    for (const a of kept) byUrl[`blob:${a.file}`] = files[a.file];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => new Response(byUrl[u] as BlobPart)));
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4, height: 4 })));
+    vi.stubGlobal("OffscreenCanvas", class { getContext() { return { drawImage() {} }; } async convertToBlob() { return new Blob([clean]); } });
+    const p = await packTheme(t, true), a = p.t.assets.find((x) => x.kind === "image")!;
+    vi.unstubAllGlobals();
+    expect(a.sha256).toBe(await hex(clean)); // the redrawn picture, under its own fingerprint and name
+    expect(p.files.find((f) => f.name === a.file)!.data).toEqual(clean);
+    expect(p.t.displays[0].wallpaper.asset).toBe(a.id);
+    expect(p.lost).toEqual([]);
+    const r = await readBundle(writeZip([{ name: "theme.json", data: enc(JSON.stringify(p.t)) }, ...p.files]));
+    expect(r.ok).toBe(true); // the published file still passes every check
+    expect(t.assets.find((x) => x.kind === "image")!.sha256).toBe(wall.sha256); // the theme you're editing is untouched
+  });
+
+  it("publishing refuses a picture that grows past what an install accepts once drawn again", async () => {
+    const { t, files } = await studyWithFiles(), wall = t.assets.find((a) => a.kind === "image")!;
+    usePictures.setState({ ready: true, urls: { [wall.sha256]: "blob:pic" } });
+    useFiles.setState({ ready: true, urls: Object.fromEntries(t.assets.filter((a) => a.kind !== "image").map((a) => [a.sha256, `blob:${a.file}`])) });
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => new Response((u === "blob:pic" ? files[wall.file] : files[u.slice(5)]) as BlobPart)));
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4, height: 4 })));
+    vi.stubGlobal("OffscreenCanvas", class { getContext() { return { drawImage() {} }; } async convertToBlob() { return new Blob([new Uint8Array(30_000_000)]); } });
+    const p = await packTheme(t, true);
+    vi.unstubAllGlobals();
+    expect(p.bad).toEqual([wall.file]);
+    expect(p.lost).toEqual([]); // it's here; it just can't be published as it is
   });
 });

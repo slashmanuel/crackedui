@@ -8,6 +8,7 @@ import { EditBar } from "./edit-bar";
 import { answer } from "./assistant";
 import { Cloud } from "./cloud";
 import { MOOD_HINT, MoodButtons } from "./moods-row";
+import { connected, useCommunity, type Me } from "./community";
 
 /*
  * The Describe it page. The AI itself isn't built yet, so the page says so and offers what works today: the built-in
@@ -23,8 +24,16 @@ const PHRASES: { part: string; items: string[] }[] = [
 type Line = { id: number; asked: string; said: string };
 let nextId = 1;
 
+/** Where this account stands for the AI, which only premium accounts get. The phrase helper above stays free for everyone. */
+function premiumWords(me: Me | null, ready: boolean) {
+  if (!connected()) return "Premium needs CrackedUI's server, which this copy isn't set up to reach.";
+  if (!ready) return "Checking your account…";
+  if (!me) return "Sign in on your Profile to see whether your account has premium.";
+  return me.premium ? "Your account has premium, so the AI will be yours when it's built." : "Your account doesn't have premium.";
+}
+
 export function AiPage() {
-  const m = byId("ai")!, t = useDraft((s) => s.draft);
+  const m = byId("ai")!, t = useDraft((s) => s.draft), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
   const [text, setText] = useState(""), [log, setLog] = useState<Line[]>([]);
   const input = useRef<HTMLInputElement>(null);
 
@@ -99,12 +108,13 @@ export function AiPage() {
             </section>
 
             <section aria-labelledby="ai-later" className="rounded-xl border border-dashed border-line p-5">
-              <h2 id="ai-later" className="text-[13px] font-semibold text-ink-2">The AI version, coming soon</h2>
+              <h2 id="ai-later" className="text-[13px] font-semibold text-ink-2">The AI version, for premium accounts</h2>
               <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[13px] text-ink-2 marker:text-ink-3">
                 <li>Will read a whole description, like “calm study setup, warm colours, clock big in the corner”.</li>
                 <li>Will only write theme files, checked like any file you import, never code.</li>
-                <li>Will ask for your own AI key and store it safely in Windows.</li>
+                <li>Will run on CrackedUI's server, so you won't need an AI key of your own.</li>
               </ul>
+              <p className="mt-3 text-[13px] text-ink">{premiumWords(me, ready)}</p>
             </section>
           </div>
         </div>

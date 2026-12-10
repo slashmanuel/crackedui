@@ -29,6 +29,7 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
     import("./dock-window").then((m) => m.restoreDock()).catch(() => {});
     import("./part-windows").then((m) => m.restoreParts()).catch(() => {});
   }
+  import("./community").then((m) => m.startCommunity()).catch(() => {}); // who is signed in, on the website and in the app
   root.render(
     <React.StrictMode>
       <App />

@@ -343,6 +343,8 @@ export const routes = [
       { path: "typography", ...page(() => import("./typography").then((m) => m.TypographyPage)) },
       { path: "ai", ...page(() => import("./ai").then((m) => m.AiPage)) },
       { path: "assets", ...page(() => import("./assets").then((m) => m.AssetsPage)) },
+      { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
+      { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },
       { path: "wallpaper", ...page(() => import("./parts").then((m) => m.WallpaperPage)) },
       { path: "system", ...page(() => import("./system-page").then((m) => m.SystemPage)) },
