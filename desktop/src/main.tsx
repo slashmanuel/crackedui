@@ -10,12 +10,21 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
-// a theme file Windows opened the app with goes straight to Apply to this PC
-if (isTauri()) import("./apply-here").then((m) => m.goIfOpened()).catch(() => {});
-
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+if (isTauri() && getCurrentWindow().label === "dock") {
+  // the dock's own see-through window (src-tauri/src/dock.rs): just the dock, none of the app around it
+  import("./dock-window").then(({ DockWindow }) => root.render(<React.StrictMode><DockWindow /></React.StrictMode>));
+} else {
+  if (isTauri()) {
+    // a theme file Windows opened the app with goes straight to Apply to this PC; the dock you applied last comes back
+    import("./apply-here").then((m) => m.goIfOpened()).catch(() => {});
+    import("./dock-window").then((m) => m.restoreDock()).catch(() => {});
+  }
+  root.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+}

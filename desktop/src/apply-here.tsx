@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
-import { Check, Image, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { Check, Dock, Image, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
@@ -10,13 +10,15 @@ import { useDraft } from "./theme-state";
 import { pictureUrl, usePictures } from "./pictures";
 import { resolve, settleVersion, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
+import { hideDock, showDock } from "./dock-window";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
  * The Apply to my PC page shows what changes, then applies the theme you're working on. On the website it saves a Windows
  * theme file that Windows applies when opened. In the app it applies directly: plain values go to the Rust side
  * (src-tauri/src/helper.rs). A .crackedui file opened with the app lands here too, checked with the website's own rules (readBundle).
- * What applies today: the wallpaper, light or dark, the accent and the lock screen. The dock, clock and widgets come later.
+ * What applies today: the wallpaper, light or dark, the accent and the lock screen, and in the app the dock (src/dock-window.tsx).
+ * The clock and widgets come later.
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -64,7 +66,9 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
       try { const note = await invoke<string | null>("apply_lock", lockPic); if (note) lockSay = ` ${note}`; }
       catch (e) { return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${accent}`; }
     }
-    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${lockSay}${accent}`;
+    // a theme file someone else made brings no pinned apps, the same rule as importing one
+    const dockSay = await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`);
+    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${lockSay}${dockSay}${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
     return `Windows didn't take the theme: ${String(e)}.${(await hasOldLook()) ? " Put my old look back undoes anything that changed." : ""}`;
@@ -73,6 +77,7 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
 
 export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").catch(() => false) : Promise.resolve(false));
 export async function restoreHere(): Promise<string> {
+  await hideDock().catch(() => {}); // the dock goes first: it isn't part of what Windows had, so nothing of yours is lost if it fails
   try { const note = await invoke<string | null>("restore_look"); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
 }
 
@@ -154,6 +159,14 @@ function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, strin
 
 const STEPS = ["Download the theme file", "Open it from your downloads", "Windows switches to your theme"];
 
+/** What the dock row says: where it goes and which apps it opens. A file someone else made brings none of its apps. */
+function dockWords(t: Theme, opened: boolean) {
+  const d = t.components.find((c) => c.type === "dock");
+  if (d?.type !== "dock") return "This theme has none";
+  const n = opened ? 0 : d.props.pinned.length;
+  return `On top of your windows, ${n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`}${d.props.magnify ? ", grows under the pointer" : ""}`;
+}
+
 export function ApplyHerePage() {
   const app = isTauri(), mac = useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(app ? undefined : null);
@@ -214,8 +227,9 @@ export function ApplyHerePage() {
                 {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t))}
                 {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is")}
                 {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the CrackedUI app, so it stays as it is")}
+                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the CrackedUI app" : dockWords(t, !!file))}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">The dock, clock and widgets stay as they are for now.</p>
+              <p className="mt-2 text-[12px] text-ink-3">{app ? "The dock stays on screen while CrackedUI is open. The clock and widgets come later." : "The clock and widgets stay as they are for now."}</p>
               <button type="button" className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
@@ -237,7 +251,7 @@ export function ApplyHerePage() {
               {app && canUndo && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply.</span>
+                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes the dock away.</span>
                 </div>
               )}
             </section>

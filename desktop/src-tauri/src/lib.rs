@@ -1,4 +1,5 @@
 mod bridge;
+mod dock;
 pub mod helper;
 mod lock;
 pub mod look;
@@ -44,8 +45,15 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_store::Builder::new().build()) // Settings: theme mode in settings.json
+        .manage(dock::Pins(Mutex::new(Vec::new())))
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, dock::work_area, dock::show_dock, dock::hide_dock, dock::launch_pin])
+        // the dock shows while CrackedUI runs: closing the main window quits, so the dock never stays behind with no way to close it
+        .on_window_event(|w, e| {
+            if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
+                w.app_handle().exit(0);
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

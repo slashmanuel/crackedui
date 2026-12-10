@@ -15,6 +15,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "has_old_look") return tauri.saved;
     if (cmd === "apply_look") { tauri.saved = true; return null; }
     if (cmd === "restore_look") { tauri.saved = false; return null; }
+    if (cmd === "work_area") return { w: 1280, h: 672 };
     return null;
   }),
 }));
@@ -105,6 +106,56 @@ describe("Apply to my PC, its own page", () => {
     expect(new TextDecoder().decode(new Uint8Array(await files[0].arrayBuffer()).slice(0, 4))).toBe("MSCF");
     expect(tauri.calls).toEqual([]);
     click.mockRestore();
+  });
+});
+
+describe("Apply to my PC, the dock", () => {
+  const pin = { name: "Notes", path: "C:\\Windows\\notepad.exe" };
+  const dockCalls = () => tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => a as { list: string[]; place: { x: number; y: number; w: number; h: number } });
+
+  it("in the app, puts your dock on screen with your pinned apps, and the old look takes it away", async () => {
+    tauri.app = true;
+    (await import("./theme-state")).useDraft.getState().edit((d) => { const k = d.components.find((c) => c.type === "dock"); if (k?.type === "dock") k.props.pinned = [pin]; });
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByText(/^On top of your windows, opens 1 app/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();
+    const [shown] = dockCalls();
+    expect(shown.list).toEqual([pin.path]);
+    expect(shown.place.w).toBeGreaterThan(0);
+    expect(shown.place.y + shown.place.h).toBeLessThanOrEqual(672); // inside the work area
+    expect(JSON.parse(localStorage.getItem("crackedui.dock")!).metadata.name).toBe("Midnight City");
+    fireEvent.click(await screen.findByRole("button", { name: "Put my old look back" }));
+    expect(await screen.findByText("Your old look is back.")).toBeTruthy();
+    expect(tauri.calls.map(([c]) => c)).toContain("hide_dock");
+    expect(localStorage.getItem("crackedui.dock")).toBeNull();
+  });
+
+  it("a dock Windows won't show says so, and the rest of the apply still counts", async () => {
+    tauri.app = true; tauri.fail = { show_dock: "no screen found" };
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    expect(await screen.findByText("Applied Midnight City to Windows. Your old look is saved, so you can put it back. The dock didn't show: no screen found.")).toBeTruthy();
+  });
+
+  it("a theme file someone else made brings its dock but none of its apps", async () => {
+    const { helperFile } = await import("./apply-here");
+    const t = structuredClone(templateById("midnight-city"));
+    const k = t.components.find((c) => c.type === "dock"); if (k?.type === "dock") k.props.pinned = [pin];
+    const f = await helperFile(t);
+    if ("say" in f) throw new Error(f.say);
+    tauri.app = true; tauri.opened = ["midnight-city.crackedui", Array.from(new Uint8Array(await f.blob.arrayBuffer()))];
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByText(/^On top of your windows, no pinned apps yet/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
+    expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();
+    expect(dockCalls().map((c) => c.list)).toEqual([[]]);
+    expect(JSON.stringify(localStorage.getItem("crackedui.dock"))).not.toContain("notepad");
+  });
+
+  it("on the website, the dock needs the app", async () => {
+    await at("/apply", "Apply to my PC");
+    expect(screen.getByText("Needs the CrackedUI app")).toBeTruthy();
   });
 });
 
