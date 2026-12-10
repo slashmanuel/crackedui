@@ -5,6 +5,17 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## The app's own theme checker catches up with the website, 10 Dec 2026
+
+The app has a second copy of the theme rules, written in Rust, for the day it reads theme files without the website. That copy still knew only the first theme format, so it would have refused every template the app ships. It now reads formats 1 to 7 by the same rules: every part the app draws, widgets, desktop shortcuts, the screen edge, motion, window layouts and Windows' own look. 18 test files cover formats 6 and 7. One of them is the date 0000-02-29: the website refuses it because its date check reads year 0 as 1900, so the Rust copy refuses it too.
+
+A fresh review found one real gap: the Rust copy took a list where the website needs an object, like "motion": ["spring", "normal"]. It now refuses those. The comparison test used to replay only the hand-made test files, so it couldn't have caught that. Now it also makes about 5,900 broken copies of the richest themes (every value swapped for a wrong one, every object turned into a list, every key taken out) and both checkers must agree on each. 24 more test files cover the other gaps the review listed.
+
+Checked:
+- On GitHub's Windows machine, 9 Rust tests pass, and both checkers agree on every shared theme file.
+- The comparison fails, instead of skipping quietly, if the Rust tool wasn't built. This was broken on purpose and failed.
+- The web schema tests pass, including a check that each new broken file fails for its own reason.
+
 ## Apply to my PC gets its own page; the app sets the accent and lock screen too, 10 Dec 2026
 
 Shimul pressed the old button and nothing changed on screen. The website had saved a file that only the unreleased app could open, and the button was hard to find. Apply to my PC now has its own page. You reach it from the sidebar under Home, from a button in the top corner of every page, and from the Windows look page. The page shows your screen after Apply (the theme's wallpaper, a taskbar sketch in light or dark with the accent, and the lock screen in the app), lists what changes, and has one button. On the website it downloads the Windows theme file and walks through three steps: download it, open it, Windows switches. It suggests saving your current look in Windows first, because that is the only way back. In the app it applies at once and offers Put my old look back. On a Mac it says this comes later.

@@ -41,6 +41,13 @@ const BLAME: Record<string, string> = {
   "countdown-not-on-calendar": "components.11.props.date", "countdown-year-zero-leap-day": "components.11.props.date", "weather-with-note-text": "components.6.props",
   "note-flips-text": "components.12.props.text", "v6-with-system": "schemaVersion", "system-empty": "system", "system-one-mode": "system.appearance.apps",
   "system-lock-is-a-cursor": "system.lockScreen", "system-accent-unknown-token": "system.accent",
+  // gaps a review found: nulls, lists where objects belong, limits and ranges, single-field slips
+  "author-null": "metadata.author", "bytes-past-safe-integer": "assets.0.bytes", "cursor-unknown-role": "cursor", "dashboard-no-tabs": "components.8.props.tabs",
+  "dock-props-as-a-list": "components.0.props", "island-shows-nothing": "components.10.props.shows", "launcher-too-narrow": "components.3.props.width", "layout-made-up": "layout.id",
+  "magnify-null": "components.0.props.magnify", "motion-as-a-list": "motion", "nine-widgets": "components", "note-too-long": "components.12.props.text",
+  "rail-too-wide": "components.7.props.width", "shortcut-id-twice": "shortcuts.3.id", "shortcut-off-the-grid": "shortcuts.3.col", "shortcut-page-not-an-id": "shortcuts.3.target.value",
+  "shortcut-target-as-a-list": "shortcuts.3.target", "start-too-many-columns": "components.4.props.columns", "style-field-extra": "components.0.style", "style-field-missing": "components.0.style.radius",
+  "system-extra-key": "system", "system-mode-dim": "system.appearance.windows", "taskbar-too-tall": "components.2.props.height", "windows-null": "windows",
 };
 
 describe("theme contract v1", () => {

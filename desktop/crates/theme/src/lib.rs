@@ -803,12 +803,26 @@ pub fn check_value(v: Value) -> Result<Theme, Vec<String>> {
     if let Some(h) = header(&v) {
         return Err(vec![h]);
     }
-    let t: Theme = serde_json::from_value(v).map_err(|e| vec![format!("file: {e}")])?;
+    let t: Theme = serde_json::from_value(v.clone()).map_err(|e| vec![format!("file: {e}")])?;
+    // serde fills a struct from an array too ("motion": ["spring", "normal"]), which Zod's strict objects refuse
+    if !same_shape(&v, &serde_json::to_value(&t).map_err(|e| vec![format!("file: {e}")])?) {
+        return Err(vec!["file: a list where an object belongs".into()]);
+    }
     let p = check(&t);
     if p.is_empty() {
         Ok(t)
     } else {
         Err(p)
+    }
+}
+
+/// Every object in what was read was an object in the file too, at the same place.
+fn same_shape(file: &Value, read: &Value) -> bool {
+    match (file, read) {
+        (Value::Object(f), Value::Object(r)) => r.iter().all(|(k, v)| f.get(k).is_some_and(|x| same_shape(x, v))),
+        (_, Value::Object(_)) => false,
+        (Value::Array(f), Value::Array(r)) => f.len() == r.len() && f.iter().zip(r).all(|(x, v)| same_shape(x, v)),
+        _ => true,
     }
 }
 
@@ -879,7 +893,7 @@ mod tests {
     #[test]
     fn rejects_every_broken_fixture() {
         let bad = files("theme-fixtures/invalid");
-        assert!(bad.len() >= 97);
+        assert!(bad.len() >= 121);
         for (name, bytes) in bad {
             assert!(check_bytes(&bytes).is_err(), "{name} should fail");
         }

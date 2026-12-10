@@ -102,7 +102,7 @@ Each step ends with something you can see on a real screen.
 4. **What the helper draws at first.** Themes can also hold a taskbar, Start, tray, rail, dashboard, edge shell, desktop icons and window layouts (which means moving other apps' windows). None of these are in steps 1 to 4. Do they wait, or show a note?
 5. **Building on this laptop.** Smart App Control blocks the Rust build tools here. Turning it off is Shimul's choice and won't be done automatically. Microsoft's FAQ has said it can't be turned back on without reinstalling Windows, though newer wording may allow it (source 6). Check before deciding. The other route is building on a Windows machine that GitHub runs.
 6. **Signing.** Smart App Control blocks unsigned programs it can't judge, and there is no per-app exception (source 6). The editor, the helper and the installer all need signing. Microsoft's Artifact Signing is paid monthly, and for individuals it is open only in the US and Canada; organisations in the EU can apply (sources 7 and 10). For Shimul in Italy that means a certificate from a commercial seller, or signing as an organisation. Either costs money, so it needs a yes.
-7. **The theme reader in Rust.** It still accepts only format 1, and its own test expects the shipped templates to pass. They are now format 3 and above, so its first real run will fail until it is brought up to date. It isn't verified until its tests run.
+7. **The theme reader in Rust.** Done 10 Dec 2026. It reads formats 1 to 7 by the same rules as the website, and GitHub checks on every push that both give the same verdict on every shared theme file.
 8. **Mac.** A Mac version would need a second native helper. Decide later.
 
 ## Sources (seen 10 Dec 2026)
