@@ -5,7 +5,8 @@ import { ISLAND_MAX, IslandView } from "./island-draw";
 import { ClockFace } from "./clock-faces";
 import { clockOf, useNow } from "./preview";
 import { partOf, WidgetsLayer } from "./shell-draw";
-import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type Theme, type UiFont } from "./schema/theme";
+import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
+import { goLive } from "./system-media";
 import type { Rect } from "./dock-fit";
 
 /*
@@ -13,7 +14,8 @@ import type { Rect } from "./dock-fit";
  * same way as the dock (src/dock-window.tsx): Apply saves the theme, the Rust side (src-tauri/src/dock.rs, show_part) opens a
  * see-through window, and the page in it draws with the preview's own code at real size (--u: 1px makes the preview's units pixels).
  * The island stays on top and takes the pointer only over its resting pill. The desk (clock and widgets) sits under every window
- * and never takes the pointer, so the desktop's own icons still work. Neither window can call anything in the app.
+ * and takes the pointer only over a music widget, so the desktop's own icons still work. Both may read what's playing and the
+ * volume from Windows and press the music buttons (capabilities/parts.json, system-media.ts), and nothing else.
  */
 export const PARTS_KEY = "crackedui.parts";
 const AREA_KEY = "crackedui.parts.area";
@@ -47,6 +49,15 @@ export function islandWindow(p: IslandComponent, area: Area): { place: Rect; ins
   return { place: box, inside, frame: inWindow(f) }; // the same anchor inside the window, so it grows the way it does on the preview
 }
 
+/** Where the desk takes the pointer: over the first music widget, so its buttons can be pressed. The desk window covers the work area. */
+export function deskHot(t: Theme, area: Area): { inside?: Rect } {
+  const m = t.components.find((c): c is WidgetComponent => c.type === "widget" && c.props.kind === "media");
+  const f = m?.frame;
+  if (!f || f.width === "auto" || f.height === "auto") return {};
+  const r = anchored(f, f.width, f.height, area);
+  return { inside: { x: r.x + MARGIN, y: r.y + MARGIN, w: f.width, h: f.height } };
+}
+
 /** Puts the theme's island, clock and widgets on the screen, or takes away the ones it has none of. A part's failure is said, not thrown. */
 export async function showParts(t: Theme): Promise<string> {
   const area = await invoke<Area>("work_area");
@@ -61,7 +72,7 @@ export async function showParts(t: Theme): Promise<string> {
   const iw = isle && islandWindow(isle, area);
   // an island that doesn't grow on hover takes no pointer at all
   await run("island", iw ? invoke("show_part", { part: "island", place: iw.place, ...(isle.props.expandOnHover && { inside: iw.inside }) }) : invoke("hide_part", { part: "island" }));
-  await run("clock and widgets", desk ? invoke("show_part", { part: "desk", place: { x: 0, y: 0, w: area.w, h: area.h } }) : invoke("hide_part", { part: "desk" }));
+  await run("clock and widgets", desk ? invoke("show_part", { part: "desk", place: { x: 0, y: 0, w: area.w, h: area.h }, ...deskHot(kept, area) }) : invoke("hide_part", { part: "desk" }));
   const l = partOf(kept, "launcher");
   await run("launcher", invoke("set_launcher", l ? { hotkey: l.props.hotkey, place: launcherWindow(l, area) } : {}));
   return said.map((s) => ` ${s}`).join("");
@@ -96,6 +107,7 @@ export const stage = (t: Theme): CSSProperties => {
 
 /** The page inside the island's window. */
 export function IslandWindow() {
+  goLive();
   const [t] = useState(savedParts), p = t && partOf(t, "island");
   if (!t || !p) return null;
   const { frame } = islandWindow(p, savedArea());
@@ -104,6 +116,7 @@ export function IslandWindow() {
 
 /** The page inside the desk's window: the clock and the widgets, under every window. */
 export function DeskWindow() {
+  goLive();
   const [t] = useState(savedParts), now = useNow();
   if (!t) return null;
   const clock = clockOf(t), size = clock ? Math.max(1, clock.frame.height === "auto" ? 44 : clock.frame.height * 0.46) : 1;

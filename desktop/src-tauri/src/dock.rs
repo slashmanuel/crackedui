@@ -77,14 +77,14 @@ pub fn hide_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>) -> Result<(
     take(&app, &hot, LABEL)
 }
 
-/// The other parts the app draws on the screen, each in its own window with no powers at all (no capability names them):
-/// the island stays on top; the desk (clock and widgets) sits under every window and never takes the pointer.
+/// The other parts the app draws on the screen, each in its own window: the island stays on top; the desk (clock and widgets)
+/// sits under every window and takes the pointer only over a music widget. Both may only read what's playing and the volume,
+/// and press the music buttons (capabilities/parts.json).
 const PARTS: [&str; 2] = ["island", "desk"];
 
 #[tauri::command]
 pub async fn show_part(app: AppHandle, hot: State<'_, Hot>, part: String, place: Place, inside: Option<Place>) -> Result<(), String> {
     let label = PARTS.iter().find(|p| **p == part).ok_or("no such part")?;
-    let inside = if *label == "desk" { None } else { inside };
     put(&app, &hot, label, place, inside, *label != "desk")
 }
 
