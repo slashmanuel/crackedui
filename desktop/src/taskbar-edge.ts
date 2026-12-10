@@ -24,6 +24,7 @@ export function sync(t: Theme, trayFollows = true) {
     // a top taskbar would cover a clock in the top corners: the clock moves just below it, in the file itself, so the file,
     // the picture and dragging in the Studio all agree
     if (p.type === "clock" && p.frame.anchor.startsWith("top") && p.frame.y < below) p.frame = { ...p.frame, y: below };
+    if (p.type === "island" && p.frame.anchor.startsWith("top") && p.frame.y < below) p.frame = { ...p.frame, y: below }; // the island too, so it never covers the bar
     if (p.type === "start") p.frame = { ...p.frame, anchor: `${v}-center`, y };
     if (p.type === "tray" && trayFollows) {
       const side = p.frame.anchor === "center" ? "right" : (p.frame.anchor.split("-")[1] as keyof typeof SIDE_X);

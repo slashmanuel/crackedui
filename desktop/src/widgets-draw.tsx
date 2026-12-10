@@ -16,7 +16,7 @@ const SKY: Record<Sky, typeof Sun> = { clear: Sun, partly: CloudSun, cloudy: Clo
 const i = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
 const dayName = (iso: string, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: long ? "long" : "short" });
 
-function useBattery() {
+export function useBattery() { // the island reads it too
   const [b, setB] = useState<{ level: number; charging: boolean } | null>(null);
   useEffect(() => {
     type Bat = EventTarget & { level: number; charging: boolean };

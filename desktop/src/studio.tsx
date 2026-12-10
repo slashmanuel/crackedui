@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
-import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft } from "lucide-react";
+import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill } from "lucide-react";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { Link } from "react-router";
@@ -15,6 +15,7 @@ import { dragHint, useDragParts } from "./drag-parts";
 import { nameChange } from "./change-words";
 import { nudgeShortcut } from "./desktop-draw";
 import { TaskbarInspector } from "./shell-parts";
+import { IslandInspector } from "./island-page";
 import { KIND, WidgetSettings } from "./widgets";
 import { DesktopInspector, ShortcutsInspector } from "./desktop";
 import { EdgeShellCard } from "./edge-shell-card";
@@ -30,12 +31,13 @@ import { useOs } from "./computer";
  * Studio: every part of the theme on one screen. Pick a part (in the list or on the canvas), change it in the inspector.
  * It edits the same draft as the Dashboard and Quick edit, and every change can be undone (Ctrl+Z) and redone (Ctrl+Y).
  */
-export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "widgets" | "shortcuts" | "edge" | "shared";
+export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "island" | "widgets" | "shortcuts" | "edge" | "shared";
 const PARTS: { id: Part; label: string; icon: typeof Image }[] = [
   { id: "wallpaper", label: "Wallpaper", icon: Image },
   { id: "dock", label: "Dock", icon: Dock },
   { id: "clock", label: "Clock", icon: Clock3 },
   { id: "taskbar", label: "Taskbar", icon: PanelBottom },
+  { id: "island", label: "Island", icon: Pill },
   { id: "widgets", label: "Widgets", icon: LayoutDashboard },
   { id: "shortcuts", label: "Desktop shortcuts", icon: Grid3x3 },
   { id: "edge", label: "Edge shell", icon: PanelLeft },
@@ -265,7 +267,7 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
 /** The frame round the screen, the side bar and the dashboard: the Quick edit card's settings. */
 const EdgePart = (p: { t: Theme; edit: Edit }) => <EdgeShellCard {...p} bare />;
 
-export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, shared: SharedInspector };
+export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, island: IslandInspector, shared: SharedInspector };
 
 /* ---------- the page ---------- */
 export function Studio() {
@@ -324,12 +326,12 @@ export function Studio() {
   const grab: Canvas["grab"] = (p, e: PointerEvent<HTMLElement>) => {
     if (parts.busy.current) return; // one drag at a time: another finger changes nothing
     // the taskbar, widgets and shortcuts are drawn over the wallpaper, so their presses arrive as the wallpaper's
-    const hit = p === "wallpaper" ? (e.target as HTMLElement).closest<HTMLElement>('[data-part="taskbar"], [data-part="widget"], [data-part="shortcut"][data-id], [data-part="rail"]') : null;
+    const hit = p === "wallpaper" ? (e.target as HTMLElement).closest<HTMLElement>('[data-part="taskbar"], [data-part="widget"], [data-part="shortcut"][data-id], [data-part="rail"], [data-part="island"]') : null;
     const kind = hit?.dataset.part ?? p;
-    setPart(kind === "widget" ? "widgets" : kind === "shortcut" ? "shortcuts" : kind === "rail" ? "edge" : kind === "taskbar" ? "taskbar" : p);
+    setPart(kind === "widget" ? "widgets" : kind === "shortcut" ? "shortcuts" : kind === "rail" ? "edge" : kind === "island" ? "island" : kind === "taskbar" ? "taskbar" : p);
     if (kind === "widget") setWidgetId(hit!.dataset.id!);
     if (kind === "shortcut") setCutId(hit!.dataset.id!);
-    if (kind === "wallpaper" || kind === "rail") return;
+    if (kind === "wallpaper" || kind === "rail" || kind === "island") return;
     // every part drags as on the part pages; the drag's preventDefault keeps focus where it was, so put it on the canvas for the arrow keys
     if (parts.grab(e, [kind])) canvasRef.current?.focus({ preventScroll: true });
   };
@@ -390,7 +392,7 @@ export function Studio() {
               <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
                 className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
                 <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
-                {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t))) && <span className="text-[12px] text-ink-3">off</span>}
+                {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t)) || (p.id === "island" && !partOf(t, "island"))) && <span className="text-[12px] text-ink-3">off</span>}
                 {p.id === "widgets" && !widget && <span className="text-[12px] text-ink-3">none</span>}
               </button>
             ))}

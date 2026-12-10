@@ -1,4 +1,5 @@
 import { WidgetView, type WidgetPart } from "./widgets-draw";
+import { IslandView } from "./island-draw";
 import { createContext, Fragment, useContext, type CSSProperties } from "react";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
@@ -287,7 +288,7 @@ export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) =>
 /** Every format 2 part in the theme, plus the pop-up the page asked to show open. Drawn as on a Mac, the preview draws the widgets
  *  itself, in the area under the menu bar, and the bar sits under the menu bar where it can't be dragged to another edge. */
 export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now: Date; mac?: boolean }) {
-  const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray");
+  const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray"), isle = partOf(t, "island");
   const pop = open === "launcher" && l ? <Launcher t={t} l={l} />
     : open === "start" && s ? <Start t={t} s={s} />
     : open === "tray" && r ? <Tray t={t} r={r} />
@@ -299,6 +300,8 @@ export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now:
       {/* widgets sit on the wallpaper, under the taskbar and any pop-up */}
       {!mac && <WidgetsLayer t={t} now={now} />}
       {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} /></div> : <Taskbar t={t} b={bar} now={now} />)}
+      {/* on a Mac it sits under the menu bar, like the taskbar; the strip lets the pointer through to everything but the pill */}
+      {isle && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><IslandView t={t} p={isle} /></div> : <IslandView t={t} p={isle} />)}
       {pop && open !== "windows" && <div aria-hidden className="absolute inset-0 bg-black/25" />}
       {pop}
     </>
