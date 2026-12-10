@@ -14,7 +14,7 @@ import { PLACES, TRAY_APPS, useTrayApps, type Place } from "./tray-apps";
  * Pages for the theme format 2 parts the app draws itself (Taskbar, Launcher, Start, Tray) and the frame of its own windows.
  * Turning one on adds it to the theme, which makes the file say schemaVersion 2; turning it off takes it out again.
  */
-type Shell = "taskbar" | "launcher" | "start" | "tray";
+export type Shell = "taskbar" | "launcher" | "start" | "tray" | "notifications";
 type Of<T extends Shell> = Extract<Component, { type: T }>;
 
 const link = (t: Theme, group: "color" | "typography", name: string, own: string) => (name in t.designTokens[group] ? `{${group}.${name}}` : own);
@@ -31,6 +31,7 @@ function fresh(t: Theme, type: Shell): Component {
   };
   const { v, y } = edge(t), panel = { background: dock.style.background, accent: dock.style.accent, radius: dock.style.radius };
   if (type === "start") return { ...base, type, frame: { anchor: `${v}-center`, x: 0, y, width: 620, height: 540 }, style: panel, props: { columns: 6, showRecent: true, pinned: [] } };
+  if (type === "notifications") return { ...base, type, frame: { anchor: `${v}-right`, x: -12, y, width: 380, height: "auto" }, style: { ...panel, text: link(t, "color", "text", "#ffffff") }, props: { showCalendar: true } };
   if (type === "tray") return { ...base, type, frame: { anchor: `${v}-right`, x: -12, y, width: 360, height: "auto" }, style: panel, props: { toggles: ["wifi", "volume", "night-light", "focus"], showMedia: true } };
   return {
     ...base, type, frame: { anchor: "top-center", x: 0, y: 160, width: 640, height: "auto" },
@@ -61,7 +62,7 @@ function show(edit: Edit, type: Shell, on: boolean) {
 }
 
 /** The on/off switch, always the first row, so it keeps focus when the rest of the inspector appears or goes. */
-function Shown({ type, name, on, edit }: { type: Shell; name: string; on: boolean; edit: Edit }) {
+export function Shown({ type, name, on, edit }: { type: Shell; name: string; on: boolean; edit: Edit }) {
   return (
     <>
       <Row label={name}><Switch label={name} checked={on} onChange={(v) => show(edit, type, v)} /></Row>
@@ -70,7 +71,7 @@ function Shown({ type, name, on, edit }: { type: Shell; name: string; on: boolea
   );
 }
 
-function useStyle<T extends Shell>(t: Theme, edit: Edit, type: T) {
+export function useStyle<T extends Shell>(t: Theme, edit: Edit, type: T) {
   const set = (fn: (x: Of<T>) => void, merge?: string) => edit((d) => fn(partOf(d, type) as Of<T>), merge);
   const style = (k: string, v: string | number) => set((x) => { ((x as Of<Shell>).style as Record<string, string | number>)[k] = v; }, `${type}-${k}`);
   const colour = (k: string, label: string, of: string) => {

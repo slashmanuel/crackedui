@@ -26,6 +26,7 @@ export function sync(t: Theme, trayFollows = true) {
     if (p.type === "clock" && p.frame.anchor.startsWith("top") && p.frame.y < below) p.frame = { ...p.frame, y: below };
     if (p.type === "island" && p.frame.anchor.startsWith("top") && p.frame.y < below) p.frame = { ...p.frame, y: below }; // the island too, so it never covers the bar
     if (p.type === "start") p.frame = { ...p.frame, anchor: `${v}-center`, y };
+    if (p.type === "notifications") p.frame = { ...p.frame, anchor: `${v}-right`, y }; // opens from the clock's end of the taskbar
     if (p.type === "tray" && trayFollows) {
       const side = p.frame.anchor === "center" ? "right" : (p.frame.anchor.split("-")[1] as keyof typeof SIDE_X);
       p.frame = { ...p.frame, anchor: `${v}-${side}`, y };

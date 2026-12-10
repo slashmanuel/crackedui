@@ -347,6 +347,7 @@ export const routes = [
       { path: "start", ...page(() => import("./shell-parts").then((m) => m.StartPage)) },
       { path: "tray", ...page(() => import("./shell-parts").then((m) => m.TrayPage)) },
       { path: "island", ...page(() => import("./island-page").then((m) => m.IslandPage)) },
+      { path: "notifications", ...page(() => import("./notifications-page").then((m) => m.NotificationsPage)) },
       { path: "windows", ...page(() => import("./shell-parts").then((m) => m.WindowsPage)) },
       { path: "cursor", ...page(() => import("./cursor-sounds").then((m) => m.CursorPage)) },
       { path: "sounds", ...page(() => import("./cursor-sounds").then((m) => m.SoundsPage)) },

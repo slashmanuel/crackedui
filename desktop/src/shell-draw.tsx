@@ -5,13 +5,14 @@ import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, Che
 import { FONT, place, px } from "./frame";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
-import { resolve, type Component, type LauncherComponent, type StartComponent, type TaskbarComponent, type TaskbarItem, type Theme, type TrayComponent, type UiFont } from "./schema/theme";
+import { Notifications } from "./notifications-draw";
+import { resolve, type Component, type LauncherComponent, type NotificationsComponent, type StartComponent, type TaskbarComponent, type TaskbarItem, type Theme, type TrayComponent, type UiFont } from "./schema/theme";
 
 /*
  * How the format 2 parts look in a preview. All of them are drawn by the app itself; none of this touches the real
  * Windows taskbar or Start menu. Placeholder apps are plain shapes, never invented app names or icons.
  */
-export type Popup = "launcher" | "start" | "tray" | "windows" | "overflow";
+export type Popup = "launcher" | "start" | "tray" | "notifications" | "windows" | "overflow";
 type Of<T extends Component["type"]> = Extract<Component, { type: T }>;
 export const partOf = <T extends Component["type"]>(t: Theme, type: T) => t.components.find((c): c is Of<T> => c.type === type);
 
@@ -73,8 +74,8 @@ export const CORNER: Record<NonNullable<Theme["windows"]>["corners"], { px: numb
   default: { px: 8, label: "Windows decides" }, round: { px: 8, label: "Round" }, small: { px: 4, label: "Slightly round" }, square: { px: 0, label: "Square" },
 };
 
-const icon = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
-const bar = (w: string, n: number, color: string): CSSProperties => ({ width: w, height: px(n), borderRadius: 99, background: color, flex: "none" });
+export const icon = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
+export const bar = (w: string, n: number, color: string): CSSProperties => ({ width: w, height: px(n), borderRadius: 99, background: color, flex: "none" });
 
 /** Your language as a short tag, as a custom top bar shows it: "EN", "IT". */
 const lang = () => (typeof navigator === "object" && navigator.language ? navigator.language.slice(0, 2).toUpperCase() : "EN");
@@ -226,8 +227,8 @@ function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
   );
 }
 
-/** A floating panel's look, shared by Start and Tray. */
-function panel(t: Theme, p: StartComponent | TrayComponent): CSSProperties {
+/** A floating panel's look, shared by Start, Tray and the notification panel. */
+export function panel(t: Theme, p: StartComponent | TrayComponent | NotificationsComponent): CSSProperties {
   const text = t.designTokens.color.text ?? "#ffffff";
   return {
     ...place(p.frame), textAlign: "left", color: text, padding: px(18), background: `${resolve(t, p.style.background)}f2`, borderRadius: px(Number(resolve(t, p.style.radius)) + 4),
@@ -326,10 +327,11 @@ export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) =>
 /** Every format 2 part in the theme, plus the pop-up the page asked to show open. Drawn as on a Mac, the preview draws the widgets
  *  itself, in the area under the menu bar, and the bar sits under the menu bar where it can't be dragged to another edge. */
 export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now: Date; mac?: boolean }) {
-  const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray"), isle = partOf(t, "island");
+  const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray"), isle = partOf(t, "island"), n = partOf(t, "notifications");
   const pop = open === "launcher" && l ? <Launcher t={t} l={l} />
     : open === "start" && s ? <Start t={t} s={s} />
     : open === "tray" && r ? <Tray t={t} r={r} />
+    : open === "notifications" && n ? <Notifications t={t} n={n} now={now} />
     : open === "windows" && t.windows ? <AppWindow t={t} w={t.windows} mac={mac} /> : null;
   // on a Mac, CrackedUI's bar sits under Apple's menu bar, and there's no Start button: the Start panel is Windows only
   const bar = b && mac ? { ...b, props: { ...b.props, position: "top" as const, items: taskbarItems(b).filter((k) => k !== "start") } } : b;

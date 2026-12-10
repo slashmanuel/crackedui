@@ -40,6 +40,7 @@ export const SETTINGS: Setting[] = [
   { name: "What the island reacts to", page: "island", row: "Reacts to", gate: "Show the island", words: "music media volume battery" },
   { name: "Island grows when pointed at", page: "island", row: "Grow when pointed at", gate: "Show the island", words: "hover expand pill" },
   { name: "Island distance from the top", page: "island", row: "Distance from the top", gate: "Show the island", words: "pill position move" },
+  { name: "Show the calendar in the notification panel", page: "notifications", row: "Show the calendar", gate: "Show the notification panel", words: "month date clock" },
   { name: "Style the app's windows", page: "windows", row: "Style the app's windows", words: "window border title bar" },
   { name: "Window corners", page: "windows", row: "Corners", gate: "Style the app's windows", words: "rounded square radius" },
   { name: "Show the desktop grid", page: "desktop", row: "Show the desktop grid", words: "icons shortcuts" },

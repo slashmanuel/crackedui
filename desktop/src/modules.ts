@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { Os } from "./computer";
 import {
   PanelsTopLeft,
-  AppWindow, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
+  AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
   Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, SlidersHorizontal, Store, Type,
   UserRound, Volume2, Gauge,
 } from "lucide-react";
@@ -56,6 +56,7 @@ export const MODULES: Module[] = [
   { id: "start", name: "Start panel", icon: LayoutGrid, section: "Parts", reach: "platform", milestone: 7, about: "A start panel of the app's own. The real Start menu has no public API for restyling.", mac: { about: "Windows only. A Mac has no Start menu: apps open from the Dock, Launchpad or Spotlight.", windowsOnly: true } },
   { id: "tray", name: "Quick settings", icon: BellRing, section: "Parts", reach: "platform", milestone: 7, about: "Quick settings and notifications drawn by the app, next to the Windows tray.", mac: { about: "Windows only. On a Mac, Control Center does this job and stays as it is.", windowsOnly: true } },
   { id: "island", name: "Island", icon: Pill, section: "Parts", reach: "platform", milestone: 7, about: "A small pill at the top of the screen that grows for a moment when the volume or battery changes, or when you point at it." },
+  { id: "notifications", name: "Notification panel", icon: Bell, section: "Parts", reach: "platform", milestone: 7, about: "A notification panel of the app's own, opened from the taskbar clock, with a calendar. Windows has no public way to restyle the real one.", mac: { about: "Windows only. On a Mac, Notification Centre does this job and stays as it is.", windowsOnly: true } },
   { id: "wallpaper", name: "Wallpaper", icon: Image, section: "Parts", reach: "native", milestone: 4, about: "Still wallpapers per monitor, set through Windows. Live wallpapers are drawn by the app in its own window behind your apps.", mac: { about: "Still wallpapers per monitor, set through macOS. Live wallpapers are drawn by the app in its own window behind your apps." } },
   { id: "typography", name: "Typography", icon: Type, section: "Parts", reach: "platform", milestone: 3, about: "Fonts and sizes for everything the app draws. Windows does not support changing the system font.", mac: { about: "Fonts and sizes for everything the app draws. macOS does not support changing the system font." } },
   { id: "sounds", name: "Sounds", icon: Volume2, section: "Parts", reach: "platform", milestone: 4, about: "Click, notify and launch sounds for the app's own dock, launcher and widgets." },

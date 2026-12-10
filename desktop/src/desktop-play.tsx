@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type WheelEvent } from "react";
 import { Volume, Volume1, Volume2, VolumeX } from "lucide-react";
-import { HOTKEY, partOf, TOGGLE, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
+import { HOTKEY, partOf, taskbarItems, TOGGLE, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
 import type { Theme } from "./schema/theme";
 import { useOs } from "./computer";
 import { announceVolume } from "./island-draw";
@@ -21,7 +21,8 @@ export const launcherKeys = (e: KeyboardEvent, hotkey: string) => {
 
 /** Says what can be clicked in this theme, and the launcher's keys. */
 export function playHint(t: Theme, mac = false) { // drawn as on a Mac, only the apps answer: Start, quick settings and the launcher are Windows only
-  const s = ["an app", !mac && partOf(t, "start") && "Start", !mac && partOf(t, "tray") && "Quick settings"].filter(Boolean) as string[], l = mac ? undefined : partOf(t, "launcher");
+  const bar = partOf(t, "taskbar"), clock = !mac && !!partOf(t, "notifications") && !!bar && taskbarItems(bar).includes("clock"); // pressable only where the taskbar draws a clock
+  const s = ["an app", !mac && partOf(t, "start") && "Start", !mac && partOf(t, "tray") && "Quick settings", clock && "the clock"].filter(Boolean) as string[], l = mac ? undefined : partOf(t, "launcher");
   const what = s.length === 1 ? `Click ${s[0]} to try it.` : `Click ${s.slice(0, -1).join(", ")} or ${s[s.length - 1]} to try them.`;
   return l ? `${what} ${HOTKEY[l.props.hotkey]} opens the launcher.` : what;
 }
@@ -105,13 +106,14 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
         return { left: (l + rt - w) / 2 - o.left, top: (tp + bt - h) / 2 - o.top, width: w, height: h };
       };
       const add = (sel: string, key: string, label: string, act: Act, has = true) => { const e = all(sel); if (e.length && has) out.push({ key, label, act, box: box([e[0]]) }); };
-      if (pop !== "start" && pop !== "tray" && pop !== "launcher") { // a panel sits on top: what's under it can't be pressed
+      if (pop !== "start" && pop !== "tray" && pop !== "launcher" && pop !== "notifications") { // a panel sits on top: what's under it can't be pressed
         add('[data-part="taskbar"] [data-item="apps"]', "apps", "Open an app", "windows"); // the apps group or pill: any items can be unticked, so each is looked for
         all('[data-part="dock"] > span:not([aria-hidden])').forEach((e, i) => out.push({ key: `dock${i}`, label: `Dock icon ${i + 1}`, act: "windows", box: box([e]) }));
       }
       // drawn after the apps so they sit on top: in the pills look Start is an icon inside the apps pill
       add('[data-part="taskbar"] [data-item="start"]', "start", "Start", "start", !mac && !!partOf(t, "start"));
       add('[data-part="taskbar"] [data-item="search"]', "search", "Search", "launcher", !mac && !!partOf(t, "launcher"));
+      add('[data-part="taskbar"] [data-item="clock"]', "clock", "Clock and notifications", "notifications", !mac && !!partOf(t, "notifications")); // the clock opens the panel, as on Windows 11
       add('[data-part="taskbar"] [data-item="tray"]', "tray", "Quick settings", "tray", !mac && !!partOf(t, "tray"));
       add('[data-part="taskbar"] [data-toggle="volume"]', "volume", "Volume", "tray", !mac); // after the tray, so it sits on top of it in the bar look
       add('[data-part="taskbar"] [data-tray-chevron]', "overflow", "Show hidden icons", "overflow"); // after the tray and volume, so it sits on top; on a Mac too, other apps' icons aren't Windows only
@@ -142,7 +144,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
     <button key={s.key} type="button" aria-label={s.label} aria-pressed={ons.has(s.toggle)} onClick={(e) => { e.stopPropagation(); onToggle?.(s.toggle!); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ) : (
-    <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" || s.act === "overflow" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
+    <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" || s.act === "overflow" || s.act === "notifications" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
       onClick={(e) => { e.stopPropagation(); if (s.act === "windows") setWin(s.key); onPick(s.act, e.currentTarget); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ))}
