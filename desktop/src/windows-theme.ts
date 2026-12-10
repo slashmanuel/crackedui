@@ -106,7 +106,7 @@ export async function windowsThemePack(t: Theme): Promise<{ ok: true; name: stri
   }
 }
 
-async function toJpeg(pic: Blob) {
+export async function toJpeg(pic: Blob) {
   const img = await createImageBitmap(pic), c = new OffscreenCanvas(img.width, img.height);
   c.getContext("2d")!.drawImage(img, 0, 0);
   return c.convertToBlob({ type: "image/jpeg", quality: 0.92 });

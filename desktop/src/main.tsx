@@ -9,6 +9,10 @@ import "@fontsource-variable/outfit";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { isTauri } from "@tauri-apps/api/core";
+
+// a theme file Windows opened the app with goes straight to Apply to this PC
+if (isTauri()) import("./apply-here").then((m) => m.goIfOpened());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

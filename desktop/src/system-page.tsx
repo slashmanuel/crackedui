@@ -6,6 +6,8 @@ import { knownPicture, pictureUrl, setLockTo, usePictures } from "./pictures";
 import { resolve, type Theme } from "./schema/theme";
 import { useState } from "react";
 import { windowsThemePack } from "./windows-theme";
+import { isTauri } from "@tauri-apps/api/core";
+import { applyHere, helperFile } from "./apply-here";
 
 /*
  * The Windows look page (theme format 7): light or dark, the accent colour and the lock screen picture. Windows draws these
@@ -79,8 +81,41 @@ export function SystemInspector({ t, edit }: { t: Theme; edit: Edit }) {
           <WallpaperPicker compact name="Lock screen picture" t={t} current={lock.sha256} onPick={(a) => edit((d) => setLockTo(d, a))} />
         </div>
       )}
+      <ApplyToLaptop t={t} />
       <SaveForWindows t={t} />
     </>
+  );
+}
+
+/** Apply to my laptop: in the app it applies at once; on the website it saves a file the CrackedUI app opens and applies. */
+function ApplyToLaptop({ t }: { t: Theme }) {
+  const [said, setSaid] = useState({ text: "", n: 0 }), [busy, setBusy] = useState(false), app = isTauri();
+  const go = async () => {
+    setBusy(true);
+    let text: string;
+    if (app) text = await applyHere(t);
+    else {
+      const r = await helperFile(t).catch(() => ({ say: "The theme couldn't be saved. Try again." }));
+      if ("say" in r) text = r.say;
+      else {
+        const url = URL.createObjectURL(r.blob), a = Object.assign(document.createElement("a"), { href: url, download: r.name });
+        a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        text = `Saved ${r.name}. Open it on a Windows PC that has the CrackedUI app, and press Apply there.`;
+      }
+    }
+    setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
+  };
+  return (
+    <div data-row="Apply to my laptop" className="border-t border-line py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div>
+          <div className="text-[13px] text-ink">Apply to my laptop</div>
+          <div className="text-[12px] text-ink-3">{app ? "Sets the wallpaper and light or dark in Windows now. Your old look is saved, so you can put it back." : "Needs the CrackedUI app on your PC, which isn't released yet. Until then, use Save for Windows below."}</div>
+        </div>
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={go}>{busy ? "Applying…" : "Apply to my laptop"}</button>
+      </div>
+      <p role="status" className={`text-[12px] text-ink-2 ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+    </div>
   );
 }
 

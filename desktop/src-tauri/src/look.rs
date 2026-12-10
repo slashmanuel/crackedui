@@ -230,6 +230,8 @@ mod tests {
     #[test]
     fn applies_and_puts_back_the_real_windows_look() {
         if std::env::var("CRACKEDUI_SYSTEM_TESTS").as_deref() != Ok("1") {
+            // on GitHub this test must run, so a missing switch fails instead of passing quietly
+            assert!(std::env::var("GITHUB_ACTIONS").is_err(), "set CRACKEDUI_SYSTEM_TESTS=1 for this step");
             return;
         }
         let before = current().expect("read the current look");

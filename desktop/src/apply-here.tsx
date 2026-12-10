@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
+import { Card } from "./pages";
+import { pictureUrl, usePictures } from "./pictures";
+import { settleVersion, type Theme } from "./schema/theme";
+import { toJpeg } from "./windows-theme";
+
+/*
+ * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
+ * On the website, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which shows this
+ * page: the theme is checked with the website's own rules (readBundle), you see what changes, and Apply sends plain
+ * values to the Rust side (src-tauri/src/helper.rs). Inside the app, the Windows look page applies directly.
+ * What applies today: the wallpaper and light or dark. The accent, lock screen, dock, clock and widgets come later.
+ */
+
+type Bytes = Uint8Array<ArrayBuffer>;
+type Files = { asset: Theme["assets"][number]; bytes: Bytes }[];
+export type LookRequest = { picture: number[]; fit: Theme["displays"][number]["wallpaper"]["fit"]; windows: "light" | "dark" | null; apps: "light" | "dark" | null };
+
+/** What the Rust side gets: the picture's bytes and plain choices, nothing else from the theme. */
+export function lookRequest(t: Theme, picture: Bytes): LookRequest {
+  const a = t.system?.appearance;
+  return { picture: Array.from(picture), fit: t.displays[0].wallpaper.fit, windows: a?.windows ?? null, apps: a?.apps ?? null };
+}
+
+const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;
+
+/** The wallpaper's bytes, from the opened file or from this computer. WebP becomes JPEG, which every Windows reads. */
+async function wallpaperBytes(t: Theme, files: Files = []): Promise<Bytes | null> {
+  const wall = wallOf(t), carried = files.find((f) => f.asset.sha256 === wall.sha256);
+  let pic: Blob;
+  if (carried) pic = new Blob([carried.bytes as BlobPart]);
+  else {
+    const url = pictureUrl(wall, usePictures.getState().urls);
+    if (!url) return null;
+    pic = await (await fetch(url)).blob();
+  }
+  if (wall.file.toLowerCase().endsWith(".webp")) pic = await toJpeg(pic);
+  return new Uint8Array(await pic.arrayBuffer());
+}
+
+/** Apply a theme to Windows from inside the app. Returns what to say. */
+export async function applyHere(t: Theme, files?: Files): Promise<string> {
+  try {
+    const pic = await wallpaperBytes(t, files);
+    if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
+    await invoke("apply_look", { look: lookRequest(t, pic) });
+    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.`;
+  } catch (e) {
+    return `Windows didn't take the theme: ${String(e)}. Nothing else was changed.`;
+  }
+}
+
+export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").catch(() => false) : Promise.resolve(false));
+export async function restoreHere(): Promise<string> {
+  try { await invoke("restore_look"); return "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
+}
+
+/** On the website: the theme as a .crackedui file for the app to open, with its own wallpaper inside. */
+export async function helperFile(theme: Theme): Promise<{ name: string; blob: Blob } | { say: string }> {
+  const t = settleVersion(structuredClone(theme)), wall = wallOf(t), own = ownAssets(t).some((a) => a.sha256 === wall.sha256);
+  const files: { name: string; data: Bytes }[] = [];
+  if (own) {
+    const url = pictureUrl(wall, usePictures.getState().urls);
+    if (!url) return { say: `This theme's wallpaper, ${wall.file}, isn't on this computer. Pick another on the Wallpaper page first.` };
+    files.push({ name: wall.file, data: new Uint8Array(await (await fetch(url)).arrayBuffer()) });
+  }
+  // a theme naming its own files the app doesn't carry here still opens: the app says which are missing
+  const json = new TextEncoder().encode(JSON.stringify(t, null, 2) + "\n");
+  if (json.length + files.reduce((n, f) => n + f.data.length, 0) > MAX_BUNDLE) return { say: "This theme is too big for one file. Use a smaller wallpaper." };
+  return { name: `${t.metadata.id}.crackedui`, blob: new Blob([writeZip([{ name: "theme.json", data: json }, ...files]) as BlobPart], { type: "application/octet-stream" }) };
+}
+
+/* ---------- the file Windows opened the app with ---------- */
+
+let opened: Promise<{ name: string; read: Read } | null> | null = null;
+export function openedTheme() {
+  opened ??= isTauri()
+    ? invoke<[string, number[]] | null>("opened_theme").then(async (r) => (r ? { name: r[0], read: await readBundle(new Uint8Array(r[1])) } : null))
+    : Promise.resolve(null);
+  return opened;
+}
+/** Called once at start: a theme file opened with the app goes straight to this page. */
+export const goIfOpened = () => openedTheme().then((f) => { if (f) location.hash = "#/apply"; }).catch(() => {});
+
+const MODE = (t: Theme) => {
+  const a = t.system?.appearance;
+  if (!a) return "Left as it is";
+  return a.windows === a.apps ? (a.windows === "dark" ? "Dark" : "Light") : `${a.windows === "dark" ? "Dark" : "Light"} Windows, ${a.apps} apps`;
+};
+const FIT = { cover: "fills the screen", contain: "fits inside the screen", center: "centred", tile: "tiled" } as const;
+
+export function ApplyHerePage() {
+  const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(undefined);
+  const [said, setSaid] = useState(""), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
+  useEffect(() => { openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); }, []);
+  const act = async (fn: () => Promise<string>) => { setBusy(true); setSaid(await fn()); setCanUndo(await hasOldLook()); setBusy(false); };
+  const r = file?.read, t = r?.ok ? r.theme : null;
+  return (
+    <>
+      <header className="border-b border-line px-8 pb-5 pt-7">
+        <h1 className="text-[22px] font-semibold text-ink">Apply to this PC</h1>
+        <p className="mt-0.5 max-w-[68ch] text-[14px] text-ink-2">Puts a theme on your real Windows screen. Nothing changes until you press Apply.</p>
+      </header>
+      <div className="max-w-3xl space-y-4 px-8 py-6">
+        {!isTauri() ? (
+          <Card title="This works in the CrackedUI app">
+            <p className="text-[13px] text-ink-2">A website can't change Windows. Use Apply to my laptop on the <Link className="text-accent underline" to="/system">Windows look</Link> page, then open the file with the CrackedUI app.</p>
+          </Card>
+        ) : file === undefined ? (
+          <p className="text-[13px] text-ink-2">Opening the theme…</p>
+        ) : !file ? (
+          <Card title="No theme opened">
+            <p className="text-[13px] text-ink-2">Open a .crackedui file with CrackedUI, or apply the theme you're working on from the <Link className="text-accent underline" to="/system">Windows look</Link> page.</p>
+          </Card>
+        ) : !r?.ok ? (
+          <Card title={`${file.name} can't be applied`}>
+            <p className="text-[13px] text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p>
+          </Card>
+        ) : (
+          <Card title={`Apply ${t!.metadata.name}`}>
+            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13px]">
+              <dt className="text-ink-3">Wallpaper</dt><dd className="text-ink">{wallOf(t!).file}, {FIT[t!.displays[0].wallpaper.fit]}</dd>
+              <dt className="text-ink-3">Light or dark</dt><dd className="text-ink">{MODE(t!)}</dd>
+              <dt className="text-ink-3">Not yet</dt><dd className="text-ink-2">The accent, lock screen, dock, clock and widgets come in later versions of the app.</dd>
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(() => applyHere(t!, r.files))}>{busy ? "Applying…" : "Apply to this PC"}</button>
+            </div>
+          </Card>
+        )}
+        {isTauri() && canUndo && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
+            <span className="text-[12px] text-ink-3">Returns the wallpaper and light or dark you had before the first apply.</span>
+          </div>
+        )}
+        <p role="status" className={`text-[13px] text-ink-2 ${said ? "" : "sr-only"}`}>{said}</p>
+      </div>
+    </>
+  );
+}

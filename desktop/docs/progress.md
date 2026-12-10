@@ -5,6 +5,16 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## Apply to my laptop, 10 Dec 2026
+
+Shimul chose this setup: CrackedUI stays a website, and a small app installed once does the applying. On the Windows look page, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which lands on a new Apply to this PC page. That page checks the theme with the website's own rules, shows what will change, and changes nothing until you press Apply. Inside the app, the button applies at once. For now it applies the wallpaper and light or dark. Your look from before the first apply is saved, and Put my old look back returns to it. The rest of the theme follows in the next steps of the plan.
+
+The app's Rust code now builds and runs its tests on GitHub's Windows machines, because Smart App Control blocks the build tools on Shimul's laptop. One test changes that machine's real wallpaper and light or dark, reads them back, and puts the old look back. It never runs on a developer's own PC. The theme reader in Rust still accepts only theme format 1 (decision 7), so its job is marked as a known failure.
+
+Checked: all 6 Rust tests pass on GitHub's Windows machine, including the real apply-and-restore test, and the log confirms it ran. The web side has 982 passing tests. The new ones were broken on purpose and failed. In Chrome at 1280 and 500 px, the button downloads a theme file the app's own rules accept, with no console errors.
+
+Not checked: the installed app on a real laptop. It needs an installer, plus signing or Smart App Control turned off (decisions 5 and 6). A second theme file opened while the app is already running may open a second window.
+
 ## Save as Windows theme, 10 Dec 2026
 
 The Windows look page has a Save for Windows button. It downloads a .deskthemepack, the file Windows uses to share themes, holding the wallpaper and a .theme file. When you open it on a Windows PC, Windows should unpack it into its own Themes folder and switch to it, with no native app needed. The file sets light or dark and the accent only if the theme sets them. The lock screen isn't in it, because a .theme file can't set the lock screen.

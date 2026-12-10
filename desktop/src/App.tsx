@@ -341,6 +341,7 @@ export const routes = [
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },
       { path: "wallpaper", ...page(() => import("./parts").then((m) => m.WallpaperPage)) },
       { path: "system", ...page(() => import("./system-page").then((m) => m.SystemPage)) },
+      { path: "apply", ...page(() => import("./apply-here").then((m) => m.ApplyHerePage)) },
       { path: "widgets", ...page(() => import("./widgets").then((m) => m.WidgetsPage)) },
       { path: "layouts", ...page(() => import("./layouts-page").then((m) => m.LayoutsPage)) },
       { path: "taskbar", ...page(() => import("./shell-parts").then((m) => m.TaskbarPage)) },
