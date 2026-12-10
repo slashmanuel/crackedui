@@ -39,7 +39,7 @@ pub fn pin_ok(p: &str) -> bool {
         && !p[3..].chars().any(|c| "<>\"|?*:".contains(c) || c <= '\u{1f}')
         && !p.split('\\').any(|s| s == "..")
         && (lower.ends_with(".exe") || lower.ends_with(".lnk"))
-        && p.rsplit('\').next().is_some_and(|name| name.len() > 4) // a name before the .exe
+        && p.rsplit('\\').next().is_some_and(|name| name.len() > 4) // a name before the .exe
 }
 
 fn main_screen(app: &AppHandle) -> Result<tauri::Monitor, String> {
