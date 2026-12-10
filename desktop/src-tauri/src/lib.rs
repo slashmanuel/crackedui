@@ -1,4 +1,6 @@
 mod bridge;
+mod helper;
+pub mod look;
 
 use bridge::{DesktopBridge, WindowsBridge};
 use serde::Serialize;
@@ -26,7 +28,7 @@ fn system_check(app: tauri::AppHandle) -> SystemInfo {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build()) // Settings: theme mode in settings.json
-        .invoke_handler(tauri::generate_handler![system_check])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::apply_look, helper::has_old_look, helper::restore_look])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
