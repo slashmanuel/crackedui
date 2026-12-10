@@ -57,6 +57,19 @@ Targets to measure on real laptops before promising them: under 40 MB of memory,
 
 The editor writes the theme file and tells the helper to reload it. You can close it after Apply. Apply, the saved "old look" and the restore are new native code, because today the editor's native side only reports the Windows version.
 
+## How the website hands a theme to the app (Shimul decided, 10 Dec 2026)
+
+CrackedUI is used as a website. The desktop app becomes a small helper that people install once:
+
+1. On the website you press **Apply to my laptop**. It saves your theme as a `.crackedui` file (the format the app already exports).
+2. The first time, the browser asks whether to open it, and the helper's installer registers it as the app for `.crackedui` files. Chrome and Brave can then be told to always open this file type, so later applies take one click.
+3. The helper checks the file with the same theme rules the website uses and shows what will change. Nothing is applied until you press Apply there.
+4. It applies layer 1 (below) and keeps your old look, so "Put my old look back" works. The dock, clock and island follow in layer 2.
+
+A website can't make the helper run anything: the helper only reads checked theme files, never code. We chose files over a helper that listens for the website on this PC, because Brave blocks websites from reaching apps on the same computer and most sites can't even ask for permission ([Brave](https://brave.com/privacy-updates/27-localhost-permission/)). Chrome asks first since version 142 ([Chrome](https://developer.chrome.com/blog/local-network-access)).
+
+Building it: Smart App Control blocks the build tools on Shimul's laptop. GitHub's Windows machines can build the helper and run its tests, including applying a wallpaper and reading it back, without touching this laptop. Running it on this laptop still needs signing or Smart App Control off (decisions 5 and 6).
+
 ## What we won't do
 
 - Patch Explorer from the inside. Windhawk-style mods change the real taskbar by injecting code into Explorer. They can break with each Windows update, and antivirus tools may flag them.

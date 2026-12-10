@@ -1,0 +1,46 @@
+# Builds and tests the desktop app's Rust code on GitHub's Windows machines.
+# Smart App Control blocks the Rust build tools on the main dev laptop, so this is where native code is compiled and tested.
+name: Desktop native (Windows)
+
+on:
+  push:
+    branches: [shimul/desktop-app-and-landing]
+    paths: ["desktop/**", ".github/workflows/desktop-native.yml"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop-native.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  theme-reader:
+    name: Theme reader (crates/theme)
+    runs-on: windows-latest
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/crates/theme" }
+      - run: cargo test --manifest-path crates/theme/Cargo.toml
+
+  app:
+    name: Desktop app (src-tauri)
+    runs-on: windows-latest
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      # the app embeds the built web pages, so they must exist before cargo compiles it
+      - run: npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/src-tauri" }
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
