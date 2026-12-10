@@ -60,6 +60,11 @@ pub fn work_area(app: AppHandle) -> Result<Area, String> {
 }
 
 /// Shows the dock, or moves it and draws it again when it's already up. The page reads the theme it draws from the app's own storage.
+/// The browser settings of every window: wry's own three, plus a WebView2 158 feature that breaks the colour pop-up's eyedropper
+/// (MicrosoftEdge/WebView2Feedback#5810 and #5825; Microsoft says 159 fixes it). Windows must all share one set, so the main
+/// window's additionalBrowserArgs in tauri.conf.json is the same string (a test checks).
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msWebView2EnableMinimalWindow";
+
 // async: on Windows, making a window inside a plain command can deadlock (tauri's WebviewWindowBuilder::build says so)
 #[tauri::command]
 pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot>, list: Vec<String>, place: Place, inside: Place) -> Result<(), String> {
@@ -130,6 +135,7 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)
+        .additional_browser_args(BROWSER_ARGS)
         .inner_size(place.w, place.h)
         .position(at.x, at.y)
         .build()
@@ -204,6 +210,12 @@ pub(crate) fn open(_: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_window_has_the_same_browser_settings() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["app"]["windows"][0]["additionalBrowserArgs"], super::BROWSER_ARGS);
+    }
+
     use super::pin_ok;
 
     #[test]
