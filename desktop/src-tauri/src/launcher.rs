@@ -65,15 +65,38 @@ pub fn hide_launcher(app: AppHandle) -> Result<(), String> {
 // async, so reading a big Start menu never stalls the other windows
 #[tauri::command]
 pub async fn find_apps(apps: State<'_, Apps>) -> Result<Vec<String>, String> {
+    let found = start_menu();
+    let names = found.iter().map(|(n, _)| n.clone()).collect();
+    *apps.0.lock().map_err(|e| e.to_string())? = found.into_iter().map(|(_, p)| p).collect();
+    Ok(names)
+}
+
+/// The Start menu's apps, yours and the ones for everyone on this PC, A to Z, one per name.
+fn start_menu() -> Vec<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = Vec::new();
     for root in ["ProgramData", "APPDATA"].iter().filter_map(|v| std::env::var_os(v)) {
         walk(&Path::new(&root).join(r"Microsoft\Windows\Start Menu\Programs"), 0, &mut found);
     }
     found.sort_by_key(|(n, _)| n.to_lowercase());
     found.dedup_by(|a, b| a.0.eq_ignore_ascii_case(&b.0));
-    let names = found.iter().map(|(n, _)| n.clone()).collect();
-    *apps.0.lock().map_err(|e| e.to_string())? = found.into_iter().map(|(_, p)| p).collect();
-    Ok(names)
+    found
+}
+
+#[derive(serde::Serialize)]
+pub struct StartApp {
+    name: String,
+    path: String,
+}
+
+/// For the main window's dock settings: the Start menu's apps with their shortcut paths, so the person can pin them.
+/// Only paths the dock would open (dock::pin_ok) are offered.
+#[tauri::command]
+pub async fn start_apps() -> Result<Vec<StartApp>, String> {
+    Ok(start_menu()
+        .into_iter()
+        .map(|(name, p)| StartApp { name, path: p.to_string_lossy().into_owned() })
+        .filter(|a| dock::pin_ok(&a.path))
+        .collect())
 }
 
 fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
@@ -135,5 +158,15 @@ mod tests {
     fn typed_words_stay_search_words() {
         assert_eq!(encode("cats & dogs?#x=1"), "cats%20%26%20dogs%3F%23x%3D1");
         assert_eq!(encode("città"), "citt%C3%A0");
+    }
+
+    // reads this PC's real Start menu: on GitHub's Windows machines it has apps in it
+    #[cfg(windows)]
+    #[test]
+    fn the_apps_to_pin_are_sorted_shortcuts_the_dock_opens() {
+        let apps = tauri::async_runtime::block_on(start_apps()).unwrap();
+        assert!(!apps.is_empty());
+        assert!(apps.iter().all(|a| dock::pin_ok(&a.path) && a.path.to_lowercase().ends_with(".lnk")));
+        assert!(apps.windows(2).all(|w| w[0].name.to_lowercase() <= w[1].name.to_lowercase()), "A to Z");
     }
 }

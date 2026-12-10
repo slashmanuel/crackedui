@@ -18,6 +18,7 @@ import { nameChange } from "./change-words";
 import { nudgeShortcut } from "./desktop-draw";
 import { TaskbarInspector } from "./shell-parts";
 import { IslandInspector } from "./island-page";
+import { DockPins } from "./dock-pins";
 import { KIND, WidgetSettings } from "./widgets";
 import { DesktopInspector, ShortcutsInspector } from "./desktop";
 import { EdgeShellCard } from "./edge-shell-card";
@@ -159,7 +160,7 @@ function DockInspector({ t, edit }: { t: Theme; edit: Edit }) {
       <Linkable of="Dock" label="Corners" group="radius" t={t} value={st.radius} own={Number(resolve(t, st.radius))} onChange={(v) => style("radius", v)}>
         <Num label="Corners, dock, px" value={Number(resolve(t, st.radius))} min={0} max={48} onChange={(v) => style("radius", v)} />
       </Linkable>
-      <p className="pt-3 text-[12px] text-ink-3">Pinning apps needs the desktop app to open a file picker, so the slots stay empty here.</p>
+      <DockPins t={t} edit={edit} />
     </>
   );
 }
