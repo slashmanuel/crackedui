@@ -49,6 +49,13 @@ Windows has no setting for a dock, widgets or an island, so a program of ours ha
 - A dock that should keep windows from covering it reserves that strip of the screen, the way the taskbar does. Windows calls this an appbar. [confirmed, source 5] The helper's windows stay off the taskbar and out of Alt+Tab.
 - Windows' own taskbar and Start are never removed. If the helper stops, your normal desktop is still there, and the helper restarts itself.
 
+**What step 2 built instead, for now (10 Dec 2026).** The first dock is a see-through window of the app itself (WebView2), not the DirectComposition helper above. It reuses the preview's own drawing, so it looks the same, and it was the quickest way to see a real dock. The differences, until the helper exists:
+- it shows only while CrackedUI is open, and closing the app takes it away;
+- it doesn't reserve its strip of the screen, so a maximised window can sit under it, and it stays over full-screen video and games;
+- auto-hide is ignored, and apps show as their first letter instead of their icon;
+- it uses more memory than the helper's target.
+Moving to the helper later changes none of the theme format.
+
 **Startup timing, honestly.** Windows starts ordinary startup programs a few seconds after the desktop appears, on purpose. So layer 1 is there at once, but the dock and clock appear a few seconds later, unless a faster start method proves reliable in testing. [likely; measure it]
 
 Targets to measure on real laptops before promising them: under 40 MB of memory, no processor use while nothing moves or ticks, and no animation frame slower than one screen refresh. Dock magnification is worked out on each mouse move, so it is measured as well.

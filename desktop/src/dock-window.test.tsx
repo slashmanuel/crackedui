@@ -45,6 +45,22 @@ describe("where the dock window goes", () => {
   });
 });
 
+describe("where the dock takes the pointer", () => {
+  it("is the dock and the room above it, never the room at its ends: clicks there reach the window underneath", async () => {
+    const { dockHot, dockWindow } = await import("./dock-window");
+    const t = withDock((d) => { d.props.magnify = 200; d.frame.anchor = "bottom-center"; });
+    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA), win = dockWindow(t, AREA), hot = dockHot(t, AREA);
+    expect(hot).toEqual({ x: Math.round(r.x - win.x), y: 0, w: Math.round(r.w), h: win.h });
+    expect(hot.w).toBeLessThan(win.w);
+  });
+
+  it("a dock at the top of the screen stays at the top, as the preview draws it", async () => {
+    const { dockWindow } = await import("./dock-window");
+    const w = dockWindow(withDock((d) => { d.props.magnify = 150; d.frame = { ...d.frame, anchor: "top-center", y: 12 }; }), AREA);
+    expect(w.y).toBe(12); // its room to grow is below it
+  });
+});
+
 describe("the dock window's page", () => {
   it("draws a tile per pinned app that opens it, and empty slots that do nothing", async () => {
     localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
@@ -65,6 +81,16 @@ describe("the dock window's page", () => {
     render(<DockWindow />);
     fireEvent.click(screen.getByRole("button", { name: "Open Notes" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Open Notes" }).getAttribute("title")).toBe("Notes couldn't be opened"));
+    expect(screen.getByRole("status").textContent).toBe(`Notes couldn't be opened: ${tauri.fail}`); // said out loud too
+  });
+
+  it("draws the dock from the work area Apply measured, not the screen's own rounded size", async () => {
+    localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.frame = { ...d.frame, anchor: "center-left", x: 12, y: 0 }; d.props.pinned = Array(24).fill(pin); })));
+    localStorage.setItem("crackedui.dock.area", JSON.stringify({ w: 1536, h: 400.8 }));
+    const { DockWindow } = await import("./dock-window");
+    render(<DockWindow />);
+    const t = JSON.parse(localStorage.getItem("crackedui.dock")!) as Theme;
+    expect(parseFloat((document.querySelector('[data-part="dock"]') as HTMLElement).style.height)).toBe(dockRect(t, { w: 1536, h: 400.8 }).h);
   });
 
   it("draws nothing from a saved theme that no longer passes the rules", async () => {

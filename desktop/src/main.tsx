@@ -15,6 +15,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 if (isTauri() && getCurrentWindow().label === "dock") {
   // the dock's own see-through window (src-tauri/src/dock.rs): just the dock, none of the app around it
+  // App.css paints the page's background, and App is imported above, so the window is made see-through here
+  document.documentElement.style.background = document.body.style.background = "transparent";
   import("./dock-window").then(({ DockWindow }) => root.render(<React.StrictMode><DockWindow /></React.StrictMode>));
 } else {
   if (isTauri()) {

@@ -5,6 +5,20 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## The dock goes on the real screen, 10 Dec 2026
+
+Apply in the app now puts the theme's dock on the Windows screen: a see-through window that stays on top, where the theme puts it, with magnification. Clicking a tile opens that app. Put my old look back takes it away, and it comes back when CrackedUI starts again.
+
+- The dock window can do one thing: open an app from the list the main window handed over. A theme file someone else made brings no apps.
+- Clicks go through the window everywhere except over the dock and the room its icons grow into.
+- This is the app's own window, not the native helper the plan describes, so it only shows while CrackedUI is open. docs/plans/native-apply.md lists what's different.
+
+Checked:
+- The Windows build on GitHub compiles it and runs the app's Rust tests, including the check that only full paths to .exe and .lnk files can be pinned.
+- 1,043 web tests pass, including the window's size and place for bottom, top and side docks, the pointer area, opening an app, a failure said out loud, and a lock screen failure that still puts the new dock up.
+- In Brave, the dock page drew over a wallpaper at the size Apply gives its window, and the icons grew under the pointer inside that box.
+- Not seen yet: the real window on a Windows screen. That needs a signed build (decisions 5 and 6).
+
 ## The app's own theme checker catches up with the website, 10 Dec 2026
 
 The app has a second copy of the theme rules, written in Rust, for the day it reads theme files without the website. That copy still knew only the first theme format, so it would have refused every template the app ships. It now reads formats 1 to 7 by the same rules: every part the app draws, widgets, desktop shortcuts, the screen edge, motion, window layouts and Windows' own look. 18 test files cover formats 6 and 7. One of them is the date 0000-02-29: the website refuses it because its date check reads year 0 as 1900, so the Rust copy refuses it too.

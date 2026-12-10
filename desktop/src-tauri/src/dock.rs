@@ -13,8 +13,13 @@ pub const LABEL: &str = "dock";
 /// The pinned apps the dock may open, in dock order.
 pub struct Pins(pub Mutex<Vec<String>>);
 
+/// The part of the screen, in physical px, where the dock takes the pointer: the dock and the room its icons grow into.
+/// Everywhere else in its window, clicks go through to what's underneath.
+pub struct Hot(pub Mutex<Option<[f64; 4]>>);
+
 /// Where the dock window goes, in logical px, measured from the work area's top left corner.
-#[derive(Deserialize)]
+/// For `hot`, measured from the window's own top left corner.
+#[derive(Deserialize, Clone, Copy)]
 pub struct Place {
     x: f64,
     y: f64,
@@ -56,24 +61,29 @@ pub fn work_area(app: AppHandle) -> Result<Area, String> {
 
 /// Shows the dock, or moves it and draws it again when it's already up. The page reads the theme it draws from the app's own storage.
 #[tauri::command]
-pub fn show_dock(app: AppHandle, pins: State<Pins>, list: Vec<String>, place: Place) -> Result<(), String> {
+pub fn show_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>, list: Vec<String>, place: Place, inside: Place) -> Result<(), String> {
     if list.len() > 24 || !list.iter().all(|p| pin_ok(p)) {
         return Err("a pinned app isn't a full path to an .exe or .lnk file".into());
     }
     let ok = |n: f64, lo: f64| n.is_finite() && (lo..=10000.0).contains(&n);
-    if !(ok(place.x, -10000.0) && ok(place.y, -10000.0) && ok(place.w, 1.0) && ok(place.h, 1.0)) {
+    if ![place, inside].iter().all(|p| ok(p.x, -10000.0) && ok(p.y, -10000.0) && ok(p.w, 1.0) && ok(p.h, 1.0)) {
         return Err("the dock doesn't fit on the screen".into());
     }
     *pins.0.lock().map_err(|e| e.to_string())? = list;
     let m = main_screen(&app)?;
-    let corner = m.work_area().position.to_logical::<f64>(m.scale_factor());
+    let s = m.scale_factor();
+    let corner = m.work_area().position.to_logical::<f64>(s);
     let at = LogicalPosition::new(corner.x + place.x, corner.y + place.y);
     let size = LogicalSize::new(place.w, place.h);
+    *hot.0.lock().map_err(|e| e.to_string())? = Some([(at.x + inside.x) * s, (at.y + inside.y) * s, inside.w * s, inside.h * s]);
     if let Some(w) = app.get_webview_window(LABEL) {
+        // the window stays between applies (Put my old look back only hides it), so a quick re-apply never races a closing window
         w.set_size(size).map_err(|e| e.to_string())?;
         w.set_position(at).map_err(|e| e.to_string())?;
-        return w.eval("location.reload()").map_err(|e| e.to_string());
+        w.eval("location.reload()").map_err(|e| e.to_string())?;
+        return w.show().map_err(|e| e.to_string());
     }
+    watch(app.clone());
     WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
         .title("CrackedUI dock")
         .transparent(true)
@@ -92,12 +102,37 @@ pub fn show_dock(app: AppHandle, pins: State<Pins>, list: Vec<String>, place: Pl
 
 /// Takes the dock away, for "Put my old look back".
 #[tauri::command]
-pub fn hide_dock(app: AppHandle, pins: State<Pins>) -> Result<(), String> {
+pub fn hide_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>) -> Result<(), String> {
     pins.0.lock().map_err(|e| e.to_string())?.clear();
+    *hot.0.lock().map_err(|e| e.to_string())? = None;
     match app.get_webview_window(LABEL) {
-        Some(w) => w.close().map_err(|e| e.to_string()),
+        Some(w) => w.hide().map_err(|e| e.to_string()),
         None => Ok(()),
     }
+}
+
+/// Windows sends every click on a see-through web window to that window, so a watcher lets the pointer through
+/// wherever the dock isn't. Leaving, it tells the page, which gets no more pointer events once clicks go through.
+fn watch(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut taking = true; // a new window takes the pointer
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            let Some(w) = app.get_webview_window(LABEL) else { return };
+            let hot = app.state::<Hot>().0.lock().ok().and_then(|h| *h);
+            let over = match (hot, app.cursor_position()) {
+                (Some([x, y, wd, ht]), Ok(p)) => p.x >= x && p.x < x + wd && p.y >= y && p.y < y + ht,
+                _ => false,
+            };
+            if over != taking {
+                taking = over;
+                if !over {
+                    let _ = w.eval("document.querySelector('[data-dock-stage]')?.dispatchEvent(new PointerEvent('pointerleave'))");
+                }
+                let _ = w.set_ignore_cursor_events(!over);
+            }
+        }
+    });
 }
 
 /// Opens the pinned app in place `i` of the dock, as a double-click in Explorer would.

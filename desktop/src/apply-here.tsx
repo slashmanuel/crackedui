@@ -60,14 +60,15 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
     await invoke("apply_look", pic, { headers: lookHeaders(t) });
     // registry read-back is checked on GitHub's Windows machine; whether every window repaints at once isn't seen yet
     const accent = accentOf(t) ? " If the accent hasn't changed everywhere, sign out and back in." : "";
+    // the dock before the lock screen, so a lock screen failure can't leave the last theme's dock up
+    // a theme file someone else made brings no pinned apps, the same rule as importing one
+    const dockSay = await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`);
     let lockSay = "";
     if (lockPic) {
       // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
       try { const note = await invoke<string | null>("apply_lock", lockPic); if (note) lockSay = ` ${note}`; }
-      catch (e) { return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${accent}`; }
+      catch (e) { return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${dockSay}${accent}`; }
     }
-    // a theme file someone else made brings no pinned apps, the same rule as importing one
-    const dockSay = await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`);
     return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${lockSay}${dockSay}${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
@@ -164,7 +165,7 @@ function dockWords(t: Theme, opened: boolean) {
   const d = t.components.find((c) => c.type === "dock");
   if (d?.type !== "dock") return "This theme has none";
   const n = opened ? 0 : d.props.pinned.length;
-  return `On top of your windows, ${n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`}${d.props.magnify ? ", grows under the pointer" : ""}`;
+  return `On top of your windows, ${opened && d.props.pinned.length ? "without the file's pinned apps" : n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`}${d.props.magnify ? ", grows under the pointer" : ""}`;
 }
 
 export function ApplyHerePage() {

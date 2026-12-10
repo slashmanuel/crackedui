@@ -59,6 +59,7 @@ describe("Apply to my PC, applying", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
     expect(await screen.findByText("Applied the wallpaper, light or dark and accent of Midnight City. The lock screen didn't change: Windows said no. Your old look is saved, so you can put it back.")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Put my old look back" })).toBeTruthy();
+    expect(tauri.calls.map(([c]) => c)).toContain("show_dock"); // the new dock still goes up, so the last theme's can't stay
   });
 
   it("the Windows look page leads to it, under the same name", async () => {
@@ -146,7 +147,7 @@ describe("Apply to my PC, the dock", () => {
     if ("say" in f) throw new Error(f.say);
     tauri.app = true; tauri.opened = ["midnight-city.crackedui", Array.from(new Uint8Array(await f.blob.arrayBuffer()))];
     await at("/apply", "Apply to my PC");
-    expect(await screen.findByText(/^On top of your windows, no pinned apps yet/)).toBeTruthy();
+    expect(await screen.findByText(/^On top of your windows, without the file's pinned apps/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
     expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();
     expect(dockCalls().map((c) => c.list)).toEqual([[]]);
