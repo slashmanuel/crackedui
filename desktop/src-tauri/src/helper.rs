@@ -266,16 +266,13 @@ mod tests {
 
     #[test]
     fn keeps_the_old_lock_screen_picture_once_in_its_own_file_type_and_drops_it_on_undo() {
+        const OLD_PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, b'o', b'l', b'd'];
         let d = temp("lock");
         keep_before(&d, || Ok(saved("first"))).unwrap();
-        keep_lock_before(&d, || Ok(b"PNG
-
-old".to_vec())).unwrap();
+        keep_lock_before(&d, || Ok(OLD_PNG.to_vec())).unwrap();
         let kept = read_before(&d).unwrap().lock.unwrap();
         assert!(kept.ends_with("lock-before.png"), "{kept}");
-        assert_eq!(std::fs::read(&kept).unwrap(), b"PNG
-
-old");
+        assert_eq!(std::fs::read(&kept).unwrap(), OLD_PNG);
         keep_lock_before(&d, || panic!("a save that has the lock screen is left alone")).unwrap();
         take_before(&d);
         assert!(!Path::new(&kept).exists());
