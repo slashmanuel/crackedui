@@ -891,11 +891,12 @@ const agentChat = (() => {
     Object.assign(r, p); document.documentElement.classList.add('has-cursor');
   }
   // the trail: soft puffs peel off behind the cloud as it moves, drift on with a little of its speed, rise like cloud in a
-  // slow wind and dissolve. A pool of 16 reused divs, transform and opacity only.
-  const WISPS = 16, wisps = [], cl = (v, m) => Math.max(-m, Math.min(m, v));
-  let wi = 0, lx = 0, ly = 0;
-  function wisp() {
-    const vx = r.vx, vy = r.vy, sp = Math.hypot(vx, vy);
+  // slow wind and dissolve. A pool of 24 reused divs, at most one every 45 ms, so each fades out fully before it is used again.
+  const WISPS = 24, wisps = [], cl = (v, m) => Math.max(-m, Math.min(m, v));
+  let wi = 0, lx = NaN, ly = 0, lt = 0, qx = 0, qy = 0, qt = 0; // l: the last puff; q: the pointer's previous move
+  function wisp(now) {
+    // the pointer's own speed over its last move (the cloud's spring lags, and would point puffs the wrong way on a turn)
+    const dt = Math.max(1, now - qt) / 1000, vx = (p.x - qx) / dt, vy = (p.y - qy) / dt, sp = Math.hypot(vx, vy);
     if (sp < 120) return; // a slow nudge leaves no trail
     let d = wisps[wi];
     if (!d) { d = wisps[wi] = document.createElement('div'); d.className = 'cur-wisp'; d.setAttribute('aria-hidden', 'true'); document.body.append(d); }
@@ -905,7 +906,7 @@ const agentChat = (() => {
     const x = p.x - ux * 13 - uy * j, y = p.y - uy * 13 + ux * j; // behind the tail, a little to either side
     d.animate([{ transform: `translate3d(${x}px, ${y}px, 0) rotate(${tilt}rad) scale(${s * 0.5})`, opacity: 0.9 },
       { transform: `translate3d(${x + cl(vx * 0.05, 36) + 5}px, ${y + cl(vy * 0.05, 36) - 14}px, 0) rotate(${tilt * 1.6}rad) scale(${s * 1.5})`, opacity: 0 }],
-      { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      { duration: 850 + Math.random() * 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   }
   const paintVis = () => { cur.style.opacity = on && !text ? '' : '0'; };
   function show(v) { if (on === v) return; on = v; paintVis(); }
@@ -931,7 +932,9 @@ const agentChat = (() => {
     p.x = e.clientX; p.y = e.clientY;
     if (!cur) build(); else document.documentElement.classList.add('has-cursor');
     show(true); aim(e.target); kick();
-    if (Math.hypot(p.x - lx, p.y - ly) > 18) { if (!text) wisp(); lx = p.x; ly = p.y; }
+    if (Number.isNaN(lx)) { lx = qx = p.x; ly = qy = p.y; lt = qt = e.timeStamp; }
+    else if (Math.hypot(p.x - lx, p.y - ly) > 18 && e.timeStamp - lt > 45) { if (!text && !RM()) wisp(e.timeStamp); lx = p.x; ly = p.y; lt = e.timeStamp; }
+    qx = p.x; qy = p.y; qt = e.timeStamp;
   }, { passive: true });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && cur) { down = true; kick(); } }, { passive: true });
   addEventListener('pointerup', (e) => {
@@ -946,7 +949,7 @@ const agentChat = (() => {
         { duration: 560, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
     }
   }, { passive: true });
-  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && cur) show(false); });
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) { lx = NaN; if (cur) show(false); } }); // back in, the trail starts afresh
   addEventListener('pointercancel', () => { down = false; if (cur) kick(); });
   addEventListener('blur', () => { down = false; if (cur) show(false); });
 })();
