@@ -6,13 +6,13 @@ vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, medi
 beforeEach(() => { localStorage.clear(); useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] }); });
 afterEach(cleanup);
 
-describe("the Describe it page", () => {
+describe("the Cloudy Agent page", () => {
   it("applies a description as one undo step and says what it did", async () => {
     const { createMemoryRouter, RouterProvider } = await import("react-router");
     const { routes } = await import("./App");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/ai"] })} />);
     fireEvent.change(await screen.findByLabelText("Describe your desktop"), { target: { value: "arena, dock on the left and pink" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     const s = useDraft.getState();
     expect(s.baseId).toBe("arena");
     expect(s.draft.designTokens.color.accent).toBe("#ff5fa2");
@@ -30,7 +30,7 @@ describe("the Describe it page", () => {
     for (const b of buttons.filter((x) => x.closest('[role="group"]'))) {
       act(() => { useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), parkedClock: null, past: [], future: [] }); }); // each phrase from a fresh theme
       fireEvent.click(b);
-      const said = screen.getByRole("list", { name: "What the helper did" }).firstElementChild!.textContent!;
+      const said = screen.getByRole("list", { name: "Chat with the cloud" }).lastElementChild!.textContent!;
       expect(said, b.textContent!).not.toMatch(/don't know that one/);
     }
   });

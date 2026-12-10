@@ -50,10 +50,10 @@ describe("pass 12: things that open on top of a page", () => {
 
   it("cloud chat: whole sizes from 12 px up, and the Undo under a reply is a 24 px target", async () => {
     await app("/dashboard");
-    fireEvent.click(screen.getByRole("button", { name: "CrackedUI cloud chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cloudy Agent chat" }));
     const chat = document.getElementById("cloud-chat")!;
-    expect(screen.getByText("Built in, no AI yet").getAttribute("class")).toContain("text-[12px]");
-    fireEvent.change(screen.getByRole("textbox", { name: "Message the cloud" }), { target: { value: "pink" } });
+    expect(screen.getByText("Built-in, no key").getAttribute("class")).toContain("text-[12px]");
+    fireEvent.change(screen.getByRole("textbox", { name: "Message Cloudy Agent" }), { target: { value: "pink" } });
     fireEvent.submit(chat.querySelector("form")!);
     const undo = await screen.findByRole("button", { name: "Undo this change" }, { timeout: 3000 });
     expect(undo.className).toMatch(/(^|\s)py-1(\s|$)/); // 12 px text and its icon plus 4 px above and below

@@ -58,7 +58,7 @@ describe("Marketplace and Profile", () => {
     await at("/profile", "Profile");
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
-    expect(screen.getByText("No. The AI in Describe it needs premium.")).toBeTruthy();
+    expect(screen.getByText("Premium").nextElementSibling!.textContent).toBe("No");
   });
 
   it("a profile link that isn't a real id shows no one, without asking the server", async () => {
@@ -68,16 +68,12 @@ describe("Marketplace and Profile", () => {
   });
 });
 
-describe("Describe it and premium", () => {
-  it("keeps the phrase helper free and says where the account stands for the AI", async () => {
+describe("Cloudy Agent and accounts", () => {
+  it("keeps the chat free for everyone, with or without an account, and offers your own Claude key", async () => {
     await ready(null);
-    await at("/ai", "Describe it");
+    await at("/ai", "Cloudy Agent");
     expect(screen.getByRole("textbox", { name: "Describe your desktop" })).toBeTruthy(); // free for everyone
-    expect(screen.getByText("Sign in on your Profile to see whether your account has premium.")).toBeTruthy();
-    cleanup();
-    await ready({ premium: true, name: "Sam" });
-    await at("/ai", "Describe it");
-    expect(screen.getByText("Your account has premium, so the AI will be yours when it's built.")).toBeTruthy();
+    expect(screen.getByText("Add your Claude key to use the real AI")).toBeTruthy();
   });
 
   it("deleting the account waits until the email is typed out", async () => {
