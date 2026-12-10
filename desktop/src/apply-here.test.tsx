@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
 
 // the Rust side, faked: which commands the pages call, and with what
-const tauri = vi.hoisted(() => ({ app: false, calls: [] as [string, unknown, unknown][], opened: null as [string, number[]] | null, refuse: "", saved: false, onOpened: null as null | (() => void) }));
+const tauri = vi.hoisted(() => ({ app: false, calls: [] as [string, unknown, unknown][], opened: null as [string, number[]] | null, refuse: "", saved: false, fail: {} as Record<string, string>, onOpened: null as null | (() => void) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async (_: string, cb: () => void) => { tauri.onOpened = cb; return () => {}; }) }));
 vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => tauri.app,
   invoke: vi.fn(async (cmd: string, args?: unknown, opts?: unknown) => {
     tauri.calls.push([cmd, args, opts]);
+    if (tauri.fail[cmd]) throw tauri.fail[cmd];
     if (cmd === "opened_theme") { if (tauri.refuse) throw tauri.refuse; return tauri.opened?.[0] ?? null; }
     if (cmd === "opened_theme_bytes") return new Uint8Array(tauri.opened![1]).buffer;
     if (cmd === "has_old_look") return tauri.saved;
@@ -22,7 +23,7 @@ vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, medi
 URL.createObjectURL ||= (() => "blob:test") as never;
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3];
 beforeEach(() => {
-  Object.assign(tauri, { app: false, calls: [], opened: null, refuse: "", saved: false, onOpened: null });
+  Object.assign(tauri, { app: false, calls: [], opened: null, refuse: "", saved: false, fail: {}, onOpened: null });
   localStorage.clear(); localStorage.setItem("crackedui.welcome", "done");
   useDraft.setState({ baseId: "midnight-city", draft: structuredClone(templateById("midnight-city")), undo: null, parkedClock: null, past: [], future: [] });
   vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(JPEG))));
@@ -39,27 +40,31 @@ async function at(path: string, heading: string) {
 // the picture travels as raw bytes, the choices as headers
 const sent = () => tauri.calls.filter(([c]) => c === "apply_look").map(([, a, o]) => ({ picture: Array.from(a as Uint8Array), ...(o as { headers: object }).headers }));
 
-describe("Apply to my laptop", () => {
+describe("Apply to my PC, applying", () => {
   it("in the app, applies the wallpaper, light or dark, the accent and the lock screen at once, and nothing else", async () => {
     tauri.app = true;
     useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "light" }, accent: "#0A7CFF", lockScreen: d.displays[0].wallpaper.asset }; });
-    await at("/system", "Windows look");
-    fireEvent.click(screen.getByRole("button", { name: "Apply to my laptop" }));
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
     expect(await screen.findByText("Applied Midnight City to Windows. Your old look is saved, so you can put it back. If the accent hasn't changed everywhere, sign out and back in.")).toBeTruthy();
     expect(sent()).toEqual([{ picture: JPEG, "x-fit": "cover", "x-windows": "dark", "x-apps": "light", "x-accent": "#0a7cff" }]);
     expect(tauri.calls.filter(([c]) => c === "apply_lock").map(([, a]) => Array.from(a as Uint8Array))).toEqual([JPEG]);
   });
 
-  it("on the website, saves the Windows theme file that Windows applies when it's opened", async () => {
-    const files: Blob[] = [];
-    URL.createObjectURL = ((b: Blob) => { files.push(b); return "blob:test"; }) as never;
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  it("in the app, a lock screen Windows refuses says what did change, and still offers the old look back", async () => {
+    tauri.app = true; tauri.fail = { apply_lock: "Windows said no" };
+    useDraft.getState().edit((d) => { d.system = { lockScreen: d.displays[0].wallpaper.asset }; });
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    expect(await screen.findByText("Applied the wallpaper, light or dark and accent of Midnight City. The lock screen didn't change: Windows said no. Your old look is saved, so you can put it back.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Put my old look back" })).toBeTruthy();
+  });
+
+  it("the Windows look page leads to it, under the same name", async () => {
     await at("/system", "Windows look");
-    fireEvent.click(screen.getByRole("button", { name: "Apply to my laptop" }));
-    expect(await screen.findByText("Saved midnight-city.deskthemepack. Open it from your downloads and Windows switches to this theme.")).toBeTruthy();
-    expect(tauri.calls).toEqual([]);
-    expect(new TextDecoder().decode(new Uint8Array(await files[0].arrayBuffer()).slice(0, 4))).toBe("MSCF"); // a Windows theme pack is a cabinet file
-    click.mockRestore();
+    const row = document.querySelector<HTMLElement>('[data-row="Apply to my PC"]')!;
+    expect(within(row).getByRole("link", { name: "Apply to my PC" }).getAttribute("href")).toMatch(/apply$/);
+    expect(screen.queryByRole("button", { name: "Apply to my laptop" })).toBeNull();
   });
 });
 
@@ -91,10 +96,12 @@ describe("Apply to my PC, its own page", () => {
     expect(screen.getByText("#0a7cff")).toBeTruthy();
     expect(screen.getByText("Needs the CrackedUI app, so it stays as it is")).toBeTruthy(); // a Windows theme file has no lock screen
     const steps = within(screen.getByRole("list", { name: "How it reaches Windows" })).getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent)).toEqual(["1Save the theme file", "2Open it from your downloads", "3Windows switches to your theme"]);
+    expect(steps.map((s) => s.textContent)).toEqual(["1Download the theme file", "2Open it from your downloads", "3Windows switches to your theme"]);
     fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
-    expect(await screen.findByText("Saved midnight-city.deskthemepack. Open it from your downloads and Windows switches to this theme.")).toBeTruthy();
-    expect(steps[0].textContent).toBe("Save the theme file (done)");
+    expect(await screen.findByText("Downloading midnight-city.deskthemepack. Open it from your downloads and Windows switches to this theme.")).toBeTruthy();
+    expect(steps[0].textContent).toBe("Download the theme file (done)");
+    (await import("./theme-state")).useDraft.getState().edit((d) => { d.metadata.name = "Changed"; }); // the store the page reads, after resetModules
+    await waitFor(() => expect(within(screen.getByRole("list", { name: "How it reaches Windows" })).getAllByRole("listitem")[0].textContent).toBe("1Download the theme file")); // a changed theme hasn't been downloaded yet
     expect(new TextDecoder().decode(new Uint8Array(await files[0].arrayBuffer()).slice(0, 4))).toBe("MSCF");
     expect(tauri.calls).toEqual([]);
     click.mockRestore();
@@ -110,7 +117,7 @@ describe("Apply to my PC, where an opened theme file lands", () => {
     tauri.app = true; tauri.opened = ["midnight-city.crackedui", Array.from(new Uint8Array(await f.blob.arrayBuffer()))];
     await at("/apply", "Apply to my PC");
     const card = (await screen.findByRole("heading", { name: "Midnight City" })).closest("section")!;
-    expect(within(card).getByText("From midnight-city.crackedui. What changes on this PC:")).toBeTruthy();
+    expect(within(card).getByText(/From midnight-city.crackedui, the file you opened/)).toBeTruthy();
     expect(within(card).getByText("Light")).toBeTruthy();
     expect(sent()).toEqual([]); // opening the file changes nothing
     fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
@@ -122,12 +129,28 @@ describe("Apply to my PC, where an opened theme file lands", () => {
     expect(tauri.calls.map(([c]) => c)).toContain("restore_look");
   });
 
+  it("an opened file can be set aside, so the header button applies the theme you're editing", async () => {
+    const { helperFile } = await import("./apply-here");
+    const f = await helperFile(structuredClone(templateById("cloud-nine")));
+    if ("say" in f) throw new Error(f.say);
+    tauri.app = true; tauri.opened = ["cloud-nine.crackedui", Array.from(new Uint8Array(await f.blob.arrayBuffer()))];
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByRole("heading", { name: "Cloud Nine" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Apply the theme I'm editing instead" }));
+    expect(await screen.findByRole("heading", { name: "Midnight City" })).toBeTruthy();
+    cleanup();
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByRole("heading", { name: "Midnight City" })).toBeTruthy(); // stays set aside on the way back
+  });
+
   it("refuses a file that isn't a CrackedUI theme, and changes nothing", async () => {
     tauri.app = true; tauri.opened = ["evil.crackedui", Array.from(new TextEncoder().encode("MZ not a theme"))];
     await at("/apply", "Apply to my PC");
     expect(await screen.findByText("evil.crackedui can't be applied")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Apply to my PC" })).toBeNull();
     expect(sent()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Apply the theme I'm editing" }));
+    expect(await screen.findByRole("heading", { name: "Midnight City" })).toBeTruthy();
   });
 
   it("says why when the app refuses to read the file, instead of showing nothing", async () => {

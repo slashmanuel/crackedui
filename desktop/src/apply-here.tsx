@@ -56,10 +56,15 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
     if (lock && !lockPic) return `This theme's lock screen picture, ${lock.file}, isn't on this computer. Pick another on the Windows look page first.`;
     await invoke("apply_look", pic, { headers: lookHeaders(t) });
-    if (lockPic) await invoke("apply_lock", lockPic);
     // registry read-back is checked on GitHub's Windows machine; whether every window repaints at once isn't seen yet
     const accent = accentOf(t) ? " If the accent hasn't changed everywhere, sign out and back in." : "";
-    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${accent}`;
+    let lockSay = "";
+    if (lockPic) {
+      // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
+      try { const note = await invoke<string | null>("apply_lock", lockPic); if (note) lockSay = ` ${note}`; }
+      catch (e) { return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${accent}`; }
+    }
+    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${lockSay}${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
     return `Windows didn't take the theme: ${String(e)}.${(await hasOldLook()) ? " Put my old look back undoes anything that changed." : ""}`;
@@ -92,6 +97,8 @@ export async function helperFile(theme: Theme): Promise<{ name: string; blob: Bl
 
 type Opened = { name: string; read: Read } | null;
 let opened: Promise<Opened> | null = null;
+/** Back to the theme you're editing: the opened file stays put until another one is opened, so the page offers this. */
+const forgetOpened = () => { opened = Promise.resolve(null); };
 /** The theme file Windows opened the app with, read and checked once. A file the app refuses says why. */
 export function openedTheme(): Promise<Opened> {
   opened ??= !isTauri() ? Promise.resolve(null) : invoke<string | null>("opened_theme").then(
@@ -120,15 +127,18 @@ const BG = { cover: "center/cover no-repeat", contain: "center/contain no-repeat
 /** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it. */
 function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, string>; lockToo: boolean }) {
   const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
-  const light = t.system?.appearance?.windows === "light", accent = accentOf(t) ?? (light ? "#0078d4" : "#4cc2ff");
+  // left as it is: a grey taskbar and an empty tile, so the sketch never shows a change that won't happen
+  const mode = t.system?.appearance?.windows, accent = accentOf(t);
+  const bar = mode === "light" ? "bg-[#f3f3f3]/85" : mode === "dark" ? "bg-[#202020]/85" : "bg-[#6b7280]/60", dim = mode === "light" ? "bg-black/20" : "bg-white/25";
   return (
     <figure className="m-0">
       <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
         <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]"
           style={wall ? { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` } : undefined}>
-          <div aria-hidden className={`absolute inset-x-0 bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${light ? "bg-[#f3f3f3]/85" : "bg-[#202020]/85"}`}>
-            <span className="aspect-square h-[48%] rounded-[24%]" style={{ background: accent }} />
-            {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${light ? "bg-black/20" : "bg-white/25"}`} />)}
+          {!wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-white/70">This theme's wallpaper isn't on this computer.</p>}
+          <div aria-hidden className={`absolute inset-x-0 bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${bar}`}>
+            <span className={`aspect-square h-[48%] rounded-[24%] ${accent ? "" : `border border-dashed border-white/50`}`} style={accent ? { background: accent } : undefined} />
+            {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${dim}`} />)}
           </div>
         </div>
         {lockUrl && (
@@ -142,20 +152,21 @@ function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, strin
   );
 }
 
-const STEPS = ["Save the theme file", "Open it from your downloads", "Windows switches to your theme"];
+const STEPS = ["Download the theme file", "Open it from your downloads", "Windows switches to your theme"];
 
 export function ApplyHerePage() {
   const app = isTauri(), mac = useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(app ? undefined : null);
-  const [said, setSaid] = useState(""), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
+  const [said, setSaid] = useState({ text: "", n: 0 }), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
   useEffect(() => {
     if (!app) return;
-    const load = () => { setSaid(""); openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); };
+    const load = () => { setSaid({ text: "", n: 0 }); openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); };
     load();
     window.addEventListener(OPENED, load);
     return () => window.removeEventListener(OPENED, load);
   }, [app]);
-  const act = async (fn: () => Promise<string>) => { setBusy(true); setSaid(await fn()); if (app) setCanUndo(await hasOldLook()); setBusy(false); };
+  useEffect(() => setSaved(false), [draft]); // a changed theme hasn't been saved yet
+  const act = async (fn: () => Promise<string>) => { setBusy(true); const text = await fn(); setSaid((x) => ({ text, n: x.n + 1 })); if (app) setCanUndo(await hasOldLook()); setBusy(false); };
   const r = file?.read, t = file ? (r?.ok ? r.theme : null) : draft;
   const apply = () => act(async () => {
     if (app) return applyHere(t!, r?.ok ? r.files : undefined);
@@ -164,7 +175,7 @@ export function ApplyHerePage() {
     if (!pack.ok) return pack.reason;
     const url = URL.createObjectURL(pack.blob), a = Object.assign(document.createElement("a"), { href: url, download: pack.name });
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setSaved(true);
-    return `Saved ${pack.name}. Open it from your downloads and Windows switches to this theme.`;
+    return `Downloading ${pack.name}. Open it from your downloads and Windows switches to this theme.`;
   });
   const lock = t && lockOf(t), accent = t && accentOf(t);
   const row = (icon: ReactNode, label: string, value: ReactNode) => (
@@ -183,13 +194,21 @@ export function ApplyHerePage() {
         ) : file === undefined ? (
           <p className="text-[13px] text-ink-2">Opening the theme…</p>
         ) : !t ? (
-          <Card title={`${file!.name} can't be applied`}><p className="text-[13px] text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p></Card>
+          <Card title={`${file!.name} can't be applied`}>
+            <p className="text-[13px] text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p>
+            <button type="button" className="btn btn-secondary btn-sm mt-3" onClick={() => { forgetOpened(); setFile(null); }}>Apply the theme I'm editing</button>
+          </Card>
         ) : (
           <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <AfterApply t={t} urls={urls} lockToo={app} />
             <section aria-labelledby="apply-name">
-              <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink">{t.metadata.name}</h2>
-              <p className="mt-1 text-[13px] text-ink-2">{file ? `From ${file.name}. ` : ""}What changes on this PC:</p>
+              <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
+              {file && (
+                <p className="mt-1 text-[13px] text-ink-2 [overflow-wrap:anywhere]">
+                  From {file.name}, the file you opened. <button type="button" className="text-accent underline" onClick={() => { forgetOpened(); setFile(null); setSaid({ text: "", n: 0 }); }}>Apply the theme I'm editing instead</button>
+                </p>
+              )}
+              <p className="mt-1 text-[13px] text-ink-2">What changes on this PC:</p>
               <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
                 {row(thumb(wallOf(t)), "Wallpaper", `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
                 {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t))}
@@ -200,7 +219,7 @@ export function ApplyHerePage() {
               <button type="button" className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
-              <p role="status" className={`text-[13px] text-ink ${said ? "mt-3" : "sr-only"}`}>{said}</p>
+              <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
               {!app && (
                 <ol className="mt-5 space-y-2" aria-label="How it reaches Windows">
                   {STEPS.map((step, i) => {
@@ -214,7 +233,7 @@ export function ApplyHerePage() {
                   })}
                 </ol>
               )}
-              {!app && <p className="mt-4 text-[12px] text-ink-3">To go back later, open Windows Settings, then Personalisation, then Themes, and pick the theme you had.</p>}
+              {!app && <p className="mt-4 text-[12px] text-ink-3">Want to keep your current look? Before you open the file, save it in Windows Settings, then Personalisation, then Themes. You can switch back to it there.</p>}
               {app && canUndo && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>

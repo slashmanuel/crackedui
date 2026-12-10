@@ -97,22 +97,31 @@ pub fn complete_before(d: &Path, accent: impl FnOnce() -> Result<look::SavedAcce
     Ok(())
 }
 
+const LOCK_LOST: &str = "Windows didn't say which lock screen picture was set, so Put my old look back can't bring that one back.";
+
 /// Keeps a copy of the lock screen picture before the first lock screen apply, in the file type it really is.
-pub fn keep_lock_before(d: &Path, now: impl FnOnce() -> Result<Vec<u8>, String>) -> Result<(), String> {
+/// A picture Windows won't hand over (Spotlight, a new account) doesn't stop the apply: Ok carries a note instead.
+pub fn keep_lock_before(d: &Path, now: impl FnOnce() -> Result<Vec<u8>, String>) -> Result<Option<String>, String> {
     if let Some(mut s) = read_before(d).filter(|s| s.lock.is_none()) {
-        let b = now()?;
-        let f = d.join(format!("lock-before.{}", picture_ext(&b).unwrap_or("jpg")));
+        let Some((b, ext)) = now().ok().and_then(|b| picture_ext(&b).map(|e| (b, e))) else { return Ok(Some(LOCK_LOST.into())) };
+        let f = d.join(format!("lock-before.{ext}"));
         std::fs::write(&f, &b).map_err(|_| "the old lock screen picture couldn't be saved")?;
         s.lock = Some(f.to_string_lossy().into_owned());
         std::fs::write(d.join("before.json"), serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     }
-    Ok(())
+    Ok(None)
+}
+
+/// The saved copy of the old lock screen picture, always inside the helper's own folder: the path in before.json is not trusted.
+pub fn lock_file(d: &Path, s: &Saved) -> Option<PathBuf> {
+    let name = Path::new(s.lock.as_ref()?).file_name()?.to_str()?;
+    name.starts_with("lock-before.").then(|| d.join(name))
 }
 
 /// Takes the saved look out, with its copy of the old lock screen picture: after this, the next apply saves afresh.
 pub fn take_before(d: &Path) -> Option<Saved> {
     let s = read_before(d);
-    if let Some(l) = s.as_ref().and_then(|s| s.lock.as_ref()) {
+    if let Some(l) = s.as_ref().and_then(|s| lock_file(d, s)) {
         let _ = std::fs::remove_file(l);
     }
     let _ = std::fs::remove_file(d.join("before.json"));
@@ -134,7 +143,7 @@ fn clear_older(d: &Path, prefix: &str, keep: &Path) {
 
 /// Apply a lock screen picture, sent as the raw body. The look and the old lock screen picture are saved first.
 #[tauri::command]
-pub async fn apply_lock(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
+pub async fn apply_lock(app: tauri::AppHandle, request: Request<'_>) -> Result<Option<String>, String> {
     let InvokeBody::Raw(bytes) = request.body() else { return Err("the lock screen picture didn't arrive".into()) };
     if bytes.len() > MAX_PICTURE {
         return Err("the lock screen picture is too big".into());
@@ -143,12 +152,12 @@ pub async fn apply_lock(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
     complete_before(&d, look::current_accent)?;
-    keep_lock_before(&d, lock::current)?;
+    let note = keep_lock_before(&d, lock::current)?;
     let file = d.join(format!("lockscreen-{}.{ext}", stamp()));
     std::fs::write(&file, bytes).map_err(|_| "the lock screen picture couldn't be saved")?;
     lock::set(&file)?;
     clear_older(&d, "lockscreen-", &file);
-    Ok(())
+    Ok(note)
 }
 
 /// Apply a look. The picture comes as the raw body; x-fit, x-windows, x-apps and x-accent say the rest.
@@ -187,17 +196,20 @@ pub async fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
     Ok(read_before(&dir(&app)?).is_some())
 }
 
-/// Put back the look from before the first apply. The save is kept if a part failed, so Put my old look back can try again.
+/// Put back the look from before the first apply. The save is kept if a part of the look failed, so Put my old look back can
+/// try again. The lock screen picture is tried once: if Windows won't take it back, a note says so instead of blocking undo for good.
 #[tauri::command]
 pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let d = dir(&app)?;
     let s = read_before(&d).ok_or("there's no old look saved")?;
-    let note = look::restore(&s)?;
-    if let Some(l) = &s.lock {
-        lock::set(Path::new(l)).map_err(|e| format!("the lock screen picture didn't come back: {e}"))?;
+    let mut notes: Vec<String> = look::restore(&s)?.into_iter().collect();
+    if s.lock.is_some() {
+        if let Err(e) = lock_file(&d, &s).ok_or_else(|| "its saved copy is missing".to_string()).and_then(|f| lock::set(&f)) {
+            notes.push(format!("Your old lock screen picture didn't come back ({e}), so pick it again in Windows Settings."));
+        }
     }
     take_before(&d);
-    Ok(note)
+    Ok((!notes.is_empty()).then(|| notes.join(" ")))
 }
 
 #[cfg(test)]
@@ -276,6 +288,26 @@ mod tests {
         keep_lock_before(&d, || panic!("a save that has the lock screen is left alone")).unwrap();
         take_before(&d);
         assert!(!Path::new(&kept).exists());
+    }
+
+    #[test]
+    fn a_lock_screen_windows_wont_hand_over_is_noted_and_never_blocks_the_apply() {
+        for now in [Err("no picture".to_string()), Ok(vec![]), Ok(b"not a picture".to_vec())] {
+            let d = temp("lock-lost");
+            keep_before(&d, || Ok(saved("first"))).unwrap();
+            assert_eq!(keep_lock_before(&d, || now.clone()), Ok(Some(LOCK_LOST.into())));
+            assert_eq!(read_before(&d).unwrap().lock, None, "nothing to bring back, so nothing is saved");
+        }
+    }
+
+    #[test]
+    fn undo_only_uses_its_own_copy_of_the_lock_screen_picture() {
+        let d = temp("lock-path");
+        let at = |l: &str| lock_file(&d, &look::Saved { lock: Some(l.into()), ..saved("x") });
+        assert_eq!(at("C:\\somewhere\\else\\lock-before.png"), Some(d.join("lock-before.png")), "moved back into the helper's folder");
+        for bad in ["C:\\Users\\me\\photo.png", "..", "", "lock-before"] {
+            assert_eq!(at(bad), None, "{bad:?}");
+        }
     }
 
     #[test]

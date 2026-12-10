@@ -6,8 +6,8 @@ import { knownPicture, pictureUrl, setLockTo, usePictures } from "./pictures";
 import { resolve, type Theme } from "./schema/theme";
 import { useState } from "react";
 import { windowsThemePack } from "./windows-theme";
-import { isTauri } from "@tauri-apps/api/core";
-import { applyHere } from "./apply-here";
+import { Link } from "react-router";
+import { MonitorUp } from "lucide-react";
 
 /*
  * The Windows look page (theme format 7): light or dark, the accent colour and the lock screen picture. Windows draws these
@@ -81,44 +81,24 @@ export function SystemInspector({ t, edit }: { t: Theme; edit: Edit }) {
           <WallpaperPicker compact name="Lock screen picture" t={t} current={lock.sha256} onPick={(a) => edit((d) => setLockTo(d, a))} />
         </div>
       )}
-      <ApplyToLaptop t={t} />
+      <ApplyRow />
       <SaveForWindows t={t} />
     </>
   );
 }
 
-/** Apply to my laptop: in the app it applies at once; on the website it saves a file the CrackedUI app opens and applies. */
-function ApplyToLaptop({ t }: { t: Theme }) {
-  const [said, setSaid] = useState({ text: "", n: 0 }), [busy, setBusy] = useState(false), app = isTauri();
-  const go = async () => {
-    setBusy(true);
-    let text: string;
-    if (app) text = await applyHere(t);
-    else {
-      // shortcut: until the CrackedUI app is released, the website hands Windows its own theme file, which Windows applies when opened
-      const r = await windowsThemePack(t);
-      if (!r.ok) text = r.reason;
-      else {
-        const url = URL.createObjectURL(r.blob), a = Object.assign(document.createElement("a"), { href: url, download: r.name });
-        a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        text = `Saved ${r.name}. Open it from your downloads and Windows switches to this theme.`;
-      }
-    }
-    setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
-  };
-  return (
-    <div data-row="Apply to my laptop" className="border-t border-line py-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div>
-          <div className="text-[13px] text-ink">Apply to my laptop</div>
-          <div className="text-[12px] text-ink-3">{app ? "Sets the wallpaper, light or dark, the accent and the lock screen in Windows now. Your old look is saved, so you can put it back." : "Saves a file that Windows applies when you open it: the wallpaper, plus light or dark and the accent if you set them. The lock screen needs the CrackedUI app."}</div>
-        </div>
-        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={go}>{busy ? "Applying…" : "Apply to my laptop"}</button>
+/** The way to Apply to my PC from here, with the same name as the button in every page header. */
+const ApplyRow = () => (
+  <div data-row="Apply to my PC" className="border-t border-line py-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div>
+        <div className="text-[13px] text-ink">Apply to my PC</div>
+        <div className="text-[12px] text-ink-3">See your screen after Apply, then put this theme on Windows.</div>
       </div>
-      <p role="status" className={`text-[12px] text-ink-2 ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      <Link to="/apply" className="btn btn-primary btn-sm"><MonitorUp size={14} aria-hidden /> Apply to my PC</Link>
     </div>
-  );
-}
+  </div>
+);
 
 /** Save as Windows theme: a file Windows opens itself, so the wallpaper, light or dark and the accent reach Windows today. */
 function SaveForWindows({ t }: { t: Theme }) {
@@ -148,6 +128,6 @@ function SaveForWindows({ t }: { t: Theme }) {
 
 export const SystemPage = () => (
   <PartPage id="system" title="Windows look" Inspector={SystemInspector} about="Light or dark, the accent colour and the lock screen picture, which Windows draws itself."
-    notes={["Windows draws these itself, so the desktop preview can't show them. The lock screen sketch shows how its picture fits.", "Save for Windows makes a file that sets the wallpaper, light or dark and the accent in Windows now. The lock screen waits for the desktop app.", "Older versions of CrackedUI can't open a theme that sets any of them."]}
+    notes={["Windows draws these itself, so the desktop preview can't show them. The lock screen sketch shows how its picture fits.", "Save for Windows makes a file that sets the wallpaper, light or dark and the accent in Windows now. The lock screen needs the CrackedUI app.", "Older versions of CrackedUI can't open a theme that sets any of them."]}
     onMac={{ windowsOnly: "On a Mac, light or dark, the accent and the lock screen come from System Settings, and the theme leaves them alone." }} />
 );

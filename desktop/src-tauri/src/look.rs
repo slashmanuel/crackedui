@@ -3,7 +3,7 @@
 //!
 //! Only plain values come in (a picture the helper saved itself, a fit, two modes, one colour), never text from a theme file.
 //! The accent has no supported API: Windows keeps it in six registry values and an eight-shade palette that change together,
-//! as Settings does (community-documented, not Microsoft's; see docs/plans/native-apply.md). Not here yet: the lock screen.
+//! as Settings does (community-documented, not Microsoft's; see docs/plans/native-apply.md). The lock screen picture is in src/lock.rs.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
