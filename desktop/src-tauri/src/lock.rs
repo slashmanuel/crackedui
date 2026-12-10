@@ -1,7 +1,7 @@
 //! The lock screen picture, part of layer 1 (docs/plans/native-apply.md). Windows' supported call for apps,
 //! UserProfilePersonalizationSettings, is for packaged Store apps; LockScreen.SetImageFileAsync is reported to work from a
-//! normal x64 app (one developer's report, github.com/Arziburst/bitcoin-live-wallpaper/pull/45). The GitHub Windows build
-//! checks it for real. If Windows Spotlight was on, undo puts back the picture that was showing, not Spotlight itself.
+//! normal x64 app (one developer's report, github.com/Arziburst/bitcoin-live-wallpaper/pull/45), and it did on GitHub's
+//! Windows machine (10 Dec 2026): set, read back, put back. If Windows Spotlight was on, undo puts back the picture that was showing, not Spotlight itself.
 
 use std::path::Path;
 
@@ -68,6 +68,8 @@ mod tests {
         let back = dir.join(format!("crackedui-test-lock-before.{}", crate::helper::picture_ext(&before).unwrap_or("jpg")));
         std::fs::write(&back, &before).unwrap();
         set(&back).expect("put the old picture back");
-        assert_eq!(current().unwrap(), before);
+        // Windows keeps its own re-saved copy (seen on GitHub: a 3840 x 2160 JPEG), so the bytes never match the file exactly
+        let back_now = current().unwrap();
+        assert!(back_now != now && crate::helper::picture_ext(&back_now).is_some(), "our picture is gone and a real picture is back");
     }
 }

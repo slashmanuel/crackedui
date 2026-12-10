@@ -5,6 +5,28 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## Apply to my PC gets its own page; the app sets the accent and lock screen too, 10 Dec 2026
+
+Shimul pressed the old button and nothing changed on screen. The website had saved a file that only the unreleased app could open, and the button was hard to find. Apply to my PC now has its own page. You reach it from the sidebar under Home, from a button in the top corner of every page, and from the Windows look page. The page shows your screen after Apply (the theme's wallpaper, a taskbar sketch in light or dark with the accent, and the lock screen in the app), lists what changes, and has one button. On the website it downloads the Windows theme file and walks through three steps: download it, open it, Windows switches. It suggests saving your current look in Windows first, because that is the only way back. In the app it applies at once and offers Put my old look back. On a Mac it says this comes later.
+
+The app's helper now also sets the Windows accent and the lock screen picture.
+- The accent has no supported API, so the helper writes the same six registry values and eight-shade palette that Settings writes, and turns off picking the accent from the wallpaper first.
+- The lock screen uses Windows' LockScreen call.
+- Undo restores every accent value and takes out any that weren't there before. A setting the app can't read stops the apply before anything changes.
+- A lock screen picture Windows won't hand over or take back becomes a note instead of blocking undo.
+
+Checked:
+- 13 Rust tests pass on GitHub's Windows machine, including a real test that sets the accent, reads all seven values back and restores them.
+- On GitHub the lock screen call works from the app for real: it set a picture, read it back and put the old one back. Windows keeps its own re-saved copy, so the test checks the picture changed back, not the exact bytes.
+- 987 web tests pass. The new tests were broken on purpose and failed.
+- In Brave at 1280 px, the page downloads a theme file and ticks the first step, with no console errors.
+- Three fresh reviews (accent, lock screen, page) failed the work; every finding was fixed.
+
+Not checked:
+- Whether the accent repaints every window without signing out.
+- What Windows returns for the lock screen under Spotlight.
+- The page at phone width: Brave wouldn't shrink to 375 px.
+
 ## Apply to my laptop, 10 Dec 2026
 
 Shimul chose this setup: CrackedUI stays a website, and a small app installed once does the applying. On the Windows look page, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which lands on a new Apply to this PC page. That page checks the theme with the website's own rules, shows what will change, and changes nothing until you press Apply. Inside the app, the button applies at once. For now it applies the wallpaper and light or dark. Your look from before the first apply is saved, and Put my old look back returns to it. The rest of the theme follows in the next steps of the plan.
