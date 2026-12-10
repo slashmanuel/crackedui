@@ -180,14 +180,22 @@ pub fn drift(applied: &Saved, now: &Saved) -> Vec<&'static str> {
     if !applied.wallpaper.eq_ignore_ascii_case(&now.wallpaper) || applied.style != now.style || applied.tile != now.tile {
         out.push("wallpaper");
     }
-    if (applied.system_light, applied.apps_light) != (now.system_light, now.apps_light) {
+    // parts the theme left alone have no value in the record (only, below), so the person's own changes to them don't count
+    let modes = applied.system_light.is_some() || applied.apps_light.is_some();
+    if modes && (applied.system_light, applied.apps_light) != (now.system_light, now.apps_light) {
         out.push("mode");
     }
     let accent = |s: &Saved| s.accent.as_ref().map(|a| (a.menu, a.auto));
-    if accent(applied) != accent(now) {
+    if applied.accent.is_some() && accent(applied) != accent(now) {
         out.push("accent");
     }
     out
+}
+
+/// The look with only the parts a theme set: light or dark and the accent are dropped when it left them alone. Restoring a
+/// look skips missing values, so Put it back never touches them either.
+pub fn only(now: Saved, modes: bool, accent: bool) -> Saved {
+    Saved { system_light: now.system_light.filter(|_| modes), apps_light: now.apps_light.filter(|_| modes), accent: now.accent.filter(|_| accent), lock: None, ..now }
 }
 
 /// Puts each part back even when another fails. Ok carries a note for what can never come back (the old wallpaper's file

@@ -8,6 +8,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string) => { calls.push(cmd); if (cmd === "look_drift") return drift; if (cmd === "look_fix") { drift = []; return null; } return null; },
 }));
 const { LookGuard, LOOK_CHANGED, partsSaid } = await import("./look-guard");
+const { useDraftSaving } = await import("./theme-state");
 const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
 afterEach(() => { cleanup(); calls.length = 0; drift = []; });
 
@@ -29,10 +30,13 @@ describe("Look Guard", () => {
     render(<LookGuard />);
     await settle();
     expect(screen.getByRole("status").textContent).toContain("Your wallpaper and accent colour changed since you applied your theme.");
-    fireEvent.click(screen.getByRole("button", { name: "Put it back" }));
+    const fix = screen.getByRole("button", { name: "Put it back" });
+    fix.focus();
+    fireEvent.click(fix);
     await settle();
     expect(calls).toContain("look_fix");
     expect(screen.getByRole("status").textContent).toContain("Put back.");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "OK" })); // focus stays in the card, not lost
   });
 
   it("can keep Windows' version instead, and checks again after an apply and when the app comes back into view", async () => {
@@ -48,5 +52,15 @@ describe("Look Guard", () => {
     window.dispatchEvent(new Event("focus"));
     await settle();
     expect(calls).toEqual(["look_drift", "look_drift"]);
+  });
+
+  it("gives way to the warning that changes aren't being saved, which uses the same spot", async () => {
+    drift = ["wallpaper"];
+    const was = useDraftSaving.getState();
+    useDraftSaving.setState({ ok: false });
+    render(<LookGuard />);
+    await settle();
+    expect(screen.queryByRole("status")).toBeNull();
+    useDraftSaving.setState(was);
   });
 });

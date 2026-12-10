@@ -188,6 +188,8 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
     complete_before(&d, look::current_accent)?;
+    // the last apply's record goes now: if this apply stops halfway, Look Guard must not offer to put the last theme back
+    let _ = std::fs::remove_file(d.join(APPLIED));
     // the accent first: it turns off Windows picking the accent from the wallpaper before the wallpaper changes
     if let Some(c) = accent {
         look::set_accent(c)?;
@@ -200,7 +202,7 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
     }
-    keep_applied(&d, look::current());
+    keep_applied(&d, look::current().map(|s| look::only(s, windows.is_some() && apps.is_some(), accent.is_some())));
     Ok(())
 }
 
@@ -218,7 +220,7 @@ pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let d = dir(&app)?;
     let applied = read_applied(&d).ok_or("there's no applied look saved")?;
     let note = look::restore(&applied)?;
-    keep_applied(&d, look::current());
+    keep_applied(&d, look::current().map(|s| look::only(s, applied.system_light.is_some(), applied.accent.is_some())));
     Ok(note)
 }
 
@@ -226,8 +228,8 @@ pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
 #[tauri::command]
 pub async fn look_accept(app: tauri::AppHandle) -> Result<(), String> {
     let d = dir(&app)?;
-    if read_applied(&d).is_some() {
-        keep_applied(&d, look::current());
+    if let Some(applied) = read_applied(&d) {
+        keep_applied(&d, look::current().map(|s| look::only(s, applied.system_light.is_some(), applied.accent.is_some())));
     }
     Ok(())
 }
@@ -375,6 +377,16 @@ mod tests {
         now.system_light = Some(0);
         now.accent.as_mut().unwrap().auto = Some(1);
         assert_eq!(look::drift(&applied, &now), vec!["wallpaper", "mode", "accent"]);
+    }
+
+    #[test]
+    fn look_guard_leaves_alone_what_the_theme_didnt_set() {
+        let applied = look::only(Saved { accent: Some(look::SavedAccent { menu: Some(1), ..Default::default() }), ..saved("w") }, false, false);
+        assert_eq!((applied.system_light, applied.apps_light, applied.accent.is_some()), (None, None, false));
+        let mut now = saved("w");
+        now.system_light = Some(0); // the person switched to dark in Settings
+        now.accent = Some(look::SavedAccent { menu: Some(9), auto: Some(1), ..Default::default() }); // Windows picked a colour from the wallpaper
+        assert!(look::drift(&applied, &now).is_empty());
     }
 
     #[test]
