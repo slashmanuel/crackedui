@@ -35,6 +35,12 @@ const BLAME: Record<string, string> = {
   "v3-with-format-4-parts": "schemaVersion", "taskbar-item-twice": "components.2.props.items", "taskbar-icon-twice": "components.2.props.trayIcons", "v3-with-taskbar-items": "schemaVersion", "v3-with-taskbar-icons": "schemaVersion", "two-rails": "components", "dashboard-tab-twice": "components.8.props.tabs",
   "dashboard-hotkey-not-allowed": "components.8.props.hotkey", "edge-unknown-token": "edge.color", "edge-radius-wrong-group": "edge.radius",
   "motion-unknown": "motion.panels",
+  // formats 6 and 7
+  "v5-with-format-6-parts": "schemaVersion", "clock-face-unknown": "components.1.props.face", "dock-magnify-too-big": "components.0.props.magnify",
+  "island-show-twice": "components.10.props.shows", "two-islands": "components", "notifications-extra-prop": "components.9.props", "layout-gap-not-offered": "layout.gap",
+  "countdown-not-on-calendar": "components.11.props.date", "countdown-year-zero-leap-day": "components.11.props.date", "weather-with-note-text": "components.6.props",
+  "note-flips-text": "components.12.props.text", "v6-with-system": "schemaVersion", "system-empty": "system", "system-one-mode": "system.appearance.apps",
+  "system-lock-is-a-cursor": "system.lockScreen", "system-accent-unknown-token": "system.accent",
 };
 
 describe("theme contract v1", () => {

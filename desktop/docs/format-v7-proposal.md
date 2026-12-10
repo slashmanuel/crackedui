@@ -1,6 +1,6 @@
 # Theme format 7: Windows' own look
 
-Status: built on 10 Dec 2026, after Shimul approved the native apply plan ([plans/native-apply.md](plans/native-apply.md)) and asked for the next module. Built in src/schema/theme.ts. The Rust copy in crates/theme is still at format 1.
+Status: built on 10 Dec 2026, after Shimul approved the native apply plan ([plans/native-apply.md](plans/native-apply.md)) and asked for the next module. Built in src/schema/theme.ts. The Rust copy in crates/theme reads formats 1 to 7 by the same rules since later that day.
 
 ## Why
 

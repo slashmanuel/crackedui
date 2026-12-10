@@ -17,6 +17,8 @@ const dirs = ["resources/default-themes", "resources/theme-fixtures/valid", "res
 const files: string[] = dirs.flatMap((d) => readdirSync(d).filter((f: string) => f.endsWith(".json")).map((f: string) => `${d}/${f}`));
 
 describe("TypeScript and Rust agree", () => {
+  // CI sets THEME_CHECK_REQUIRED, so a missing tool fails there instead of skipping without a word
+  it.runIf(env.THEME_CHECK_REQUIRED)("has the Rust tool to compare with", () => expect(exe, "theme-check not built").toBeTruthy());
   it.skipIf(!exe)("gives the same verdict on every shared file", () => {
     const out: string = execFileSync(exe, files, { encoding: "utf8" });
     const rust = Object.fromEntries(out.trim().split(/\r?\n/).map((l) => { const [verdict, path] = l.split("\t"); return [path, verdict]; }));

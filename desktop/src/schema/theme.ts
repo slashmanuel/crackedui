@@ -6,14 +6,15 @@ import { MAX_WIDGETS, WIDGET_STYLE_GROUP, widgetComponent } from "./widgets";
 import { shown } from "./text";
 
 /*
- * The theme contract, schema version 5 (version 1: docs/architecture-decisions.md, Q2, approved 7 Dec 2026;
+ * The theme contract, schema version 7 (version 1: docs/architecture-decisions.md, Q2, approved 7 Dec 2026;
  * version 2: docs/format-v2-proposal.md, version 3: docs/format-v3-proposal.md and version 4: docs/format-v4-proposal.md,
  * all approved by Shimul 8 Dec 2026; version 5: docs/format-v5-proposal.md, approved 9 Dec 2026; version 6:
- * docs/format-v6-proposal.md, approved 9 Dec 2026).
+ * docs/format-v6-proposal.md, approved 9 Dec 2026; version 7:
+ * docs/format-v7-proposal.md, built 10 Dec 2026).
  * An older file is a newer file that uses none of the newer parts, so every file still opens, and a theme says the
  * lowest version it needs.
- * Mirrored rule for rule in crates/theme, which is still at version 1: the Rust build is blocked, so it hasn't been
- * updated or tested yet. Both are tested against resources/default-themes and resources/theme-fixtures.
+ * Mirrored rule for rule in crates/theme. Both are tested against resources/default-themes and resources/theme-fixtures,
+ * and src/schema/parity.test.ts checks they give the same verdict on every one of those files (run on GitHub, see CI).
  * A theme is data only: no field can hold code, CSS or shell commands. The one web address a theme can hold is a desktop
  * shortcut's https:// link, which an imported theme brings in switched off.
  * Order of checks: raw bytes (raw.ts) → header (is it a theme, and new enough for this app?) → strict shape → cross-references.

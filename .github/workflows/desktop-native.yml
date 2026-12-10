@@ -21,8 +21,6 @@ jobs:
   theme-reader:
     name: Theme reader (crates/theme)
     runs-on: windows-latest
-    # known: the reader still accepts only theme format 1 (decision 7 in docs/plans/native-apply.md). Remove once it is brought up to date.
-    continue-on-error: true
     defaults: { run: { working-directory: desktop } }
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +28,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: "desktop/crates/theme" }
       - run: cargo test --manifest-path crates/theme/Cargo.toml
+      # then the website's checker and this one must give the same verdict on every shared theme file
+      - run: cargo build --manifest-path crates/theme/Cargo.toml --bin theme-check
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      - run: npx vitest run src/schema/parity.test.ts
+        env: { THEME_CHECK: crates/theme/target/debug/theme-check.exe, THEME_CHECK_REQUIRED: "1" }
 
   app:
     name: Desktop app (src-tauri)
