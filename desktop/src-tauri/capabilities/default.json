@@ -13,6 +13,7 @@
     "allow-opened-theme",
     "allow-opened-theme-bytes",
     "allow-apply-look",
+    "allow-apply-lock",
     "allow-has-old-look",
     "allow-restore-look"
   ]

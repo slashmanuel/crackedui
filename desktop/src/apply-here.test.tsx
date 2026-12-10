@@ -40,13 +40,14 @@ async function at(path: string, heading: string) {
 const sent = () => tauri.calls.filter(([c]) => c === "apply_look").map(([, a, o]) => ({ picture: Array.from(a as Uint8Array), ...(o as { headers: object }).headers }));
 
 describe("Apply to my laptop", () => {
-  it("in the app, applies the wallpaper, light or dark and the accent at once, and nothing else from the theme", async () => {
+  it("in the app, applies the wallpaper, light or dark, the accent and the lock screen at once, and nothing else", async () => {
     tauri.app = true;
-    useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "light" }, accent: "#0A7CFF" }; });
+    useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "light" }, accent: "#0A7CFF", lockScreen: d.displays[0].wallpaper.asset }; });
     await at("/system", "Windows look");
     fireEvent.click(screen.getByRole("button", { name: "Apply to my laptop" }));
     expect(await screen.findByText("Applied Midnight City to Windows. Your old look is saved, so you can put it back. If the accent hasn't changed everywhere, sign out and back in.")).toBeTruthy();
     expect(sent()).toEqual([{ picture: JPEG, "x-fit": "cover", "x-windows": "dark", "x-apps": "light", "x-accent": "#0a7cff" }]);
+    expect(tauri.calls.filter(([c]) => c === "apply_lock").map(([, a]) => Array.from(a as Uint8Array))).toEqual([JPEG]);
   });
 
   it("on the website, saves a theme file the app opens with the same rules", async () => {
@@ -92,6 +93,7 @@ describe("Apply to this PC, the page an opened theme file lands on", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply to this PC" }));
     expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();
     expect(sent()).toEqual([{ picture: JPEG, "x-fit": "cover", "x-windows": "light", "x-apps": "light", "x-accent": "" }]);
+    expect(tauri.calls.map(([c]) => c)).not.toContain("apply_lock"); // a theme that leaves the lock screen alone
     fireEvent.click(await screen.findByRole("button", { name: "Put my old look back" }));
     expect(await screen.findByText("Your old look is back.")).toBeTruthy();
     expect(tauri.calls.map(([c]) => c)).toContain("restore_look");

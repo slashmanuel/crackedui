@@ -5,6 +5,7 @@
 //!
 //! Commands are async so Tauri runs them off the window's thread, and pictures travel as raw bytes, not JSON numbers.
 
+use crate::lock;
 use crate::look::{self, Fit, Mode, Saved};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -96,11 +97,58 @@ pub fn complete_before(d: &Path, accent: impl FnOnce() -> Result<look::SavedAcce
     Ok(())
 }
 
-/// Takes the saved look out: after this, the next apply saves afresh.
+/// Keeps a copy of the lock screen picture before the first lock screen apply, in the file type it really is.
+pub fn keep_lock_before(d: &Path, now: impl FnOnce() -> Result<Vec<u8>, String>) -> Result<(), String> {
+    if let Some(mut s) = read_before(d).filter(|s| s.lock.is_none()) {
+        let b = now()?;
+        let f = d.join(format!("lock-before.{}", picture_ext(&b).unwrap_or("jpg")));
+        std::fs::write(&f, &b).map_err(|_| "the old lock screen picture couldn't be saved")?;
+        s.lock = Some(f.to_string_lossy().into_owned());
+        std::fs::write(d.join("before.json"), serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Takes the saved look out, with its copy of the old lock screen picture: after this, the next apply saves afresh.
 pub fn take_before(d: &Path) -> Option<Saved> {
     let s = read_before(d);
+    if let Some(l) = s.as_ref().and_then(|s| s.lock.as_ref()) {
+        let _ = std::fs::remove_file(l);
+    }
     let _ = std::fs::remove_file(d.join("before.json"));
     s
+}
+
+fn stamp() -> u128 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis()).unwrap_or(0)
+}
+
+/// Keeps only the newest file with this prefix, so applied pictures don't pile up.
+fn clear_older(d: &Path, prefix: &str, keep: &Path) {
+    for old in std::fs::read_dir(d).into_iter().flatten().flatten() {
+        if old.file_name().to_string_lossy().starts_with(prefix) && old.path() != keep {
+            let _ = std::fs::remove_file(old.path());
+        }
+    }
+}
+
+/// Apply a lock screen picture, sent as the raw body. The look and the old lock screen picture are saved first.
+#[tauri::command]
+pub async fn apply_lock(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("the lock screen picture didn't arrive".into()) };
+    if bytes.len() > MAX_PICTURE {
+        return Err("the lock screen picture is too big".into());
+    }
+    let ext = picture_ext(bytes).ok_or("the lock screen picture isn't a JPEG or PNG picture")?;
+    let d = dir(&app)?;
+    keep_before(&d, look::current)?;
+    complete_before(&d, look::current_accent)?;
+    keep_lock_before(&d, lock::current)?;
+    let file = d.join(format!("lockscreen-{}.{ext}", stamp()));
+    std::fs::write(&file, bytes).map_err(|_| "the lock screen picture couldn't be saved")?;
+    lock::set(&file)?;
+    clear_older(&d, "lockscreen-", &file);
+    Ok(())
 }
 
 /// Apply a look. The picture comes as the raw body; x-fit, x-windows, x-apps and x-accent say the rest.
@@ -123,15 +171,10 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
         look::set_accent(c)?;
     }
     // a new name each time, because Windows may keep showing its copy of a picture whose path didn't change
-    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis()).unwrap_or(0);
-    let file = d.join(format!("wallpaper-{stamp}.{ext}"));
+    let file = d.join(format!("wallpaper-{}.{ext}", stamp()));
     std::fs::write(&file, bytes).map_err(|_| "the wallpaper couldn't be saved")?;
     look::set_wallpaper(&file, fit)?;
-    for old in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
-        if old.file_name().to_string_lossy().starts_with("wallpaper-") && old.path() != file {
-            let _ = std::fs::remove_file(old.path());
-        }
-    }
+    clear_older(&d, "wallpaper-", &file);
     if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
     }
@@ -150,6 +193,9 @@ pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, Strin
     let d = dir(&app)?;
     let s = read_before(&d).ok_or("there's no old look saved")?;
     let note = look::restore(&s)?;
+    if let Some(l) = &s.lock {
+        lock::set(Path::new(l)).map_err(|e| format!("the lock screen picture didn't come back: {e}"))?;
+    }
     take_before(&d);
     Ok(note)
 }
@@ -159,7 +205,7 @@ mod tests {
     use super::*;
 
     fn saved(w: &str) -> Saved {
-        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None }
+        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None, lock: None }
     }
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("crackedui-test-{name}-{}", std::process::id()));
@@ -216,6 +262,23 @@ mod tests {
         complete_before(&d, || Ok(now.clone())).unwrap();
         assert_eq!(read_before(&d).unwrap().accent, Some(now.clone()));
         complete_before(&d, || panic!("a save that has the accent is left alone")).unwrap();
+    }
+
+    #[test]
+    fn keeps_the_old_lock_screen_picture_once_in_its_own_file_type_and_drops_it_on_undo() {
+        let d = temp("lock");
+        keep_before(&d, || Ok(saved("first"))).unwrap();
+        keep_lock_before(&d, || Ok(b"PNG
+
+old".to_vec())).unwrap();
+        let kept = read_before(&d).unwrap().lock.unwrap();
+        assert!(kept.ends_with("lock-before.png"), "{kept}");
+        assert_eq!(std::fs::read(&kept).unwrap(), b"PNG
+
+old");
+        keep_lock_before(&d, || panic!("a save that has the lock screen is left alone")).unwrap();
+        take_before(&d);
+        assert!(!Path::new(&kept).exists());
     }
 
     #[test]

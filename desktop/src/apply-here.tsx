@@ -12,7 +12,7 @@ import { toJpeg } from "./windows-theme";
  * On the website, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which shows this
  * page: the theme is checked with the website's own rules (readBundle), you see what changes, and Apply sends plain
  * values to the Rust side (src-tauri/src/helper.rs). Inside the app, the Windows look page applies directly.
- * What applies today: the wallpaper, light or dark and the accent. The lock screen, dock, clock and widgets come later.
+ * What applies today: the wallpaper, light or dark, the accent and the lock screen. The dock, clock and widgets come later.
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -29,10 +29,11 @@ export function accentOf(t: Theme) {
 }
 
 const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;
+const lockOf = (t: Theme) => (t.system?.lockScreen === undefined ? undefined : t.assets.find((a) => a.id === t.system!.lockScreen));
 
-/** The wallpaper's bytes, from the opened file or from this computer. WebP becomes JPEG, which every Windows reads. */
-async function wallpaperBytes(t: Theme, files: Files = []): Promise<Bytes | null> {
-  const wall = wallOf(t), carried = files.find((f) => f.asset.sha256 === wall.sha256);
+/** A picture's bytes, from the opened file or from this computer. WebP becomes JPEG, which every Windows reads. */
+async function pictureBytes(wall: Theme["assets"][number], files: Files = []): Promise<Bytes | null> {
+  const carried = files.find((f) => f.asset.sha256 === wall.sha256);
   let pic: Blob;
   if (carried) pic = new Blob([carried.bytes as BlobPart]);
   else {
@@ -47,9 +48,11 @@ async function wallpaperBytes(t: Theme, files: Files = []): Promise<Bytes | null
 /** Apply a theme to Windows from inside the app. Returns what to say. */
 export async function applyHere(t: Theme, files?: Files): Promise<string> {
   try {
-    const pic = await wallpaperBytes(t, files);
+    const pic = await pictureBytes(wallOf(t), files), lock = lockOf(t), lockPic = lock ? await pictureBytes(lock, files) : null;
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
+    if (lock && !lockPic) return `This theme's lock screen picture, ${lock.file}, isn't on this computer. Pick another on the Windows look page first.`;
     await invoke("apply_look", pic, { headers: lookHeaders(t) });
+    if (lockPic) await invoke("apply_lock", lockPic);
     // registry read-back is checked on GitHub's Windows machine; whether every window repaints at once isn't seen yet
     const accent = accentOf(t) ? " If the accent hasn't changed everywhere, sign out and back in." : "";
     return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${accent}`;
@@ -66,12 +69,14 @@ export async function restoreHere(): Promise<string> {
 
 /** On the website: the theme as a .crackedui file for the app to open, with its own wallpaper inside. */
 export async function helperFile(theme: Theme): Promise<{ name: string; blob: Blob } | { say: string }> {
-  const t = settleVersion(structuredClone(theme)), wall = wallOf(t), own = ownAssets(t).some((a) => a.sha256 === wall.sha256);
+  const t = settleVersion(structuredClone(theme)), mine = new Set(ownAssets(t).map((a) => a.sha256));
   const files: { name: string; data: Bytes }[] = [];
-  if (own) {
-    const url = pictureUrl(wall, usePictures.getState().urls);
-    if (!url) return { say: `This theme's wallpaper, ${wall.file}, isn't on this computer. Pick another on the Wallpaper page first.` };
-    files.push({ name: wall.file, data: new Uint8Array(await (await fetch(url)).arrayBuffer()) });
+  // the wallpaper and the lock screen picture travel inside the file when they're your own pictures
+  for (const [a, what] of [[wallOf(t), "wallpaper"], [lockOf(t), "lock screen picture"]] as const) {
+    if (!a || !mine.has(a.sha256) || files.some((f) => f.name === a.file)) continue;
+    const url = pictureUrl(a, usePictures.getState().urls);
+    if (!url) return { say: `This theme's ${what}, ${a.file}, isn't on this computer. Pick another first.` };
+    files.push({ name: a.file, data: new Uint8Array(await (await fetch(url)).arrayBuffer()) });
   }
   // a theme naming its own files the app doesn't carry here still opens: the app says which are missing
   const json = new TextEncoder().encode(JSON.stringify(t, null, 2) + "\n");
@@ -145,7 +150,8 @@ export function ApplyHerePage() {
               <dt className="text-ink-3">Wallpaper</dt><dd className="text-ink">{wallOf(t!).file}, {FIT[t!.displays[0].wallpaper.fit]}</dd>
               <dt className="text-ink-3">Light or dark</dt><dd className="text-ink">{MODE(t!)}</dd>
               <dt className="text-ink-3">Accent</dt><dd className="flex items-center gap-2 text-ink">{accentOf(t!) ? <><span aria-hidden className="size-3.5 rounded-full border border-line" style={{ background: accentOf(t!)! }} />{accentOf(t!)}</> : "Left as it is"}</dd>
-              <dt className="text-ink-3">Not yet</dt><dd className="text-ink-2">The lock screen, dock, clock and widgets come in later versions of the app.</dd>
+              <dt className="text-ink-3">Lock screen</dt><dd className="text-ink">{lockOf(t!)?.file ?? "Left as it is"}</dd>
+              <dt className="text-ink-3">Not yet</dt><dd className="text-ink-2">The dock, clock and widgets come in later versions of the app.</dd>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(() => applyHere(t!, r.files))}>{busy ? "Applying…" : "Apply to this PC"}</button>
@@ -155,7 +161,7 @@ export function ApplyHerePage() {
         {isTauri() && canUndo && (
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-            <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark and accent you had before the first apply.</span>
+            <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply.</span>
           </div>
         )}
         <p role="status" className={`text-[13px] text-ink-2 ${said ? "" : "sr-only"}`}>{said}</p>

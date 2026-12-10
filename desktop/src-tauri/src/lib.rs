@@ -1,5 +1,6 @@
 mod bridge;
-mod helper;
+pub mod helper;
+mod lock;
 pub mod look;
 
 use bridge::{DesktopBridge, WindowsBridge};
@@ -44,7 +45,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_store::Builder::new().build()) // Settings: theme mode in settings.json
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::has_old_look, helper::restore_look])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

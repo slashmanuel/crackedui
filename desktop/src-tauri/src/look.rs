@@ -48,6 +48,9 @@ pub struct Saved {
     /// The accent's values. Saves from before the accent was applied have none, so they default to "not saved".
     #[serde(default)]
     pub accent: Option<SavedAccent>,
+    /// A copy of the lock screen picture from before, kept by the helper (src/helper.rs). None until a lock screen is applied.
+    #[serde(default)]
+    pub lock: Option<String>,
 }
 
 /// The accent as Windows keeps it. A value that was missing is taken out again on undo.
@@ -148,6 +151,7 @@ pub fn current() -> Result<Saved, String> {
         system_light: win::get_dword(PERSONALIZE, "SystemUsesLightTheme")?,
         apps_light: win::get_dword(PERSONALIZE, "AppsUseLightTheme")?,
         accent: Some(current_accent()?),
+        lock: None,
     })
 }
 
