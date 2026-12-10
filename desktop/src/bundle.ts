@@ -168,8 +168,11 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1)
  * Export a theme. With pictures, cursors or sounds of your own it's a `.crackedui` file that carries them;
  * with only the app's own pictures it stays the plain theme file any version of the app reads. Returns what to say.
  */
+const USER_DIR = /^[a-z]:\\users\\/i;
 export async function exportTheme(theme: Theme): Promise<string> {
   const t = settleVersion(structuredClone(theme)), own = ownAssets(t), packed: { name: string; data: Bytes }[] = [], lost: string[] = [];
+  let mine = 0; // a pin under C:\Users\<name> shows that name to whoever gets the file
+  for (const c of t.components) if (c.type === "dock" || c.type === "start") { const n = c.props.pinned.length; c.props.pinned = c.props.pinned.filter((p) => !USER_DIR.test(p.path)); mine += n - c.props.pinned.length; }
   await Promise.all([settled(usePictures), settled(useFiles)]);
   plainNames(own);
   for (const a of own) {
@@ -177,7 +180,8 @@ export async function exportTheme(theme: Theme): Promise<string> {
     try { if (url) { packed.push({ name: a.file, data: new Uint8Array(await (await fetch(url)).arrayBuffer()) }); continue; } } catch { /* counted as not here */ }
     lost.push(a.file);
   }
-  const left = lost.length ? ` ${list(lost)} ${lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme was exported without ${lost.length === 1 ? "it" : "them"}.` : "";
+  const left = (mine ? ` ${mine} pinned app${mine === 1 ? "" : "s"} in your user folder ${mine === 1 ? "was" : "were"} left out, because ${mine === 1 ? "its path shows" : "their paths show"} your Windows user name.` : "")
+    + (lost.length ? ` ${list(lost)} ${lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme was exported without ${lost.length === 1 ? "it" : "them"}.` : "");
   if (!packed.length) { exportFile(t); return `Exported ${t.metadata.id}.crackedui.json. Send it to anyone with CrackedUI.${left}`; }
   const json = new TextEncoder().encode(JSON.stringify(t, null, 2) + "\n"), total = packed.reduce((n, p) => n + p.data.length, json.length);
   if (total > MAX_BUNDLE) return `${t.metadata.name} with its files comes to ${mb(total)}. A theme file can carry up to ${mb(MAX_BUNDLE)}, so use smaller pictures and export again.`;
