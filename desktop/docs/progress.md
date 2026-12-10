@@ -5,6 +5,26 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## The island, clock, widgets and launcher go on the real screen, 10 Dec 2026
+
+Apply in the app now also puts these on the Windows screen, each in its own see-through window drawn by the preview's code:
+- The island sits at the top. It takes the pointer only over its resting pill, so title bars under the rest of its strip still work.
+- The clock and widgets sit on the desktop, under every window. They never take the pointer, so desktop icons still work.
+- The launcher opens on the theme's hotkey. It finds the apps in your Start menu as you type, opens the one you pick, and searches the web with Bing when the theme turns that on.
+
+None of these windows can do more than its job. The island and desk windows can call nothing in the app. The launcher can only list Start menu apps, open one from that list and search on one fixed page.
+
+Checked:
+- The Windows build on GitHub compiles the island and desk. It runs the Rust tests for the launcher's hotkeys and for keeping typed words inside the search.
+- 1,058 web tests pass, including the island's window for each anchor and its pointer area. The island shrinks back when the pointer leaves, tested by running the exact script the Rust side sends. Launcher matching, keys, web search and failures are covered, and so is the weather staying in step between two windows.
+- In Brave: the island at the top grew on hover with the real battery level. The clock and widgets drew at full size, and the launcher found and highlighted apps.
+
+Known limits:
+- The island can't read music or volume from Windows yet.
+- A PC with no battery reports 100% and charging, so the island shows that.
+- The clock and widgets use the bottom-most window (decision 3, the safer choice), so Win+D hides them.
+- All of it shows only while CrackedUI is open. The real windows haven't been seen on a screen yet, which needs a signed build.
+
 ## The dock goes on the real screen, 10 Dec 2026
 
 Apply in the app now puts the theme's dock on the Windows screen: a see-through window that stays on top, where the theme puts it, with magnification. Clicking a tile opens that app. Put my old look back takes it away, and it comes back when CrackedUI starts again.

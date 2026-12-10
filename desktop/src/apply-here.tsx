@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
-import { Check, Clock, Dock, Image, Pill, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { Check, Clock, Dock, Image, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
@@ -12,6 +12,7 @@ import { resolve, settleVersion, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
 import { hideDock, showDock } from "./dock-window";
 import { hideParts, showParts } from "./part-windows";
+import { HOTKEY } from "./shell-draw";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -177,6 +178,13 @@ function islandWords(t: Theme) {
   return `On top of your windows${i.props.shows.some((k) => k !== "battery") ? ", without music or volume for now" : ""}`;
 }
 
+/** What the launcher row says: its hotkey, and where its web search goes. */
+function launcherWords(t: Theme) {
+  const l = t.components.find((c) => c.type === "launcher");
+  if (l?.type !== "launcher") return "This theme has none";
+  return `${HOTKEY[l.props.hotkey]} finds the apps in your Start menu${l.props.webSearch ? " and searches the web with Bing" : ""}`;
+}
+
 /** What the clock and widgets row says. */
 function deskWords(t: Theme) {
   const clock = t.components.some((c) => c.type === "clock"), n = t.components.filter((c) => c.type === "widget").length;
@@ -248,6 +256,7 @@ export function ApplyHerePage() {
                 {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the CrackedUI app" : dockWords(t, !!file))}
                 {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the CrackedUI app" : islandWords(t))}
                 {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the CrackedUI app" : deskWords(t))}
+                {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the CrackedUI app" : launcherWords(t))}
               </ul>
               <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while CrackedUI is open." : "These need the CrackedUI app, which can draw on your screen."}</p>
               <button type="button" className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>

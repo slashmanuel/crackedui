@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import dockRs from "../src-tauri/src/dock.rs?raw";
 import { templateById } from "./theme-state";
 import { ThemeSchema, type IslandComponent, type Theme } from "./schema/theme";
 import every from "../resources/theme-fixtures/valid/format-7-every-part.json";
@@ -78,6 +79,25 @@ describe("the part windows' pages", () => {
     await showParts(withIsland());
     const { container } = render(<IslandWindow />);
     expect(container.querySelector('[data-part="island"]')).toBeTruthy();
+  });
+
+  it("the island shrinks back when Rust says the pointer left, by the very script dock.rs sends", async () => {
+    const left = /const LEFT: &str = "(.*)";/.exec(dockRs)![1];
+    const { showParts, IslandWindow } = await import("./part-windows");
+    await showParts(withIsland());
+    const { container } = render(<IslandWindow />);
+    const pill = container.querySelector<HTMLElement>('[data-part="island"]')!;
+    fireEvent.pointerOver(pill);
+    expect(pill.dataset.state).toBe("hover");
+    act(() => { new Function(left)(); });
+    expect(pill.dataset.state).toBe("rest");
+  });
+
+  it("an island that doesn't grow on hover takes no pointer, so every click goes through", async () => {
+    const { showParts } = await import("./part-windows");
+    const t = withIsland(); island(t)!.props.expandOnHover = false;
+    await showParts(t);
+    expect(tauri.calls.find(([c, a]) => c === "show_part" && a.part === "island")![1]).not.toHaveProperty("inside");
   });
 
   it("draws nothing from a saved theme that no longer passes the rules", async () => {

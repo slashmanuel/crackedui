@@ -1,5 +1,6 @@
 mod bridge;
 mod dock;
+mod launcher;
 pub mod helper;
 mod lock;
 pub mod look;
@@ -45,10 +46,21 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_store::Builder::new().build()) // Settings: theme mode in settings.json
+        // the launcher's hotkey, registered on Apply (src/launcher.rs); only the theme's own hotkeys can be registered
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _key, e| {
+                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        launcher::toggle(app);
+                    }
+                })
+                .build(),
+        )
         .manage(dock::Pins(Mutex::new(Vec::new())))
         .manage(dock::Hot(Mutex::new(Default::default())))
+        .manage(launcher::Apps(Mutex::new(Vec::new())))
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::open_app, launcher::search_web])
         // the dock shows while CrackedUI runs: closing the main window quits, so the dock never stays behind with no way to close it
         .on_window_event(|w, e| {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {

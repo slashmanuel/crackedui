@@ -20,6 +20,7 @@
     "allow-show-dock",
     "allow-hide-dock",
     "allow-show-part",
-    "allow-hide-part"
+    "allow-hide-part",
+    "allow-set-launcher"
   ]
 }

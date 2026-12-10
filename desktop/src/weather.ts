@@ -89,3 +89,9 @@ export const useWeather = create<State>((set, get) => ({
     }
   },
 }));
+
+// another window of the app (the desk on the real screen, src/part-windows.tsx) changed the city or saved a forecast: this one
+// follows, so it never fetches a city you left and overwrites the forecast with it
+if (typeof window !== "undefined") addEventListener("storage", (e) => {
+  if (e.key === PLACE || e.key === LAST || e.key === null) useWeather.setState({ place: read(PLACE, Place), weather: read(LAST, Last) });
+});

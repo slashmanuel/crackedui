@@ -60,8 +60,9 @@ pub fn work_area(app: AppHandle) -> Result<Area, String> {
 }
 
 /// Shows the dock, or moves it and draws it again when it's already up. The page reads the theme it draws from the app's own storage.
+// async: on Windows, making a window inside a plain command can deadlock (tauri's WebviewWindowBuilder::build says so)
 #[tauri::command]
-pub fn show_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>, list: Vec<String>, place: Place, inside: Place) -> Result<(), String> {
+pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot>, list: Vec<String>, place: Place, inside: Place) -> Result<(), String> {
     if list.len() > 24 || !list.iter().all(|p| pin_ok(p)) {
         return Err("a pinned app isn't a full path to an .exe or .lnk file".into());
     }
@@ -81,9 +82,10 @@ pub fn hide_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>) -> Result<(
 const PARTS: [&str; 2] = ["island", "desk"];
 
 #[tauri::command]
-pub fn show_part(app: AppHandle, hot: State<Hot>, part: String, place: Place, inside: Option<Place>) -> Result<(), String> {
+pub async fn show_part(app: AppHandle, hot: State<'_, Hot>, part: String, place: Place, inside: Option<Place>) -> Result<(), String> {
     let label = PARTS.iter().find(|p| **p == part).ok_or("no such part")?;
-    put(&app, &hot, label, place, if *label == "desk" { None } else { inside }, *label != "desk")
+    let inside = if *label == "desk" { None } else { inside };
+    put(&app, &hot, label, place, inside, *label != "desk")
 }
 
 #[tauri::command]
@@ -94,7 +96,7 @@ pub fn hide_part(app: AppHandle, hot: State<Hot>, part: String) -> Result<(), St
 
 /// Puts a part's see-through window where the page asked, in logical px from the work area's corner. `inside` is where in it
 /// the part takes the pointer; with none, every click goes through to what's underneath.
-fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, inside: Option<Place>, on_top: bool) -> Result<(), String> {
+pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, inside: Option<Place>, on_top: bool) -> Result<(), String> {
     let ok = |n: f64, lo: f64| n.is_finite() && (lo..=10000.0).contains(&n);
     if !Some(place).iter().chain(inside.iter()).all(|p| ok(p.x, -10000.0) && ok(p.y, -10000.0) && ok(p.w, 1.0) && ok(p.h, 1.0)) {
         return Err(format!("the {label} doesn't fit on the screen"));
@@ -118,8 +120,7 @@ fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, inside: Opt
         w.eval("location.reload()").map_err(|e| e.to_string())?;
         return w.show().map_err(|e| e.to_string());
     }
-    watch(app.clone(), label.to_string());
-    WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+    let w = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title(format!("CrackedUI {label}"))
         .transparent(true)
         .decorations(false)
@@ -132,8 +133,11 @@ fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, inside: Opt
         .inner_size(place.w, place.h)
         .position(at.x, at.y)
         .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    // until the watcher's first look, clicks go through wherever the part takes no pointer (the desk: everywhere)
+    w.set_ignore_cursor_events(inside.is_none()).map_err(|e| e.to_string())?;
+    watch(app.clone(), label.to_string(), inside.is_some()); // after build: the window must exist for the watcher to find it
+    Ok(())
 }
 
 fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
@@ -144,11 +148,15 @@ fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
     }
 }
 
+/// What the page hears when the pointer leaves a part: the dock listens for pointerleave on its stage (dock-magnify.ts), the
+/// island's React handler for a pointerout that bubbles (React builds onPointerLeave from it). src/part-windows.test.tsx runs it.
+const LEFT: &str = "{const s=document.querySelector('[data-stage]');s?.dispatchEvent(new PointerEvent('pointerleave'));s?.querySelectorAll('[data-part]').forEach(e=>e.dispatchEvent(new PointerEvent('pointerout',{bubbles:true})))}";
+
 /// Windows sends every click on a see-through web window to that window, so a watcher lets the pointer through
 /// wherever the part isn't. Leaving, it tells the page, which gets no more pointer events once clicks go through.
-fn watch(app: AppHandle, label: String) {
+fn watch(app: AppHandle, label: String, taking: bool) {
     std::thread::spawn(move || {
-        let mut taking = true; // a new window takes the pointer
+        let mut taking = taking;
         loop {
             std::thread::sleep(std::time::Duration::from_millis(30));
             let Some(w) = app.get_webview_window(&label) else { return };
@@ -160,7 +168,7 @@ fn watch(app: AppHandle, label: String) {
             if over != taking {
                 taking = over;
                 if !over {
-                    let _ = w.eval("document.querySelector('[data-stage]')?.dispatchEvent(new PointerEvent('pointerleave'))");
+                    let _ = w.eval(LEFT);
                 }
                 let _ = w.set_ignore_cursor_events(!over);
             }
@@ -179,7 +187,7 @@ pub fn launch_pin(pins: State<Pins>, i: usize) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn open(path: &str) -> Result<(), String> {
+pub(crate) fn open(path: &str) -> Result<(), String> {
     use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (verb, file) = (wide("open"), wide(path));
@@ -190,7 +198,7 @@ fn open(path: &str) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn open(_: &str) -> Result<(), String> {
+pub(crate) fn open(_: &str) -> Result<(), String> {
     Err("opening apps from the dock works on Windows only".into())
 }
 

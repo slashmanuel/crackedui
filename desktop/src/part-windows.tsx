@@ -5,7 +5,7 @@ import { ISLAND_MAX, IslandView } from "./island-draw";
 import { ClockFace } from "./clock-faces";
 import { clockOf, useNow } from "./preview";
 import { partOf, WidgetsLayer } from "./shell-draw";
-import { checkTheme, resolve, type Anchor, type IslandComponent, type Theme, type UiFont } from "./schema/theme";
+import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type Theme, type UiFont } from "./schema/theme";
 import type { Rect } from "./dock-fit";
 
 /*
@@ -23,20 +23,28 @@ const REST_H = 28, GLYPH_W = 22;
 
 const axes = (a: Anchor) => (a === "center" ? ["center", "center"] : a.split("-")) as [string, string];
 
-/** The island's window: the biggest it grows, at its anchor, plus room for its shadow; and its resting pill inside that window. */
-export function islandWindow(p: IslandComponent, area: Area): { place: Rect; inside: Rect; frame: IslandComponent["frame"] } {
-  const [v, h] = axes(p.frame.anchor), { w, h: hh } = ISLAND_MAX, f = p.frame;
+/** A w × h box at a frame's anchor on the work area, plus room for a shadow, as the window that holds a part. */
+export function anchored(f: { anchor: Anchor; x: number; y: number }, w: number, hh: number, area: Area): Rect {
+  const [v, h] = axes(f.anchor);
   const x = h === "left" ? f.x : h === "right" ? area.w + f.x - w : area.w / 2 + f.x - w / 2;
   const y = v === "top" ? f.y : v === "bottom" ? area.h + f.y - hh : area.h / 2 + f.y - hh / 2;
-  const box = { x: Math.round(x - MARGIN), y: Math.round(y - MARGIN), w: w + 2 * MARGIN, h: hh + 2 * MARGIN };
+  return { x: Math.round(x - MARGIN), y: Math.round(y - MARGIN), w: w + 2 * MARGIN, h: hh + 2 * MARGIN };
+}
+/** The same anchor inside such a window, so the part sits in it as it does on the screen. */
+export const inWindow = <F extends { anchor: Anchor; x: number; y: number }>(f: F): F => {
+  const [v, h] = axes(f.anchor);
+  return { ...f, x: h === "left" ? MARGIN : h === "right" ? -MARGIN : 0, y: v === "top" ? MARGIN : v === "bottom" ? -MARGIN : 0 };
+};
+
+/** The island's window: the biggest it grows, at its anchor, plus room for its shadow; and its resting pill inside that window. */
+export function islandWindow(p: IslandComponent, area: Area): { place: Rect; inside: Rect; frame: IslandComponent["frame"] } {
+  const [v, h] = axes(p.frame.anchor), { w, h: hh } = ISLAND_MAX, f = p.frame, box = anchored(f, w, hh, area);
   // the pill at rest: one glyph for each thing it watches (island-draw.tsx draws it 22 px plus 22 a glyph wide, 28 tall)
   const rw = 22 + Math.max(1, p.props.shows.length) * GLYPH_W;
   const rx = h === "left" ? MARGIN : h === "right" ? MARGIN + w - rw : MARGIN + (w - rw) / 2;
   const ry = v === "top" ? MARGIN : v === "bottom" ? MARGIN + hh - REST_H : MARGIN + (hh - REST_H) / 2;
   const inside = { x: Math.round(rx), y: Math.round(ry), w: rw, h: REST_H };
-  // the same anchor inside the window, so it grows the way it does on the preview
-  const frame = { ...f, x: h === "left" ? MARGIN : h === "right" ? -MARGIN : 0, y: v === "top" ? MARGIN : v === "bottom" ? -MARGIN : 0 };
-  return { place: box, inside, frame };
+  return { place: box, inside, frame: inWindow(f) }; // the same anchor inside the window, so it grows the way it does on the preview
 }
 
 /** Puts the theme's island, clock and widgets on the screen, or takes away the ones it has none of. A part's failure is said, not thrown. */
@@ -51,27 +59,36 @@ export async function showParts(t: Theme): Promise<string> {
   const said: string[] = [];
   const run = (name: string, p: Promise<unknown>) => p.catch((e) => { said.push(`The ${name} didn't show: ${String(e)}.`); });
   const iw = isle && islandWindow(isle, area);
-  await run("island", iw ? invoke("show_part", { part: "island", place: iw.place, inside: iw.inside }) : invoke("hide_part", { part: "island" }));
+  // an island that doesn't grow on hover takes no pointer at all
+  await run("island", iw ? invoke("show_part", { part: "island", place: iw.place, ...(isle.props.expandOnHover && { inside: iw.inside }) }) : invoke("hide_part", { part: "island" }));
   await run("clock and widgets", desk ? invoke("show_part", { part: "desk", place: { x: 0, y: 0, w: area.w, h: area.h } }) : invoke("hide_part", { part: "desk" }));
+  const l = partOf(kept, "launcher");
+  await run("launcher", invoke("set_launcher", l ? { hotkey: l.props.hotkey, place: launcherWindow(l, area) } : {}));
   return said.map((s) => ` ${s}`).join("");
 }
+
+/** The launcher's window: the panel at its full height, at its anchor. Its look is the preview's (shell-draw.tsx, Launcher). */
+export function launcherWindow(l: LauncherComponent, area: Area): Rect {
+  return anchored(l.frame, l.props.width, launcherHeight(l), area);
+}
+export const launcherHeight = (l: LauncherComponent) => 10 + 48 + 8 + l.props.results * 40 + (l.props.webSearch ? 44 : 0) + 10;
 export async function hideParts() {
   localStorage.removeItem(PARTS_KEY);
   localStorage.removeItem(AREA_KEY);
-  await Promise.all([invoke("hide_part", { part: "island" }), invoke("hide_part", { part: "desk" })]);
+  await Promise.all([invoke("hide_part", { part: "island" }), invoke("hide_part", { part: "desk" }), invoke("set_launcher", {})]);
 }
 /** The theme the part windows draw; one that no longer passes the rules draws nothing. */
 export function savedParts(): Theme | null {
   try { const r = checkTheme(JSON.parse(localStorage.getItem(PARTS_KEY) ?? "null")); return r.ok ? r.theme : null; } catch { return null; }
 }
-function savedArea(): Area {
+export function savedArea(): Area {
   try { const a = JSON.parse(localStorage.getItem(AREA_KEY) ?? "null"); if (a && a.w > 0 && a.h > 0) return { w: a.w, h: a.h }; } catch { /* the screen's own size below */ }
   return { w: window.screen.availWidth, h: window.screen.availHeight };
 }
 export const restoreParts = () => { const t = savedParts(); return t ? showParts(t) : Promise.resolve(""); };
 
 // the preview sets one font for the whole screen, the clock's, and the island and widgets measure their words in it
-const stage = (t: Theme): CSSProperties => {
+export const stage = (t: Theme): CSSProperties => {
   const clock = clockOf(t);
   return { position: "fixed", inset: 0, overflow: "hidden", ["--u" as string]: "1px", fontFamily: FONT[clock ? (resolve(t, clock.style.font) as UiFont) : "system"] };
 };

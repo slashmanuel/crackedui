@@ -54,6 +54,7 @@ Windows has no setting for a dock, widgets or an island, so a program of ours ha
 - it doesn't reserve its strip of the screen, so a maximised window can sit under it, and it stays over full-screen video and games;
 - auto-hide is ignored, and apps show as their first letter instead of their icon;
 - it uses more memory than the helper's target.
+The island, the desktop clock and widgets, and the launcher (steps 3 and 4) are built the same way, with the same limits. For decision 3 they use the safer bottom-most window, so Win+D hides the clock and widgets; switching later changes only the window code.
 Moving to the helper later changes none of the theme format.
 
 **Startup timing, honestly.** Windows starts ordinary startup programs a few seconds after the desktop appears, on purpose. So layer 1 is there at once, but the dock and clock appear a few seconds later, unless a faster start method proves reliable in testing. [likely; measure it]
