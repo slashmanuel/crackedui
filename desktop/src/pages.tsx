@@ -1,12 +1,12 @@
 import { type ComponentType, type ReactNode } from "react";
-import { Navigate, useParams } from "react-router";
-import { Eye, Maximize2 } from "lucide-react";
+import { Link, Navigate, useLocation, useParams } from "react-router";
+import { Eye, Maximize2, MonitorUp } from "lucide-react";
 import { byId, forOs, REACH, reachHint, type Module } from "./modules";
 import { useOs } from "./computer";
 import { useTrial } from "./trial-state";
 
-/** Where the goal ends today: what is kept, and that Windows itself waits for the desktop app. One sentence, the same on every page that says it. */
-export const APPLY_LATER = "Your theme is saved on this computer. Apply to Windows comes with the desktop app. Until then, View full size shows it at the size of this window.";
+/** What is kept and how it reaches Windows. One sentence, the same on every page that says it (View full size points at it). */
+export const APPLY_LATER = "Your theme is saved on this computer. Apply to my PC puts its wallpaper, light or dark and accent on Windows, and View full size shows it at the size of this window.";
 const APPLY_LATER_MAC = "Your theme is saved on this computer. Applying it to your Mac comes later. Until then, View full size shows it at the size of this window.";
 
 /** A page's title. stand-in: the same look while the page itself loads, kept from screen readers because it isn't the page yet. */
@@ -23,10 +23,18 @@ export function Header({ m, children, standIn }: { m: Module; children?: ReactNo
   );
 }
 
-/** The one place that says where things stand: nothing here reaches Windows yet. Every page header has it, at the same spot,
- *  so pages don't each repeat the sentence. A native popover: Escape and a click outside close it. */
+/** The same corner of every page header: on Windows, the way to Apply to my PC; on a Mac, where things stand (a native popover,
+ *  Escape and a click outside close it). The sentence lives here once, so pages don't each repeat it. */
 function PreviewChip({ standIn }: { standIn?: boolean }) {
-  const later = useOs() === "mac" ? APPLY_LATER_MAC : APPLY_LATER;
+  const mac = useOs() === "mac", here = useLocation().pathname === "/apply";
+  if (!mac) {
+    const why = <p id="apply-why" className="sr-only">{APPLY_LATER}</p>;
+    if (here) return why;
+    const look = "btn btn-primary btn-sm mt-1 shrink-0";
+    if (standIn) return <span className={look}><MonitorUp size={14} aria-hidden /> Apply to my PC</span>;
+    return <><Link to="/apply" className={look}><MonitorUp size={14} aria-hidden /> Apply to my PC</Link>{why}</>;
+  }
+  const later = APPLY_LATER_MAC;
   const chip = "apply-chip mt-1.5 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-2";
   if (standIn) return <span className={chip}><Eye size={13} aria-hidden /> Preview only</span>; // same size while the page loads, nothing to press yet
   return (

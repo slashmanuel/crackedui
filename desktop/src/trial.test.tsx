@@ -137,29 +137,25 @@ describe("choosing without the countdown", () => {
     expect(draft().metadata.id).toBe(other.metadata.id);
   });
 
-  it("under View full size, one sentence says what is kept and that Windows waits for the desktop app", async () => {
+  it("under View full size, one sentence says what is kept and how it reaches Windows", async () => {
     const { APPLY_LATER } = await import("./pages");
     await open("/dashboard");
     const view = await screen.findByRole("button", { name: "View full size" });
     expect(document.getElementById(view.getAttribute("aria-describedby")!)!.textContent).toBe(APPLY_LATER);
-    expect(APPLY_LATER).toMatch(/saved on this computer.*desktop app/);
+    expect(APPLY_LATER).toMatch(/saved on this computer.*Apply to my PC/);
   });
 
-  it("says it once, in the Preview only chip every page header has, not under each page", async () => {
+  it("says it once, beside the Apply to my PC button every page header has, not under each page", async () => {
     const { APPLY_LATER } = await import("./pages");
     for (const path of ["/dashboard", "/customize", "/widgets", "/dock"]) {
       await open(path);
       await screen.findByRole("heading", { level: 1 });
-      const chip = screen.getByRole("button", { name: "Preview only" });
-      expect(document.getElementById(chip.getAttribute("popovertarget")!)!.textContent).toContain(APPLY_LATER);
+      expect(within(screen.getByRole("heading", { level: 1 }).closest("header")!).getByRole("link", { name: "Apply to my PC" }).getAttribute("href"), path).toMatch(/apply$/);
+      expect(document.getElementById("apply-why")!.textContent).toBe(APPLY_LATER);
       expect(document.body.textContent!.split(APPLY_LATER).length - 1, path).toBe(1);
       expect(document.body.textContent, path).not.toMatch(/Until Apply to Windows arrives/);
       cleanup();
     }
-    await open("/customize");
-    await screen.findByRole("heading", { level: 1, name: "Quick edit" });
-    fireEvent.click(within(document.getElementById("apply-pop")!).getByRole("button", { name: "View full size", hidden: true })); // jsdom keeps a closed popover hidden, as browsers do
-    expect(useTrial.getState().open?.mode).toBe("view");
   });
 
   it("the tile you choose stays where it was on screen while the panel above changes height", async () => {

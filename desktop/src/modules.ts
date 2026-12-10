@@ -4,7 +4,7 @@ import {
   PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
   Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, SlidersHorizontal, Store, Type,
-  UserRound, Volume2, Gauge, SunMoon,
+  UserRound, Volume2, Gauge, SunMoon, MonitorUp,
 } from "lucide-react";
 
 /** How a module reaches the real desktop. Shown next to every setting so nobody is told Windows changed when it didn't. */
@@ -42,6 +42,8 @@ export const forOs = (m: Module, os: Os) => ({ about: (os === "mac" && m.mac?.ab
 export const MODULES: Module[] = [
   { id: "guide", name: "How to use", icon: CircleHelp, section: "Home", reach: "app", milestone: 1, about: "What each page is for and how to use it, from your first theme to sharing it." },
   { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, section: "Home", reach: "app", milestone: 1, about: "The theme you are working on, the templates to start from, and a check of this computer." },
+  { id: "apply", name: "Apply to my PC", icon: MonitorUp, section: "Home", reach: "native", milestone: 4, about: "See what changes on your screen, then put your theme on Windows with one button.",
+    mac: { about: "Putting a theme on your Mac comes later. Until then, your theme stays saved here.", reach: "preview" } },
   { id: "studio", name: "Studio", icon: Brush, section: "Create", reach: "preview", milestone: 3, about: "One canvas to edit a whole theme: pick a part of the desktop, change it in the inspector, see it live. Every change can be undone." },
   { id: "customize", name: "Quick edit", icon: SlidersHorizontal, section: "Create", reach: "preview", milestone: 2, about: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview." },
   { id: "ai", name: "Describe it", icon: MessageSquareText, section: "Create", reach: "app", milestone: 6, about: "Change your theme with short phrases like dock on the left or make it pink. A built-in helper that runs on this computer, with no account and no key. Reading whole descriptions with AI comes later, and will only ever write theme files that pass the same checks, never code." },

@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
-import { Card } from "./pages";
+import { Check, Image, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { useOs } from "./computer";
+import { byId, forOs } from "./modules";
+import { Card, Header } from "./pages";
+import { useDraft } from "./theme-state";
 import { pictureUrl, usePictures } from "./pictures";
 import { resolve, settleVersion, type Theme } from "./schema/theme";
-import { toJpeg } from "./windows-theme";
+import { toJpeg, windowsThemePack } from "./windows-theme";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
- * On the website, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which shows this
- * page: the theme is checked with the website's own rules (readBundle), you see what changes, and Apply sends plain
- * values to the Rust side (src-tauri/src/helper.rs). Inside the app, the Windows look page applies directly.
+ * The Apply to my PC page shows what changes, then applies the theme you're working on. On the website it saves a Windows
+ * theme file that Windows applies when opened. In the app it applies directly: plain values go to the Rust side
+ * (src-tauri/src/helper.rs). A .crackedui file opened with the app lands here too, checked with the website's own rules (readBundle).
  * What applies today: the wallpaper, light or dark, the accent and the lock screen. The dock, clock and widgets come later.
  */
 
@@ -111,60 +115,115 @@ const MODE = (t: Theme) => {
   return a.windows === a.apps ? (a.windows === "dark" ? "Dark" : "Light") : `${a.windows === "dark" ? "Dark" : "Light"} Windows, ${a.apps} apps`;
 };
 const FIT = { cover: "fills the screen", contain: "fits inside the screen", center: "centred", tile: "tiled" } as const;
+const BG = { cover: "center/cover no-repeat", contain: "center/contain no-repeat", center: "center/auto no-repeat", tile: "0 0/auto repeat" } as const;
+
+/** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it. */
+function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, string>; lockToo: boolean }) {
+  const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
+  const light = t.system?.appearance?.windows === "light", accent = accentOf(t) ?? (light ? "#0078d4" : "#4cc2ff");
+  return (
+    <figure className="m-0">
+      <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
+        <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]"
+          style={wall ? { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` } : undefined}>
+          <div aria-hidden className={`absolute inset-x-0 bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${light ? "bg-[#f3f3f3]/85" : "bg-[#202020]/85"}`}>
+            <span className="aspect-square h-[48%] rounded-[24%]" style={{ background: accent }} />
+            {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${light ? "bg-black/20" : "bg-white/25"}`} />)}
+          </div>
+        </div>
+        {lockUrl && (
+          <div className="absolute bottom-0 right-0 aspect-[16/10] w-[36%] overflow-hidden rounded-lg border-2 border-bg shadow-[0_16px_40px_-12px_rgba(0,0,0,.7)]" style={{ background: `#000 url(${JSON.stringify(lockUrl)}) center/cover no-repeat` }}>
+            <span aria-hidden className="absolute inset-x-0 top-[18%] text-center font-display text-[clamp(14px,2.4vw,26px)] font-semibold text-white [text-shadow:0_1px_8px_rgba(0,0,0,.5)]">14:45</span>
+          </div>
+        )}
+      </div>
+      <figcaption className="mt-2 text-[12px] text-ink-3">Your screen after Apply{lockUrl ? ", with the lock screen beside it" : ""}. The taskbar is a sketch; Windows draws its own.</figcaption>
+    </figure>
+  );
+}
+
+const STEPS = ["Save the theme file", "Open it from your downloads", "Windows switches to your theme"];
 
 export function ApplyHerePage() {
-  const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(undefined);
-  const [said, setSaid] = useState(""), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
+  const app = isTauri(), mac = useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
+  const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(app ? undefined : null);
+  const [said, setSaid] = useState(""), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
   useEffect(() => {
+    if (!app) return;
     const load = () => { setSaid(""); openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); };
     load();
     window.addEventListener(OPENED, load);
     return () => window.removeEventListener(OPENED, load);
-  }, []);
-  const act = async (fn: () => Promise<string>) => { setBusy(true); setSaid(await fn()); setCanUndo(await hasOldLook()); setBusy(false); };
-  const r = file?.read, t = r?.ok ? r.theme : null;
+  }, [app]);
+  const act = async (fn: () => Promise<string>) => { setBusy(true); setSaid(await fn()); if (app) setCanUndo(await hasOldLook()); setBusy(false); };
+  const r = file?.read, t = file ? (r?.ok ? r.theme : null) : draft;
+  const apply = () => act(async () => {
+    if (app) return applyHere(t!, r?.ok ? r.files : undefined);
+    // the website hands Windows its own theme file, which Windows applies when it's opened
+    const pack = await windowsThemePack(t!);
+    if (!pack.ok) return pack.reason;
+    const url = URL.createObjectURL(pack.blob), a = Object.assign(document.createElement("a"), { href: url, download: pack.name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setSaved(true);
+    return `Saved ${pack.name}. Open it from your downloads and Windows switches to this theme.`;
+  });
+  const lock = t && lockOf(t), accent = t && accentOf(t);
+  const row = (icon: ReactNode, label: string, value: ReactNode) => (
+    <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
+      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
+      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span className="block truncate text-[13px] text-ink">{value}</span></span>
+    </li>
+  );
+  const thumb = (a: Theme["assets"][number]) => { const u = pictureUrl(a, urls, true); return u ? <img src={u} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />; };
   return (
     <>
-      <header className="border-b border-line px-8 pb-5 pt-7">
-        <h1 className="text-[22px] font-semibold text-ink">Apply to this PC</h1>
-        <p className="mt-0.5 max-w-[68ch] text-[14px] text-ink-2">Puts a theme on your real Windows screen. Nothing changes until you press Apply.</p>
-      </header>
-      <div className="max-w-3xl space-y-4 px-8 py-6">
-        {!isTauri() ? (
-          <Card title="This works in the CrackedUI app">
-            <p className="text-[13px] text-ink-2">A website can't change Windows. Use Apply to my laptop on the <Link className="text-accent underline" to="/system">Windows look</Link> page, then open the file with the CrackedUI app.</p>
-          </Card>
+      <Header m={byId("apply")!}><p className="mt-0.5 text-ink-2">{forOs(byId("apply")!, mac ? "mac" : "windows").about}</p></Header>
+      <div className="max-w-5xl px-8 py-6">
+        {mac ? (
+          <Card title="Not on a Mac yet"><p className="text-[13px] text-ink-2">Putting a theme on your Mac comes later. View full size on the <Link className="text-accent underline" to="/dashboard">Dashboard</Link> shows it at the size of this window.</p></Card>
         ) : file === undefined ? (
           <p className="text-[13px] text-ink-2">Opening the theme…</p>
-        ) : !file ? (
-          <Card title="No theme opened">
-            <p className="text-[13px] text-ink-2">Open a .crackedui file with CrackedUI, or apply the theme you're working on from the <Link className="text-accent underline" to="/system">Windows look</Link> page.</p>
-          </Card>
-        ) : !r?.ok ? (
-          <Card title={`${file.name} can't be applied`}>
-            <p className="text-[13px] text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p>
-          </Card>
+        ) : !t ? (
+          <Card title={`${file!.name} can't be applied`}><p className="text-[13px] text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p></Card>
         ) : (
-          <Card title={`Apply ${t!.metadata.name}`}>
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13px]">
-              <dt className="text-ink-3">Wallpaper</dt><dd className="text-ink">{wallOf(t!).file}, {FIT[t!.displays[0].wallpaper.fit]}</dd>
-              <dt className="text-ink-3">Light or dark</dt><dd className="text-ink">{MODE(t!)}</dd>
-              <dt className="text-ink-3">Accent</dt><dd className="flex items-center gap-2 text-ink">{accentOf(t!) ? <><span aria-hidden className="size-3.5 rounded-full border border-line" style={{ background: accentOf(t!)! }} />{accentOf(t!)}</> : "Left as it is"}</dd>
-              <dt className="text-ink-3">Lock screen</dt><dd className="text-ink">{lockOf(t!)?.file ?? "Left as it is"}</dd>
-              <dt className="text-ink-3">Not yet</dt><dd className="text-ink-2">The dock, clock and widgets come in later versions of the app.</dd>
-            </dl>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(() => applyHere(t!, r.files))}>{busy ? "Applying…" : "Apply to this PC"}</button>
-            </div>
-          </Card>
-        )}
-        {isTauri() && canUndo && (
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-            <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply.</span>
+          <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <AfterApply t={t} urls={urls} lockToo={app} />
+            <section aria-labelledby="apply-name">
+              <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink">{t.metadata.name}</h2>
+              <p className="mt-1 text-[13px] text-ink-2">{file ? `From ${file.name}. ` : ""}What changes on this PC:</p>
+              <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
+                {row(thumb(wallOf(t)), "Wallpaper", `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
+                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t))}
+                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is")}
+                {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the CrackedUI app, so it stays as it is")}
+              </ul>
+              <p className="mt-2 text-[12px] text-ink-3">The dock, clock and widgets stay as they are for now.</p>
+              <button type="button" className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
+                <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
+              </button>
+              <p role="status" className={`text-[13px] text-ink ${said ? "mt-3" : "sr-only"}`}>{said}</p>
+              {!app && (
+                <ol className="mt-5 space-y-2" aria-label="How it reaches Windows">
+                  {STEPS.map((step, i) => {
+                    const done = saved && i === 0;
+                    return (
+                      <li key={step} className={`flex items-center gap-2.5 text-[13px] ${done ? "text-ink" : "text-ink-2"}`}>
+                        <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full border text-[12px] font-semibold ${done ? "border-accent bg-accent text-bg" : "border-line text-ink-3"}`}>{done ? <Check size={13} /> : i + 1}</span>
+                        {step}{done && <span className="sr-only"> (done)</span>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+              {!app && <p className="mt-4 text-[12px] text-ink-3">To go back later, open Windows Settings, then Personalisation, then Themes, and pick the theme you had.</p>}
+              {app && canUndo && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
+                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply.</span>
+                </div>
+              )}
+            </section>
           </div>
         )}
-        <p role="status" className={`text-[13px] text-ink-2 ${said ? "" : "sr-only"}`}>{said}</p>
       </div>
     </>
   );

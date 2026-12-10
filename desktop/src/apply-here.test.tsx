@@ -77,18 +77,43 @@ describe("the accent", () => {
   });
 });
 
-describe("Apply to this PC, the page an opened theme file lands on", () => {
+describe("Apply to my PC, its own page", () => {
+  it("every page header leads to it, and on the website it saves the Windows theme file and ticks off the first step", async () => {
+    const files: Blob[] = [];
+    URL.createObjectURL = ((b: Blob) => { files.push(b); return "blob:test"; }) as never;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    useDraft.getState().edit((d) => { d.system = { accent: "#0A7CFF", lockScreen: d.displays[0].wallpaper.asset }; });
+    await at("/widgets", "Widgets");
+    expect(within(screen.getByRole("heading", { level: 1 }).closest("header")!).getByRole("link", { name: "Apply to my PC" }).getAttribute("href")).toMatch(/apply$/);
+    cleanup();
+    await at("/apply", "Apply to my PC");
+    expect(within(screen.getByRole("heading", { level: 1 }).closest("header")!).queryByRole("link", { name: "Apply to my PC" })).toBeNull(); // not on its own page
+    expect(screen.getByText("#0a7cff")).toBeTruthy();
+    expect(screen.getByText("Needs the CrackedUI app, so it stays as it is")).toBeTruthy(); // a Windows theme file has no lock screen
+    const steps = within(screen.getByRole("list", { name: "How it reaches Windows" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent)).toEqual(["1Save the theme file", "2Open it from your downloads", "3Windows switches to your theme"]);
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
+    expect(await screen.findByText("Saved midnight-city.deskthemepack. Open it from your downloads and Windows switches to this theme.")).toBeTruthy();
+    expect(steps[0].textContent).toBe("Save the theme file (done)");
+    expect(new TextDecoder().decode(new Uint8Array(await files[0].arrayBuffer()).slice(0, 4))).toBe("MSCF");
+    expect(tauri.calls).toEqual([]);
+    click.mockRestore();
+  });
+});
+
+describe("Apply to my PC, where an opened theme file lands", () => {
   it("shows what will change, applies only on the button, then offers the old look back", async () => {
     const { helperFile } = await import("./apply-here");
     const t = structuredClone(templateById("midnight-city")); t.system = { appearance: { windows: "light", apps: "light" } }; t.schemaVersion = 7;
     const f = await helperFile(t);
     if ("say" in f) throw new Error(f.say);
     tauri.app = true; tauri.opened = ["midnight-city.crackedui", Array.from(new Uint8Array(await f.blob.arrayBuffer()))];
-    await at("/apply", "Apply to this PC");
-    const card = (await screen.findByText("Apply Midnight City")).closest("section, div")!.parentElement!;
+    await at("/apply", "Apply to my PC");
+    const card = (await screen.findByRole("heading", { name: "Midnight City" })).closest("section")!;
+    expect(within(card).getByText("From midnight-city.crackedui. What changes on this PC:")).toBeTruthy();
     expect(within(card).getByText("Light")).toBeTruthy();
     expect(sent()).toEqual([]); // opening the file changes nothing
-    fireEvent.click(screen.getByRole("button", { name: "Apply to this PC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
     expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();
     expect(sent()).toEqual([{ picture: JPEG, "x-fit": "cover", "x-windows": "light", "x-apps": "light", "x-accent": "" }]);
     expect(tauri.calls.map(([c]) => c)).not.toContain("apply_lock"); // a theme that leaves the lock screen alone
@@ -99,15 +124,15 @@ describe("Apply to this PC, the page an opened theme file lands on", () => {
 
   it("refuses a file that isn't a CrackedUI theme, and changes nothing", async () => {
     tauri.app = true; tauri.opened = ["evil.crackedui", Array.from(new TextEncoder().encode("MZ not a theme"))];
-    await at("/apply", "Apply to this PC");
+    await at("/apply", "Apply to my PC");
     expect(await screen.findByText("evil.crackedui can't be applied")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Apply to this PC" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Apply to my PC" })).toBeNull();
     expect(sent()).toEqual([]);
   });
 
   it("says why when the app refuses to read the file, instead of showing nothing", async () => {
     tauri.app = true; tauri.refuse = "the theme file is too big to be a CrackedUI theme";
-    await at("/apply", "Apply to this PC");
+    await at("/apply", "Apply to my PC");
     expect(await screen.findByText("The theme file can't be applied")).toBeTruthy();
     expect(screen.getByText(/couldn't be opened: the theme file is too big to be a CrackedUI theme/)).toBeTruthy();
   });
@@ -118,10 +143,10 @@ describe("Apply to this PC, the page an opened theme file lands on", () => {
     tauri.app = true; tauri.opened = ["midnight-city.crackedui", await file("midnight-city")];
     await goIfOpened();
     expect(location.hash).toBe("#/apply");
-    await at("/apply", "Apply to this PC");
-    expect(await screen.findByText("Apply Midnight City")).toBeTruthy();
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByRole("heading", { name: "Midnight City" })).toBeTruthy();
     tauri.opened = ["cloud-nine.crackedui", await file("cloud-nine")];
     tauri.onOpened!();
-    expect(await screen.findByText("Apply Cloud Nine")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Cloud Nine" })).toBeTruthy();
   });
 });
