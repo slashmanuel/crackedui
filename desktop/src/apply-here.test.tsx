@@ -294,3 +294,15 @@ describe("Apply to my PC, where an opened theme file lands", () => {
     expect(await screen.findByRole("heading", { name: "Cloud Nine" })).toBeTruthy();
   });
 });
+
+describe("Apply to my PC, matching Windows to the theme", () => {
+  it("offers the theme's own accent and light or dark when the theme leaves Windows' alone, and links the accent", async () => {
+    await at("/apply", "Apply to my PC");
+    const live = (await import("./theme-state")).useDraft; // the page's own copy: modules are reset before each test
+    fireEvent.click(await screen.findByRole("button", { name: "Use my theme's accent" }));
+    expect(live.getState().draft.system?.accent).toBe("{color.accent}"); // a later accent change carries over
+    fireEvent.click(screen.getByRole("button", { name: "Use dark, like my theme" })); // Midnight City is a dark theme
+    expect(live.getState().draft.system?.appearance).toEqual({ windows: "dark", apps: "dark" });
+    expect(screen.queryByRole("button", { name: /like my theme|my theme's accent/ })).toBeNull(); // set now, so the offers go
+  });
+});

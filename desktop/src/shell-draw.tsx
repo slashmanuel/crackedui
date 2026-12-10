@@ -15,6 +15,15 @@ import { resolve, type Component, type LauncherComponent, type NotificationsComp
 export type Popup = "launcher" | "start" | "tray" | "notifications" | "windows" | "overflow";
 type Of<T extends Component["type"]> = Extract<Component, { type: T }>;
 export const partOf = <T extends Component["type"]>(t: Theme, type: T) => t.components.find((c): c is Of<T> => c.type === type);
+/** Whether the theme reads as dark or light, from its background colour's brightness; null when that isn't a plain colour. */
+export const themeMode = (t: Theme): "dark" | "light" | null => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(resolve(t, t.designTokens.color.background ?? "")));
+  if (!m) return null;
+  const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? "dark" : "light";
+};
+/** The theme's own accent, for the Windows accent: a link to the accent token when there is one, so later changes carry over. */
+export const themeAccent = (t: Theme) => ("accent" in t.designTokens.color ? "{color.accent}" : String(resolve(t, partOf(t, "dock")?.style.accent ?? "#5cd2ff")));
 
 /** How far a bottom dock is lifted to sit above a bottom taskbar, in screen pixels. A hidden taskbar takes no room. */
 export function taskbarLift(t: Theme) {

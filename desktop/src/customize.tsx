@@ -61,7 +61,7 @@ export function QuickCustomize() {
         </div>
 
         <div className="space-y-4">
-          <Card title="Start from"><Pictures name="Template" value={base.metadata.id} onChange={pickTemplate} /></Card>
+          <Card title="Start from"><Pictures compact name="Template" value={base.metadata.id} onChange={pickTemplate} /></Card>{/* small: the theme is usually picked on the Dashboard already, so the colours come first on screen */}
           <Card title="Colour and wallpaper">
             <Row label="Accent" hint="The dock's open-app mark and highlights">
               <div className="flex items-center gap-2">

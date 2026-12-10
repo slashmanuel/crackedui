@@ -12,7 +12,7 @@ import { resolve, settleVersion, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
 import { hideDock, showDock } from "./dock-window";
 import { hideParts, showParts } from "./part-windows";
-import { HOTKEY } from "./shell-draw";
+import { HOTKEY, themeAccent, themeMode } from "./shell-draw";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -340,8 +340,13 @@ export function ApplyHerePage() {
               <p className="mt-1 text-[13px] text-ink-2">What changes on this PC:</p>
               <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
                 {row(thumb(wallOf(t)), "Wallpaper", `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
-                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t))}
-                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is")}
+                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", t.system?.appearance || file || !themeMode(t) ? MODE(t) : (
+                  <>{MODE(t)}. <button type="button" className="text-accent underline" onClick={() => useDraft.getState().edit((d) => { const m = themeMode(d)!; d.system = { ...d.system, appearance: { windows: m, apps: m } }; })}>Use {themeMode(t)}, like my theme</button></>
+                ))}
+                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? (file ? "Left as it is" : (
+                  // the accent in Quick edit colours the dock; the Windows accent is its own setting, which surprised people here
+                  <>Left as it is. <button type="button" className="text-accent underline" onClick={() => useDraft.getState().edit((d) => { d.system = { ...d.system, accent: themeAccent(d) }; })}>Use my theme's accent</button></>
+                )))}
                 {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the CrackedUI app, so it stays as it is")}
                 {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the CrackedUI app" : dockWords(t, !!file))}
                 {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the CrackedUI app" : islandWords(t))}

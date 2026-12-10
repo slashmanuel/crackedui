@@ -242,7 +242,7 @@ export const Switch = ({ label, checked, onChange, describedBy }: { label: strin
 
 export function Pictures({ name, value, onChange, compact }: { name: string; value: string; onChange: (id: string) => void; compact?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={name} className={`grid gap-2 ${compact ? "grid-cols-6" : "grid-cols-3"}`}>
+    <div role="radiogroup" aria-label={name} className={`grid gap-2 ${compact ? "grid-cols-[repeat(auto-fit,minmax(56px,1fr))]" : "grid-cols-3"}`}>
       {TEMPLATES.map((t) => (
         <label key={t.metadata.id} className="group relative cursor-pointer">
           <input type="radio" name={name} value={t.metadata.id} aria-label={compact ? t.metadata.name : undefined} checked={value === t.metadata.id} onChange={() => onChange(t.metadata.id)} className="peer sr-only" />

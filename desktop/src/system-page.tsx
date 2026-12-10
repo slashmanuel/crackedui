@@ -1,7 +1,7 @@
 import { Row, Segmented, Switch, WallpaperPicker } from "./preview";
 import { ColourInput, Linkable, type Edit } from "./studio";
 import { PartPage } from "./parts";
-import { partOf } from "./shell-draw";
+import { themeAccent } from "./shell-draw";
 import { knownPicture, pictureUrl, setLockTo, usePictures } from "./pictures";
 import { resolve, type Theme } from "./schema/theme";
 import { useState } from "react";
@@ -37,7 +37,6 @@ export function SystemInspector({ t, edit }: { t: Theme; edit: Edit }) {
     else if (m === "custom") x.appearance = x.appearance ? { ...x.appearance, apps: x.appearance.windows === "dark" ? "light" : "dark" } : { windows: "dark", apps: "light" };
     else x.appearance = { windows: m, apps: m };
   });
-  const accentOn = () => (("accent" in t.designTokens.color) ? "{color.accent}" : String(resolve(t, partOf(t, "dock")?.style.accent ?? "#5cd2ff")));
   return (
     <>
       <Row label="Light or dark" hint="Windows' own colours, as in Settings, Personalisation, Colours">
@@ -55,7 +54,7 @@ export function SystemInspector({ t, edit }: { t: Theme; edit: Edit }) {
         </>
       )}
       <Row label="Set the Windows accent" hint="Windows uses it on its own buttons and links">
-        <Switch label="Set the Windows accent" checked={s?.accent !== undefined} onChange={(on) => change(edit, (x) => { if (on) x.accent = accentOn(); else delete x.accent; })} />
+        <Switch label="Set the Windows accent" checked={s?.accent !== undefined} onChange={(on) => change(edit, (x) => { if (on) x.accent = themeAccent(t); else delete x.accent; })} />
       </Row>
       {s?.accent !== undefined && (
         <Linkable of="Windows" label="Accent colour" group="color" t={t} value={s.accent} own={resolve(t, s.accent)} onChange={(v) => change(edit, (x) => { x.accent = String(v); }, "system-accent")}>
