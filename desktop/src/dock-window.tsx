@@ -78,7 +78,7 @@ export function DockWindow() {
     setFailed({ i, why: String(e) }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setFailed(null), 4000);
   });
   return (
-    <div ref={stage} data-dock-stage style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
+    <div ref={stage} data-stage style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       <p role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{failed ? `${d.props.pinned[failed.i]?.name} couldn't be opened: ${failed.why}` : ""}</p>
       <nav data-part="dock" aria-label="Dock" style={{
         position: "absolute", ...at, width: r.w, height: r.h, boxSizing: "border-box", display: "flex", flexDirection: side ? "column" : "row",

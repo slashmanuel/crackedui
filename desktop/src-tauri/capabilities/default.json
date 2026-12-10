@@ -18,6 +18,8 @@
     "allow-restore-look",
     "allow-work-area",
     "allow-show-dock",
-    "allow-hide-dock"
+    "allow-hide-dock",
+    "allow-show-part",
+    "allow-hide-part"
   ]
 }

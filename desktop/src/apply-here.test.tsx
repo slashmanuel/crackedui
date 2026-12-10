@@ -156,7 +156,7 @@ describe("Apply to my PC, the dock", () => {
 
   it("on the website, the dock needs the app", async () => {
     await at("/apply", "Apply to my PC");
-    expect(screen.getByText("Needs the CrackedUI app")).toBeTruthy();
+    expect(screen.getAllByText("Needs the CrackedUI app")).toHaveLength(3); // the dock, island, clock and widgets
   });
 });
 

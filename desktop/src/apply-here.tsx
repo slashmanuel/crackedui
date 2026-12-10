@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
-import { Check, Dock, Image, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { Check, Clock, Dock, Image, Pill, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
@@ -11,6 +11,7 @@ import { pictureUrl, usePictures } from "./pictures";
 import { resolve, settleVersion, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
 import { hideDock, showDock } from "./dock-window";
+import { hideParts, showParts } from "./part-windows";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -18,7 +19,7 @@ import { hideDock, showDock } from "./dock-window";
  * theme file that Windows applies when opened. In the app it applies directly: plain values go to the Rust side
  * (src-tauri/src/helper.rs). A .crackedui file opened with the app lands here too, checked with the website's own rules (readBundle).
  * What applies today: the wallpaper, light or dark, the accent and the lock screen, and in the app the dock (src/dock-window.tsx).
- * The clock and widgets come later.
+ * The island, clock and widgets too (src/part-windows.tsx).
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -62,7 +63,8 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
     const accent = accentOf(t) ? " If the accent hasn't changed everywhere, sign out and back in." : "";
     // the dock before the lock screen, so a lock screen failure can't leave the last theme's dock up
     // a theme file someone else made brings no pinned apps, the same rule as importing one
-    const dockSay = await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`);
+    const dockSay = await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`)
+      + await showParts(t).catch((e) => ` The island, clock and widgets didn't show: ${String(e)}.`);
     let lockSay = "";
     if (lockPic) {
       // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
@@ -78,7 +80,7 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
 
 export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").catch(() => false) : Promise.resolve(false));
 export async function restoreHere(): Promise<string> {
-  await hideDock().catch(() => {}); // the dock goes first: it isn't part of what Windows had, so nothing of yours is lost if it fails
+  await Promise.all([hideDock().catch(() => {}), hideParts().catch(() => {})]); // these go first: they aren't part of what Windows had, so nothing of yours is lost if they fail
   try { const note = await invoke<string | null>("restore_look"); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
 }
 
@@ -168,6 +170,21 @@ function dockWords(t: Theme, opened: boolean) {
   return `On top of your windows, ${opened && d.props.pinned.length ? "without the file's pinned apps" : n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`}${d.props.magnify ? ", grows under the pointer" : ""}`;
 }
 
+/** What the island row says. It reads the battery; the music and volume aren't read from Windows yet. */
+function islandWords(t: Theme) {
+  const i = t.components.find((c) => c.type === "island");
+  if (i?.type !== "island") return "This theme has none";
+  return `On top of your windows${i.props.shows.some((k) => k !== "battery") ? ", without music or volume for now" : ""}`;
+}
+
+/** What the clock and widgets row says. */
+function deskWords(t: Theme) {
+  const clock = t.components.some((c) => c.type === "clock"), n = t.components.filter((c) => c.type === "widget").length;
+  if (!clock && !n) return "This theme has none";
+  const what = [clock && "the clock", n && (n === 1 ? "1 widget" : `${n} widgets`)].filter(Boolean).join(" and ");
+  return `${what[0].toUpperCase()}${what.slice(1)}, on the desktop under your windows`;
+}
+
 export function ApplyHerePage() {
   const app = isTauri(), mac = useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(app ? undefined : null);
@@ -229,8 +246,10 @@ export function ApplyHerePage() {
                 {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is")}
                 {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the CrackedUI app, so it stays as it is")}
                 {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the CrackedUI app" : dockWords(t, !!file))}
+                {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the CrackedUI app" : islandWords(t))}
+                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the CrackedUI app" : deskWords(t))}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">{app ? "The dock stays on screen while CrackedUI is open. The clock and widgets come later." : "The clock and widgets stay as they are for now."}</p>
+              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while CrackedUI is open." : "These need the CrackedUI app, which can draw on your screen."}</p>
               <button type="button" className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
@@ -252,7 +271,7 @@ export function ApplyHerePage() {
               {app && canUndo && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes the dock away.</span>
+                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes away what CrackedUI drew on your screen.</span>
                 </div>
               )}
             </section>

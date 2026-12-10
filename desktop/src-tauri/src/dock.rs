@@ -13,9 +13,9 @@ pub const LABEL: &str = "dock";
 /// The pinned apps the dock may open, in dock order.
 pub struct Pins(pub Mutex<Vec<String>>);
 
-/// The part of the screen, in physical px, where the dock takes the pointer: the dock and the room its icons grow into.
+/// Where each part takes the pointer, in physical px, by window label: for the dock, the dock and the room its icons grow into.
 /// Everywhere else in its window, clicks go through to what's underneath.
-pub struct Hot(pub Mutex<Option<[f64; 4]>>);
+pub struct Hot(pub Mutex<std::collections::HashMap<String, [f64; 4]>>);
 
 /// Where the dock window goes, in logical px, measured from the work area's top left corner.
 /// For `hot`, measured from the window's own top left corner.
@@ -65,31 +65,67 @@ pub fn show_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>, list: Vec<S
     if list.len() > 24 || !list.iter().all(|p| pin_ok(p)) {
         return Err("a pinned app isn't a full path to an .exe or .lnk file".into());
     }
-    let ok = |n: f64, lo: f64| n.is_finite() && (lo..=10000.0).contains(&n);
-    if ![place, inside].iter().all(|p| ok(p.x, -10000.0) && ok(p.y, -10000.0) && ok(p.w, 1.0) && ok(p.h, 1.0)) {
-        return Err("the dock doesn't fit on the screen".into());
-    }
     *pins.0.lock().map_err(|e| e.to_string())? = list;
-    let m = main_screen(&app)?;
+    put(&app, &hot, LABEL, place, Some(inside), true)
+}
+
+/// Takes the dock away, for "Put my old look back".
+#[tauri::command]
+pub fn hide_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>) -> Result<(), String> {
+    pins.0.lock().map_err(|e| e.to_string())?.clear();
+    take(&app, &hot, LABEL)
+}
+
+/// The other parts the app draws on the screen, each in its own window with no powers at all (no capability names them):
+/// the island stays on top; the desk (clock and widgets) sits under every window and never takes the pointer.
+const PARTS: [&str; 2] = ["island", "desk"];
+
+#[tauri::command]
+pub fn show_part(app: AppHandle, hot: State<Hot>, part: String, place: Place, inside: Option<Place>) -> Result<(), String> {
+    let label = PARTS.iter().find(|p| **p == part).ok_or("no such part")?;
+    put(&app, &hot, label, place, if *label == "desk" { None } else { inside }, *label != "desk")
+}
+
+#[tauri::command]
+pub fn hide_part(app: AppHandle, hot: State<Hot>, part: String) -> Result<(), String> {
+    let label = PARTS.iter().find(|p| **p == part).ok_or("no such part")?;
+    take(&app, &hot, label)
+}
+
+/// Puts a part's see-through window where the page asked, in logical px from the work area's corner. `inside` is where in it
+/// the part takes the pointer; with none, every click goes through to what's underneath.
+fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, inside: Option<Place>, on_top: bool) -> Result<(), String> {
+    let ok = |n: f64, lo: f64| n.is_finite() && (lo..=10000.0).contains(&n);
+    if !Some(place).iter().chain(inside.iter()).all(|p| ok(p.x, -10000.0) && ok(p.y, -10000.0) && ok(p.w, 1.0) && ok(p.h, 1.0)) {
+        return Err(format!("the {label} doesn't fit on the screen"));
+    }
+    let m = main_screen(app)?;
     let s = m.scale_factor();
     let corner = m.work_area().position.to_logical::<f64>(s);
     let at = LogicalPosition::new(corner.x + place.x, corner.y + place.y);
     let size = LogicalSize::new(place.w, place.h);
-    *hot.0.lock().map_err(|e| e.to_string())? = Some([(at.x + inside.x) * s, (at.y + inside.y) * s, inside.w * s, inside.h * s]);
-    if let Some(w) = app.get_webview_window(LABEL) {
+    let area = inside.map(|i| [(at.x + i.x) * s, (at.y + i.y) * s, i.w * s, i.h * s]);
+    let mut spots = hot.0.lock().map_err(|e| e.to_string())?;
+    match area {
+        Some(a) => spots.insert(label.to_string(), a),
+        None => spots.remove(label),
+    };
+    drop(spots);
+    if let Some(w) = app.get_webview_window(label) {
         // the window stays between applies (Put my old look back only hides it), so a quick re-apply never races a closing window
         w.set_size(size).map_err(|e| e.to_string())?;
         w.set_position(at).map_err(|e| e.to_string())?;
         w.eval("location.reload()").map_err(|e| e.to_string())?;
         return w.show().map_err(|e| e.to_string());
     }
-    watch(app.clone());
-    WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
-        .title("CrackedUI dock")
+    watch(app.clone(), label.to_string());
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+        .title(format!("CrackedUI {label}"))
         .transparent(true)
         .decorations(false)
         .shadow(false)
-        .always_on_top(true)
+        .always_on_top(on_top)
+        .always_on_bottom(!on_top)
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)
@@ -100,34 +136,31 @@ pub fn show_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>, list: Vec<S
         .map_err(|e| e.to_string())
 }
 
-/// Takes the dock away, for "Put my old look back".
-#[tauri::command]
-pub fn hide_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>) -> Result<(), String> {
-    pins.0.lock().map_err(|e| e.to_string())?.clear();
-    *hot.0.lock().map_err(|e| e.to_string())? = None;
-    match app.get_webview_window(LABEL) {
+fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
+    hot.0.lock().map_err(|e| e.to_string())?.remove(label);
+    match app.get_webview_window(label) {
         Some(w) => w.hide().map_err(|e| e.to_string()),
         None => Ok(()),
     }
 }
 
 /// Windows sends every click on a see-through web window to that window, so a watcher lets the pointer through
-/// wherever the dock isn't. Leaving, it tells the page, which gets no more pointer events once clicks go through.
-fn watch(app: AppHandle) {
+/// wherever the part isn't. Leaving, it tells the page, which gets no more pointer events once clicks go through.
+fn watch(app: AppHandle, label: String) {
     std::thread::spawn(move || {
         let mut taking = true; // a new window takes the pointer
         loop {
             std::thread::sleep(std::time::Duration::from_millis(30));
-            let Some(w) = app.get_webview_window(LABEL) else { return };
-            let hot = app.state::<Hot>().0.lock().ok().and_then(|h| *h);
-            let over = match (hot, app.cursor_position()) {
+            let Some(w) = app.get_webview_window(&label) else { return };
+            let spot = app.state::<Hot>().0.lock().ok().and_then(|h| h.get(&label).copied());
+            let over = match (spot, app.cursor_position()) {
                 (Some([x, y, wd, ht]), Ok(p)) => p.x >= x && p.x < x + wd && p.y >= y && p.y < y + ht,
                 _ => false,
             };
             if over != taking {
                 taking = over;
                 if !over {
-                    let _ = w.eval("document.querySelector('[data-dock-stage]')?.dispatchEvent(new PointerEvent('pointerleave'))");
+                    let _ = w.eval("document.querySelector('[data-stage]')?.dispatchEvent(new PointerEvent('pointerleave'))");
                 }
                 let _ = w.set_ignore_cursor_events(!over);
             }

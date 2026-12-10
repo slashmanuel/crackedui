@@ -1,6 +1,6 @@
 // The app's own commands are listed here, so each one is allowed only where a capability file grants it
 // (capabilities/default.json), instead of to every window and page by default.
-const COMMANDS: &[&str] = &["system_check", "opened_theme", "opened_theme_bytes", "apply_look", "apply_lock", "has_old_look", "restore_look", "work_area", "show_dock", "hide_dock", "launch_pin"];
+const COMMANDS: &[&str] = &["system_check", "opened_theme", "opened_theme_bytes", "apply_look", "apply_lock", "has_old_look", "restore_look", "work_area", "show_dock", "hide_dock", "show_part", "hide_part", "launch_pin"];
 
 fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)))

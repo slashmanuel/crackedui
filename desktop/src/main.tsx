@@ -13,16 +13,19 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
-if (isTauri() && getCurrentWindow().label === "dock") {
-  // the dock's own see-through window (src-tauri/src/dock.rs): just the dock, none of the app around it
+const label = isTauri() ? getCurrentWindow().label : "main";
+if (label === "dock" || label === "island" || label === "desk") {
+  // a part's own see-through window (src-tauri/src/dock.rs): just that part, none of the app around it
   // App.css paints the page's background, and App is imported above, so the window is made see-through here
   document.documentElement.style.background = document.body.style.background = "transparent";
-  import("./dock-window").then(({ DockWindow }) => root.render(<React.StrictMode><DockWindow /></React.StrictMode>));
+  const page = label === "dock" ? import("./dock-window").then((m) => m.DockWindow) : import("./part-windows").then((m) => (label === "island" ? m.IslandWindow : m.DeskWindow));
+  page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));
 } else {
   if (isTauri()) {
-    // a theme file Windows opened the app with goes straight to Apply to this PC; the dock you applied last comes back
+    // a theme file Windows opened the app with goes straight to Apply to this PC; the dock, island, clock and widgets you applied last come back
     import("./apply-here").then((m) => m.goIfOpened()).catch(() => {});
     import("./dock-window").then((m) => m.restoreDock()).catch(() => {});
+    import("./part-windows").then((m) => m.restoreParts()).catch(() => {});
   }
   root.render(
     <React.StrictMode>

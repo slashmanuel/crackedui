@@ -12,7 +12,7 @@ import { resolve, type IslandComponent, type Theme } from "./schema/theme";
  */
 export const ISLAND_HOLD_MS = 2000;
 /** The biggest the island grows, in screen px: the page and the tests keep other parts clear of this box. */
-export const ISLAND_MAX = { w: 280, h: 44 };
+export const ISLAND_MAX = { w: 308, h: 44 }; // all three things, with the 14 px gaps between them
 const REST_H = 28, OPEN_H = 44, GLYPH = 14;
 /** Room each thing needs when pointed at: the words "Nothing playing", a level, a percentage. */
 const ITEM_W = { media: 126, volume: 60, battery: 66 } as const;
@@ -61,7 +61,7 @@ export function IslandView({ t, p }: { t: Theme; p: IslandComponent }) {
 
   const open = flash ? flash.kind : expandOnHover && hover ? "hover" : "rest";
   const glyphs = shows.filter((k) => k !== "battery" || bat);
-  const width = open === "rest" ? 22 + Math.max(1, glyphs.length) * (GLYPH + 8) : flash ? FLASH_W : 28 + shows.reduce((s, k) => s + ITEM_W[k], 0);
+  const width = open === "rest" ? 22 + Math.max(1, glyphs.length) * (GLYPH + 8) : flash ? FLASH_W : 28 + shows.reduce((s, k) => s + ITEM_W[k], 0) + (shows.length - 1) * 14;
   const lowNow = !!bat && !bat.charging && bat.level <= LOW;
   useEffect(() => { // the words fade in a beat after the pill starts to grow; with reduced motion the fade is all there is
     const el = body.current;
