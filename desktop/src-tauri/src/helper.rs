@@ -2,30 +2,47 @@
 //! The website saves a .crackedui file and Windows opens it with this app. The web pages inside check the theme with the
 //! same rules as the website, show what will change, and on Apply send only plain values here: a picture's bytes, a fit,
 //! two modes. The look from before the first apply is kept, so "Put my old look back" returns to it.
+//!
+//! Commands are async so Tauri runs them off the window's thread, and pictures travel as raw bytes, not JSON numbers.
 
 use crate::look::{self, Fit, Mode, Saved};
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::Manager;
 
 /// The same limit the website puts on a theme file (MAX_BUNDLE in src/bundle.ts).
 const MAX_THEME_FILE: u64 = 64_000_000;
 const MAX_PICTURE: usize = 50_000_000;
 
-/// The theme file Windows opened the app with, if any. Only a .crackedui file within the size limit is read.
-#[tauri::command]
-pub fn opened_theme() -> Result<Option<(String, Vec<u8>)>, String> {
-    let Some(arg) = std::env::args_os().nth(1) else { return Ok(None) };
-    let p = PathBuf::from(arg);
-    if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("crackedui")) {
-        return Ok(None);
-    }
+/// The theme file Windows last opened the app with. A second file opened while the app runs replaces it.
+pub struct Opened(pub Mutex<Option<PathBuf>>);
+
+/// The theme file in a launch's arguments: the first one ending in .crackedui. Windows passes it as "app.exe" "%1".
+pub fn theme_arg<I: IntoIterator<Item = S>, S: Into<std::ffi::OsString>>(args: I) -> Option<PathBuf> {
+    args.into_iter().skip(1).map(|a| PathBuf::from(a.into())).find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("crackedui")))
+}
+
+fn opened_path(state: &tauri::State<'_, Opened>) -> Result<Option<PathBuf>, String> {
+    let Some(p) = state.0.lock().map_err(|_| "the app is busy")?.clone() else { return Ok(None) };
     let size = std::fs::metadata(&p).map_err(|_| "the theme file isn't there any more")?.len();
     if size > MAX_THEME_FILE {
         return Err("the theme file is too big to be a CrackedUI theme".into());
     }
-    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    Ok(Some((name, std::fs::read(&p).map_err(|e| e.to_string())?)))
+    Ok(Some(p))
+}
+
+/// The name of the theme file the app was opened with, if any. An error says why it can't be read.
+#[tauri::command]
+pub async fn opened_theme(state: tauri::State<'_, Opened>) -> Result<Option<String>, String> {
+    Ok(opened_path(&state)?.map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+}
+
+/// That file's bytes, sent raw.
+#[tauri::command]
+pub async fn opened_theme_bytes(state: tauri::State<'_, Opened>) -> Result<Response, String> {
+    let p = opened_path(&state)?.ok_or("no theme file was opened")?;
+    Ok(Response::new(std::fs::read(&p).map_err(|_| "the theme file couldn't be read")?))
 }
 
 /// What a picture's own first bytes say it is, so a file named .jpg that isn't one is refused.
@@ -37,13 +54,12 @@ pub fn picture_ext(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Apply {
-    picture: Option<Vec<u8>>, // shortcut: sent as JSON numbers; fine for one wallpaper, move to raw IPC bytes if it feels slow
-    fit: Fit,
-    windows: Option<Mode>,
-    apps: Option<Mode>,
+/// A choice from a header, as the theme spells it ("cover", "dark"). An empty header means "leave it".
+pub fn choice<T: serde::de::DeserializeOwned>(v: &str) -> Result<Option<T>, String> {
+    if v.is_empty() {
+        return Ok(None);
+    }
+    serde_json::from_value(serde_json::Value::String(v.into())).map(Some).map_err(|_| format!("\"{v}\" isn't a choice the app knows"))
 }
 
 fn dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -52,37 +68,56 @@ fn dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(d)
 }
 
-fn saved_path(d: &Path) -> PathBuf {
-    d.join("before.json")
+/// The saved old look. A damaged save is thrown away, so it can never block undo or the next apply.
+pub fn read_before(d: &Path) -> Option<Saved> {
+    let p = d.join("before.json");
+    let bytes = std::fs::read(&p).ok()?;
+    serde_json::from_slice(&bytes).ok().or_else(|| {
+        let _ = std::fs::remove_file(&p);
+        None
+    })
 }
 
-#[tauri::command]
-pub fn apply_look(app: tauri::AppHandle, look: Apply) -> Result<(), String> {
-    let d = dir(&app)?;
-    let picture = match &look.picture {
-        Some(b) if b.len() > MAX_PICTURE => return Err("the wallpaper is too big".into()),
-        Some(b) => Some((picture_ext(b).ok_or("the wallpaper isn't a JPEG or PNG picture")?, b)),
-        None => None,
-    };
-    // keep the look from before the first apply; later applies don't overwrite it
-    if !saved_path(&d).exists() {
-        let before = serde_json::to_vec_pretty(&look::current()?).map_err(|e| e.to_string())?;
-        std::fs::write(saved_path(&d), before).map_err(|e| e.to_string())?;
+/// Saves the look as it is now, unless an earlier apply already saved one: undo goes back to before the first apply.
+pub fn keep_before(d: &Path, now: impl FnOnce() -> Result<Saved, String>) -> Result<(), String> {
+    if read_before(d).is_none() {
+        let json = serde_json::to_vec_pretty(&now()?).map_err(|e| e.to_string())?;
+        std::fs::write(d.join("before.json"), json).map_err(|e| e.to_string())?;
     }
-    if let Some((ext, bytes)) = picture {
-        // a new name each time, because Windows may keep showing its copy of a picture whose path didn't change
-        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis()).unwrap_or(0);
-        let file = d.join(format!("wallpaper-{stamp}.{ext}"));
-        std::fs::write(&file, bytes).map_err(|e| e.to_string())?;
-        look::set_wallpaper(&file, look.fit)?;
-        for old in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
-            let n = old.file_name().to_string_lossy().into_owned();
-            if n.starts_with("wallpaper-") && old.path() != file {
-                let _ = std::fs::remove_file(old.path());
-            }
+    Ok(())
+}
+
+/// Takes the saved look out: after this, the next apply saves afresh.
+pub fn take_before(d: &Path) -> Option<Saved> {
+    let s = read_before(d);
+    let _ = std::fs::remove_file(d.join("before.json"));
+    s
+}
+
+/// Apply a look. The picture comes as the raw body; x-fit, x-windows and x-apps say the rest.
+#[tauri::command]
+pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("the wallpaper didn't arrive".into()) };
+    let h = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let fit: Fit = choice(&h("x-fit"))?.ok_or("the wallpaper's fit is missing")?;
+    let (windows, apps): (Option<Mode>, Option<Mode>) = (choice(&h("x-windows"))?, choice(&h("x-apps"))?);
+    if bytes.len() > MAX_PICTURE {
+        return Err("the wallpaper is too big".into());
+    }
+    let ext = picture_ext(bytes).ok_or("the wallpaper isn't a JPEG or PNG picture")?;
+    let d = dir(&app)?;
+    keep_before(&d, look::current)?;
+    // a new name each time, because Windows may keep showing its copy of a picture whose path didn't change
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis()).unwrap_or(0);
+    let file = d.join(format!("wallpaper-{stamp}.{ext}"));
+    std::fs::write(&file, bytes).map_err(|_| "the wallpaper couldn't be saved")?;
+    look::set_wallpaper(&file, fit)?;
+    for old in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
+        if old.file_name().to_string_lossy().starts_with("wallpaper-") && old.path() != file {
+            let _ = std::fs::remove_file(old.path());
         }
     }
-    if let (Some(w), Some(a)) = (look.windows, look.apps) {
+    if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
     }
     Ok(())
@@ -90,22 +125,30 @@ pub fn apply_look(app: tauri::AppHandle, look: Apply) -> Result<(), String> {
 
 /// Whether there's an old look to go back to.
 #[tauri::command]
-pub fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
-    Ok(saved_path(&dir(&app)?).exists())
+pub async fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
+    Ok(read_before(&dir(&app)?).is_some())
 }
 
-/// Put back the look from before the first apply. The applied wallpaper copies stay until the next apply clears them.
+/// Put back the look from before the first apply, as much of it as Windows takes.
 #[tauri::command]
-pub fn restore_look(app: tauri::AppHandle) -> Result<(), String> {
-    let p = saved_path(&dir(&app)?);
-    let before: Saved = serde_json::from_slice(&std::fs::read(&p).map_err(|_| "there's no old look saved")?).map_err(|e| e.to_string())?;
-    look::restore(&before)?;
-    std::fs::remove_file(&p).map_err(|e| e.to_string())
+pub async fn restore_look(app: tauri::AppHandle) -> Result<(), String> {
+    let s = take_before(&dir(&app)?).ok_or("there's no old look saved")?;
+    look::restore(&s)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn saved(w: &str) -> Saved {
+        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0) }
+    }
+    fn temp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("crackedui-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
 
     #[test]
     fn knows_a_picture_by_its_bytes_not_its_name() {
@@ -117,10 +160,43 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_look_request_the_web_pages_send() {
-        let a: Apply = serde_json::from_str(r#"{"picture":[255,216,255],"fit":"cover","windows":"dark","apps":"light"}"#).unwrap();
-        assert_eq!((a.fit, a.windows, a.apps), (Fit::Cover, Some(Mode::Dark), Some(Mode::Light)));
-        assert!(serde_json::from_str::<Apply>(r#"{"fit":"stretch"}"#).is_err(), "only the theme's own fits");
-        assert!(serde_json::from_str::<Apply>(r#"{"fit":"cover","windows":"Dark"}"#).is_err());
+    fn takes_only_the_choices_a_theme_has() {
+        assert_eq!(choice::<Fit>("cover"), Ok(Some(Fit::Cover)));
+        assert_eq!(choice::<Mode>("dark"), Ok(Some(Mode::Dark)));
+        assert_eq!(choice::<Mode>(""), Ok(None));
+        assert!(choice::<Fit>("stretch").is_err());
+        assert!(choice::<Mode>("Dark").is_err());
+        assert!(choice::<Mode>("dark\"}").is_err());
+    }
+
+    #[test]
+    fn finds_the_theme_file_windows_opened_the_app_with() {
+        assert_eq!(theme_arg(["app.exe", r"C:\Users\x\Downloads\night.crackedui"]), Some(PathBuf::from(r"C:\Users\x\Downloads\night.crackedui")));
+        assert_eq!(theme_arg(["app.exe", "--flag", "Night.CRACKEDUI"]), Some(PathBuf::from("Night.CRACKEDUI")));
+        assert_eq!(theme_arg(["app.exe"]), None);
+        assert_eq!(theme_arg(["night.crackedui"]), None, "the first argument is the app itself");
+        assert_eq!(theme_arg(["app.exe", "notes.txt"]), None);
+    }
+
+    #[test]
+    fn undo_goes_back_to_before_the_first_apply_and_starts_afresh_after() {
+        let d = temp("undo");
+        keep_before(&d, || Ok(saved("first"))).unwrap();
+        keep_before(&d, || Ok(saved("second"))).unwrap(); // a second apply keeps the first look
+        assert_eq!(read_before(&d), Some(saved("first")));
+        assert_eq!(take_before(&d), Some(saved("first")));
+        assert_eq!(read_before(&d), None);
+        keep_before(&d, || Ok(saved("third"))).unwrap(); // after undo, the next apply saves afresh
+        assert_eq!(read_before(&d), Some(saved("third")));
+    }
+
+    #[test]
+    fn a_damaged_save_never_blocks_undo_or_the_next_apply() {
+        let d = temp("damaged");
+        std::fs::write(d.join("before.json"), b"{ half writ").unwrap();
+        assert_eq!(read_before(&d), None);
+        assert!(!d.join("before.json").exists(), "the damaged save is thrown away");
+        keep_before(&d, || Ok(saved("now"))).unwrap();
+        assert_eq!(read_before(&d), Some(saved("now")));
     }
 }

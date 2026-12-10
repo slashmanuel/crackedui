@@ -1,12 +1,19 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Milestone 1: core window basics and the settings store, nothing else",
+  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check and applying a theme to Windows)",
   "windows": [
     "main"
   ],
+  "local": true,
   "permissions": [
     "core:default",
-    "store:default"
+    "store:default",
+    "allow-system-check",
+    "allow-opened-theme",
+    "allow-opened-theme-bytes",
+    "allow-apply-look",
+    "allow-has-old-look",
+    "allow-restore-look"
   ]
 }

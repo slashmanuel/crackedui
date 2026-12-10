@@ -4,6 +4,8 @@ pub mod look;
 
 use bridge::{DesktopBridge, WindowsBridge};
 use serde::Serialize;
+use std::sync::Mutex;
+use tauri::{Emitter, Manager};
 
 #[derive(Serialize)]
 struct SystemInfo {
@@ -27,8 +29,22 @@ fn system_check(app: tauri::AppHandle) -> SystemInfo {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // first: a theme file opened while the app runs goes to this window instead of starting a second app
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if let Some(p) = helper::theme_arg(argv) {
+                if let Ok(mut o) = app.state::<helper::Opened>().0.lock() {
+                    *o = Some(p);
+                }
+                let _ = app.emit("theme-opened", ());
+            }
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_store::Builder::new().build()) // Settings: theme mode in settings.json
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::apply_look, helper::has_old_look, helper::restore_look])
+        .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::has_old_look, helper::restore_look])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

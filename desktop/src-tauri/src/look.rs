@@ -91,22 +91,26 @@ pub fn set_modes(windows: Mode, apps: Mode) -> Result<(), String> {
     Ok(())
 }
 
+/// Puts each part back even when another fails (a wallpaper file deleted since, say), and says which parts didn't come back.
 pub fn restore(s: &Saved) -> Result<(), String> {
+    let mut failed = Vec::new();
+    let mut try_part = |what: &str, r: Result<(), String>| if r.is_err() { failed.push(what.to_string()) };
     if let Some(v) = &s.style {
-        win::set_sz(DESKTOP, "WallpaperStyle", v)?;
+        try_part("the wallpaper's fit", win::set_sz(DESKTOP, "WallpaperStyle", v));
     }
     if let Some(v) = &s.tile {
-        win::set_sz(DESKTOP, "TileWallpaper", v)?;
+        try_part("the wallpaper's fit", win::set_sz(DESKTOP, "TileWallpaper", v));
     }
-    win::set_wallpaper(&s.wallpaper)?; // an empty path means no picture, which Windows accepts
+    try_part("the wallpaper", win::set_wallpaper(&s.wallpaper)); // an empty path means no picture, which Windows accepts
     if let Some(v) = s.system_light {
-        win::set_dword(PERSONALIZE, "SystemUsesLightTheme", v)?;
+        try_part("light or dark", win::set_dword(PERSONALIZE, "SystemUsesLightTheme", v));
     }
     if let Some(v) = s.apps_light {
-        win::set_dword(PERSONALIZE, "AppsUseLightTheme", v)?;
+        try_part("light or dark", win::set_dword(PERSONALIZE, "AppsUseLightTheme", v));
     }
     win::broadcast("ImmersiveColorSet");
-    Ok(())
+    failed.dedup();
+    if failed.is_empty() { Ok(()) } else { Err(format!("{} didn't come back", failed.join(" and "))) }
 }
 
 #[cfg(windows)]

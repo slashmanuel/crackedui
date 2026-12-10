@@ -17,12 +17,10 @@ import { toJpeg } from "./windows-theme";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 type Files = { asset: Theme["assets"][number]; bytes: Bytes }[];
-export type LookRequest = { picture: number[]; fit: Theme["displays"][number]["wallpaper"]["fit"]; windows: "light" | "dark" | null; apps: "light" | "dark" | null };
-
-/** What the Rust side gets: the picture's bytes and plain choices, nothing else from the theme. */
-export function lookRequest(t: Theme, picture: Bytes): LookRequest {
+/** What the Rust side gets with the picture's raw bytes: plain choices as headers, nothing else from the theme. */
+export function lookHeaders(t: Theme): Record<"x-fit" | "x-windows" | "x-apps", string> {
   const a = t.system?.appearance;
-  return { picture: Array.from(picture), fit: t.displays[0].wallpaper.fit, windows: a?.windows ?? null, apps: a?.apps ?? null };
+  return { "x-fit": t.displays[0].wallpaper.fit, "x-windows": a?.windows ?? "", "x-apps": a?.apps ?? "" };
 }
 
 const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;
@@ -46,10 +44,11 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
   try {
     const pic = await wallpaperBytes(t, files);
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
-    await invoke("apply_look", { look: lookRequest(t, pic) });
+    await invoke("apply_look", pic, { headers: lookHeaders(t) });
     return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.`;
   } catch (e) {
-    return `Windows didn't take the theme: ${String(e)}. Nothing else was changed.`;
+    // part of it may have changed before the error, and the old look is saved first, so undo covers it
+    return `Windows didn't take the theme: ${String(e)}.${(await hasOldLook()) ? " Put my old look back undoes anything that changed." : ""}`;
   }
 }
 
@@ -75,15 +74,24 @@ export async function helperFile(theme: Theme): Promise<{ name: string; blob: Bl
 
 /* ---------- the file Windows opened the app with ---------- */
 
-let opened: Promise<{ name: string; read: Read } | null> | null = null;
-export function openedTheme() {
-  opened ??= isTauri()
-    ? invoke<[string, number[]] | null>("opened_theme").then(async (r) => (r ? { name: r[0], read: await readBundle(new Uint8Array(r[1])) } : null))
-    : Promise.resolve(null);
+type Opened = { name: string; read: Read } | null;
+let opened: Promise<Opened> | null = null;
+/** The theme file Windows opened the app with, read and checked once. A file the app refuses says why. */
+export function openedTheme(): Promise<Opened> {
+  opened ??= !isTauri() ? Promise.resolve(null) : invoke<string | null>("opened_theme").then(
+    async (name) => (name ? { name, read: await readBundle(new Uint8Array(await invoke<ArrayBuffer>("opened_theme_bytes"))) } : null),
+    (e) => ({ name: "The theme file", read: { ok: false as const, say: `couldn't be opened: ${String(e)}` } }),
+  );
   return opened;
 }
-/** Called once at start: a theme file opened with the app goes straight to this page. */
-export const goIfOpened = () => openedTheme().then((f) => { if (f) location.hash = "#/apply"; }).catch(() => {});
+const OPENED = "crackedui-theme-opened";
+/** Called once at start: a theme file opened with the app goes to this page, now and whenever another one is opened. */
+export async function goIfOpened() {
+  const show = () => { location.hash = "#/apply"; window.dispatchEvent(new Event(OPENED)); };
+  if (await openedTheme()) show();
+  const { listen } = await import("@tauri-apps/api/event");
+  await listen("theme-opened", () => { opened = null; show(); });
+}
 
 const MODE = (t: Theme) => {
   const a = t.system?.appearance;
@@ -95,7 +103,12 @@ const FIT = { cover: "fills the screen", contain: "fits inside the screen", cent
 export function ApplyHerePage() {
   const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(undefined);
   const [said, setSaid] = useState(""), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
-  useEffect(() => { openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); }, []);
+  useEffect(() => {
+    const load = () => { setSaid(""); openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); };
+    load();
+    window.addEventListener(OPENED, load);
+    return () => window.removeEventListener(OPENED, load);
+  }, []);
   const act = async (fn: () => Promise<string>) => { setBusy(true); setSaid(await fn()); setCanUndo(await hasOldLook()); setBusy(false); };
   const r = file?.read, t = r?.ok ? r.theme : null;
   return (
