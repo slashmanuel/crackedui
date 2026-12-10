@@ -239,10 +239,10 @@ function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
   };
   const look = [mode && `choose ${mode}`, accent && `pick the ${macAccent(accent)} accent`].filter(Boolean).join(" and ");
   const steps = ["Download the wallpaper", `In System Settings, open Wallpaper, choose Add Photo, pick it from your Downloads and set it to ${MAC_FIT[t.displays[0].wallpaper.fit]}`, ...(look ? [`Open Appearance and ${look}`] : [])];
-  const row = (icon: ReactNode, label: string, value: ReactNode) => (
+  const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
       <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
-      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span className="block truncate text-[13px] text-ink">{value}</span></span>
+      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span aria-live={offer === undefined ? undefined : "polite"} className="block truncate text-[13px] text-ink">{value}</span>{offer}</span>
     </li>
   );
   const pic = pictureUrl(wall, urls, true);
@@ -254,12 +254,12 @@ function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
         <p className="mt-1 text-[13px] text-ink-2">What changes on your Mac:</p>
         <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
           {row(pic ? <img src={pic} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />, "Wallpaper", `${wall.file}, also on the lock screen`)}
-          {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", mode ?? "Left as it is")}
+          {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", mode ?? "Left as it is", modeOffer(t))}
           {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: MAC_ACCENT[macAccent(accent)] }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent",
-            accent ? `${macAccent(accent)}, the nearest of the Mac's eight` : "Left as it is")}
+            accent ? `${macAccent(accent)}, the nearest of the Mac's eight` : "Left as it is", accentOffer(t))}
           {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock, widgets and the rest", "Your Mac keeps its own")}
         </ul>
-        <button type="button" className="btn btn-primary mt-5 w-full justify-center" onClick={download}>
+        <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" onClick={download}>
           <MonitorUp size={16} aria-hidden /> Apply to my Mac
         </button>
         <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
@@ -282,6 +282,19 @@ function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
 const SAFE_NAME = /^[a-z0-9-]{1,64}$/;
 /** The theme's fit as macOS names it under Wallpaper. */
 const MAC_FIT = { cover: "Fill Screen", contain: "Fit to Screen", center: "Centre", tile: "Tile" } as const;
+
+/*
+ * Quick edit's accent colours the dock, and Windows' (or the Mac's) accent and light or dark are their own settings, so
+ * "Left as it is" read as a change being lost. When the theme leaves them alone, the row offers the theme's own.
+ */
+const setThemeAccent = () => useDraft.getState().edit((d) => { d.system = { ...d.system, accent: themeAccent(d) }; });
+const setThemeMode = () => useDraft.getState().edit((d) => { const m = themeMode(d); if (m) d.system = { ...d.system, appearance: { windows: m, apps: m } }; });
+/** Used, the offer goes; the row's value says the change (it's a live region) and focus moves on to the page's main button. */
+function Offer({ run, children }: { run: () => void; children: ReactNode }) {
+  return <button type="button" className="mt-0.5 block text-left text-[13px] text-accent underline" onClick={() => { run(); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-apply-main]")?.focus()); }}>{children}</button>;
+}
+const modeOffer = (t: Theme) => (!t.system?.appearance && themeMode(t) ? <Offer run={setThemeMode}>Use {themeMode(t)}, like my theme</Offer> : undefined);
+const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={setThemeAccent}>Use my theme's accent</Offer> : undefined);
 
 export function ApplyHerePage() {
   const app = isTauri(), mac = !app && useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
@@ -307,10 +320,10 @@ export function ApplyHerePage() {
     return `Downloading ${pack.name}. Open it from your downloads and Windows switches to this theme.`;
   });
   const lock = t && lockOf(t), accent = t && accentOf(t);
-  const row = (icon: ReactNode, label: string, value: ReactNode) => (
+  const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
       <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
-      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span className="block truncate text-[13px] text-ink">{value}</span></span>
+      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span aria-live={offer === undefined ? undefined : "polite"} className="block truncate text-[13px] text-ink">{value}</span>{offer}</span>
     </li>
   );
   const thumb = (a: Theme["assets"][number]) => { const u = pictureUrl(a, urls, true); return u ? <img src={u} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />; };
@@ -340,13 +353,8 @@ export function ApplyHerePage() {
               <p className="mt-1 text-[13px] text-ink-2">What changes on this PC:</p>
               <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
                 {row(thumb(wallOf(t)), "Wallpaper", `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
-                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", t.system?.appearance || file || !themeMode(t) ? MODE(t) : (
-                  <>{MODE(t)}. <button type="button" className="text-accent underline" onClick={() => useDraft.getState().edit((d) => { const m = themeMode(d)!; d.system = { ...d.system, appearance: { windows: m, apps: m } }; })}>Use {themeMode(t)}, like my theme</button></>
-                ))}
-                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? (file ? "Left as it is" : (
-                  // the accent in Quick edit colours the dock; the Windows accent is its own setting, which surprised people here
-                  <>Left as it is. <button type="button" className="text-accent underline" onClick={() => useDraft.getState().edit((d) => { d.system = { ...d.system, accent: themeAccent(d) }; })}>Use my theme's accent</button></>
-                )))}
+                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t), file ? undefined : modeOffer(t))}
+                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is", file ? undefined : accentOffer(t))}
                 {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the CrackedUI app, so it stays as it is")}
                 {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the CrackedUI app" : dockWords(t, !!file))}
                 {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the CrackedUI app" : islandWords(t))}
@@ -354,7 +362,7 @@ export function ApplyHerePage() {
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the CrackedUI app" : launcherWords(t))}
               </ul>
               <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while CrackedUI is open." : "These need the CrackedUI app, which can draw on your screen."}</p>
-              <button type="button" className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
+              <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
               <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>

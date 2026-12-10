@@ -250,6 +250,7 @@ export function Pictures({ name, value, onChange, compact }: { name: string; val
           {!compact && <span className="mt-1 block text-[12px] leading-tight hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:text-ink">{t.metadata.name}</span>}
         </label>
       ))}
+      {compact && <p aria-hidden className="col-span-full text-[12px] text-ink-2">{TEMPLATES.find((t) => t.metadata.id === value)?.metadata.name}</p>}{/* the squares carry no names; this shows the picked one (screen readers hear each square's own name) */}
     </div>
   );
 }

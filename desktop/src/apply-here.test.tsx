@@ -304,5 +304,18 @@ describe("Apply to my PC, matching Windows to the theme", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use dark, like my theme" })); // Midnight City is a dark theme
     expect(live.getState().draft.system?.appearance).toEqual({ windows: "dark", apps: "dark" });
     expect(screen.queryByRole("button", { name: /like my theme|my theme's accent/ })).toBeNull(); // set now, so the offers go
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Apply to my PC" }))); // focus moves on, not lost
+    const { checkTheme } = await import("./schema/theme");
+    expect(checkTheme(live.getState().draft).ok).toBe(true);
+  });
+
+  it("offers the same on the Mac page, where Quick edit's accent was read the same way", async () => {
+    localStorage.setItem("crackedui.computer", "mac");
+    await at("/apply", "Apply to my Mac");
+    const live = (await import("./theme-state")).useDraft;
+    fireEvent.click(await screen.findByRole("button", { name: "Use my theme's accent" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use dark, like my theme" }));
+    expect(live.getState().draft.system).toMatchObject({ accent: "{color.accent}", appearance: { windows: "dark", apps: "dark" } });
+    expect(screen.getByText("What changes on your Mac:").nextElementSibling?.textContent).toContain("Dark");
   });
 });
