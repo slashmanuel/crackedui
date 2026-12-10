@@ -53,7 +53,7 @@ const store = {
 };
 
 /* ---------- checking a file ---------- */
-function sniff(b: Uint8Array): Kind | null {
+export function sniff(b: Uint8Array): Kind | null {
   const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
   if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";

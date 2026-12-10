@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { ArrowUp, Undo2, X } from "lucide-react";
+import { Undo2, X } from "lucide-react";
+import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
+import type { Attachment } from "./attach";
 import { Cloud } from "./cloud";
 import { lite } from "./prefs";
 import { CLOCK, dockOf, clockOf, moveDock, setDock, type DockAt } from "./preview";
@@ -148,7 +150,7 @@ export function answer(raw: string): Reply {
   return { say: ANSWERS.find(([re]) => re.test(text))?.[1] ?? (near ? `I don't know that one yet. The closest I know is “${near}”. Say that and I'll do it.` : `I don't know that one yet. ${HELP}`), changed: false };
 }
 
-type Msg = { id: number; who: "me" | "cloud"; text: string; undo?: Snap; after?: State["draft"]; undone?: boolean };
+type Msg = { id: number; who: "me" | "cloud"; text: string; files?: Sent[]; undo?: Snap; after?: State["draft"]; undone?: boolean };
 const CHIPS = ["Try Arena", "Dock on the left", "Make it pink", "What can you do?"];
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 let nextId = 1;
@@ -157,7 +159,6 @@ export function Assistant() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
-  const [text, setText] = useState("");
   const button = useRef<HTMLButtonElement>(null), body = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null), log = useRef<HTMLOListElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -267,10 +268,10 @@ export function Assistant() {
 
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [msgs, typing]);
 
-  const send = (raw: string) => {
+  const send = (raw: string, files: Attachment[] = []) => {
     const q = raw.trim().slice(0, 600);
-    if (!q || typing) return false;
-    setMsgs((m) => [...m, { id: nextId++, who: "me", text: q }]);
+    if ((!q && !files.length) || typing) return false;
+    setMsgs((m) => [...m, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-40)); // a long chat keeps its last 40 messages
     setTyping(true);
     const trip = asking.current;
     const finish = (apply: () => Reply) => {
@@ -284,10 +285,9 @@ export function Assistant() {
       setTyping(false);
       bounce(false);
     };
-    later(() => { const next = think(q); if (typeof next === "function") finish(next); else void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }, reduced() ? 120 : 480);
+    later(() => { const next = think(q, files, () => trip === asking.current); if (typeof next === "function") finish(next); else void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }, reduced() ? 120 : 480);
     return true;
   };
-  const submit = (e: FormEvent) => { e.preventDefault(); if (send(text)) setText(""); };
   const undo = (m: Msg) => {
     if (!m.undo) return;
     const s = useDraft.getState(), top = s.past[s.past.length - 1];
@@ -317,7 +317,7 @@ export function Assistant() {
         <ol ref={log} className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-4 motion-safe:scroll-smooth">
           {msgs.map((m) => (
             <li key={m.id} className={`msg max-w-[86%] rounded-[18px] px-3.5 py-2.5 text-[13px] leading-snug ${m.who === "me" ? "self-end rounded-br-[6px] bg-accent-fill text-on-accent" : "self-start rounded-bl-[6px] bg-surface-2 text-ink"}`}>
-              {m.who === "me" && <span className="sr-only">You: </span>}{m.text}
+              {m.who === "me" && <><span className="sr-only">You: </span><SentFiles files={m.files} /></>}{m.text}
               {((m.undo && m.after === current) || m.undone) && (
                 <span className="mt-2 flex">
                   {m.undone
@@ -334,11 +334,7 @@ export function Assistant() {
         <div className="flex flex-wrap gap-1.5 px-4 pb-3">
           {CHIPS.map((c) => <button key={c} onClick={() => send(c.replace(/^Try /, ""))} className="rounded-full border border-line px-3 py-1 text-[12px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">{c}</button>)}
         </div>
-        <form onSubmit={submit} className="flex gap-2 border-t border-line p-3">
-          <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} autoComplete="off" aria-label="Message Cloudy Agent" placeholder="Arena, dock on the left, pink…"
-            className="h-10 min-w-0 flex-1 rounded-full border border-control bg-bg/60 px-4 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-accent" />
-          <button aria-label="Send" disabled={!text.trim() || typing} className="grid size-10 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} /></button>
-        </form>
+        <ChatInput onSend={send} busy={typing} inputRef={input} round className="border-t border-line p-3" label="Message Cloudy Agent" placeholder="Arena, dock on the left, pink…" />
       </section>
 
       <button

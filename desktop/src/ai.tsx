@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUp } from "lucide-react";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { useDraft } from "./theme-state";
@@ -8,6 +7,8 @@ import { EditBar } from "./edit-bar";
 import { type Reply } from "./assistant";
 import { Cloud } from "./cloud";
 import { MOOD_HINT, MoodButtons } from "./moods-row";
+import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
+import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 
 /*
@@ -21,7 +22,7 @@ const PHRASES: { part: string; items: string[] }[] = [
   { part: "Clock", items: ["Clock top right", "Clock in the middle", "12-hour clock", "24-hour clock", "No clock", "Show the clock"] },
   { part: "Colour", items: ["Make it pink", "Mint", "Amber", "Lavender", "#5fc8ff"] },
 ];
-type Line = { id: number; who: "me" | "cloud"; text: string; cost?: string };
+type Line = { id: number; who: "me" | "cloud"; text: string; cost?: string; files?: Sent[] };
 let nextId = 1;
 
 function KeyPanel() {
@@ -62,15 +63,15 @@ function KeyPanel() {
 
 export function AiPage() {
   const m = byId("ai")!, t = useDraft((s) => s.draft), key = useAgent((s) => s.key), model = useAgent((s) => s.model);
-  const [text, setText] = useState(""), [log, setLog] = useState<Line[]>([]), [busy, setBusy] = useState(false);
+  const [log, setLog] = useState<Line[]>([]), [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null), list = useRef<HTMLOListElement>(null), alive = useRef(0);
   useEffect(() => () => { alive.current++; }, []); // leaving the page drops a reply still on its way
   useEffect(() => { list.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); }, [log, busy]);
 
-  const send = (raw: string) => {
+  const send = (raw: string, files: Attachment[] = []) => {
     const q = raw.trim().slice(0, 600);
-    if (!q || busy) return;
-    setLog((l) => [...l, { id: nextId++, who: "me" as const, text: q }].slice(-30));
+    if ((!q && !files.length) || busy) return false;
+    setLog((l) => [...l, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-30));
     const trip = alive.current;
     const finish = (apply: () => Reply) => {
       if (trip !== alive.current) return;
@@ -81,11 +82,11 @@ export function AiPage() {
       setLog((l) => [...l, { id: nextId++, who: "cloud" as const, text: r.say, cost: r.cost }].slice(-30));
       setBusy(false);
     };
-    const next = think(q);
+    const next = think(q, files, () => trip === alive.current);
     if (typeof next === "function") finish(next);
     else { setBusy(true); void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }
+    return true;
   };
-  const submit = (e: FormEvent) => { e.preventDefault(); send(text); setText(""); input.current?.focus(); };
   const last = [...log].reverse().find((l) => l.who === "cloud");
 
   return (
@@ -114,18 +115,14 @@ export function AiPage() {
               <ol ref={list} aria-label="Chat with the cloud" className="mt-3 flex max-h-[340px] flex-col gap-2 overflow-y-auto empty:hidden">
                 {log.map((l) => (
                   <li key={l.id} className={`max-w-[88%] rounded-[16px] px-3 py-2 text-[13px] leading-snug ${l.who === "me" ? "self-end rounded-br-[6px] bg-accent-fill text-on-accent" : "self-start rounded-bl-[6px] bg-surface-2 text-ink"}`}>
-                    {l.who === "me" && <span className="sr-only">You: </span>}{l.text}
+                    {l.who === "me" && <><span className="sr-only">You: </span><SentFiles files={l.files} /></>}{l.text}
                     {l.cost && <span className="mt-1 block text-[12px] text-ink-3">Cost {l.cost}</span>}
                   </li>
                 ))}
                 {busy && <li aria-label="Thinking" className="msg flex gap-1 self-start rounded-[16px] rounded-bl-[6px] bg-surface-2 p-3"><i className="dot" /><i className="dot" /><i className="dot" /></li>}
               </ol>
-              <form onSubmit={submit} className="mt-3 flex gap-2">
-                <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} autoComplete="off"
-                  aria-label="Describe your desktop" placeholder={key ? "Calm study setup, warm colours, clock big in the corner" : "Arena, dock on the left, pink"}
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-control bg-bg px-3 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-accent" />
-                <button aria-label="Send" disabled={!text.trim() || busy} className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-fill text-on-accent disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
-              </form>
+              <ChatInput onSend={send} busy={busy} inputRef={input} className="mt-3" label="Describe your desktop"
+                placeholder={key ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
               <p aria-live="polite" className="sr-only"><span key={last?.id}>{busy ? "" : last?.text ?? ""}</span></p>
             </section>
 
