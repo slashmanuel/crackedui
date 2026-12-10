@@ -1,7 +1,11 @@
-# Static site: the landing on /, the app on /app. No /api/ai here, so the app's AI runs on its offline planner.
+# Static site: the landing on /, the desktop app's dashboard (desktop/, built for the web) on /app/, and the older browser
+# prototype on /prototype (the phone preview, device.html, still embeds it). No /api/ai here.
 [build]
-  command = "node scripts/build.mjs"
+  command = "node scripts/build.mjs && npm ci --prefix desktop && npm run web --prefix desktop"
   publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [[redirects]]
   from = "/"
@@ -11,6 +15,11 @@
 
 [[redirects]]
   from = "/app"
+  to = "/app/"
+  status = 301
+
+[[redirects]]
+  from = "/prototype"
   to = "/index.html"
   status = 200
 

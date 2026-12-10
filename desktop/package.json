@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "web": "tsc && vite build --base=/app/ --outDir ../dist/app --emptyOutDir",
     "tauri": "tauri",
     "test": "vitest run"
   },

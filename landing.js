@@ -102,7 +102,7 @@ const IT = {
   'Hi. Ask me about the templates, the agent, or where your data lives.': "Ciao. Chiedimi dei modelli, dell'agente o di dove stanno i tuoi dati.",
   'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "Rispondo in base alle FAQ di questa pagina. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
   'There are {n}: {names}. {a}': 'Sono {n}: {names}. {a}',
-  'Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.': 'Apri l\'app su <a href="/app">/app</a>. Premi Ctrl+Spazio (Opzione+Spazio su Mac) e descrivi il desktop che vuoi.',
+  'Open the app at <a href="/app/">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.': 'Apri l\'app su <a href="/app/">/app</a>. Premi Ctrl+Spazio (Opzione+Spazio su Mac) e descrivi il desktop che vuoi.',
   "I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.": 'Questa ancora non la so. Prova a chiedere dei modelli, dell\'agente, dei tuoi dati o del prezzo. Per tutto il resto risponde il team nel Discord.',
   "Hi, I'm the {brand} cloud. Ask me anything about the app.": "Ciao, sono la nuvola di {brand}. Chiedimi pure qualsiasi cosa sull'app.",
   'Hi! Ask me anything': 'Ciao! Chiedimi pure',
@@ -633,7 +633,7 @@ const agentChat = (() => {
     [/\b(price|prices|cost|costs|pay|paid|money|subscription|free|prezzo|prezzi|costo|costa|gratis|gratuito|gratuiti|pagare|abbonamento)\b/i, () => faqA(0)],
     [/(which|what|list|show|how many|quali|elenco|mostra|quanti).*(template|theme|modell|tem[ai]\b)/i, () => T('There are {n}: {names}. {a}', { n: names.length, names: esc(names.join(', ')), a: faqA(0) })],
     [/\b(download|install|windows|mac|macos|linux|replace|scarica|scaricare|installa|installare|sostituisce|sostituire)\b/i, () => faqA(1)],
-    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.')],
+    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app/">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.')],
   ];
   function answer(text) {
     for (const [re, fn] of INTENTS) if (re.test(text)) return fn();
