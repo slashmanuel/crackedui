@@ -110,6 +110,66 @@ describe("Apply to my PC, its own page", () => {
   });
 });
 
+describe("Apply on a Mac", () => {
+  it("picks the Mac accent nearest the theme's, or Graphite for a grey", async () => {
+    const { macAccent } = await import("./apply-here");
+    expect(macAccent("#cba6f7")).toBe("Purple"); // Catppuccin's lavender
+    expect(macAccent("#0a7cff")).toBe("Blue");
+    expect(macAccent("#5fe3cf")).toBe("Blue"); // teal sits nearer the Mac's blue than its green
+    expect(macAccent("#3cb043")).toBe("Green");
+    expect(macAccent("#ff8a00")).toBe("Orange");
+    expect(macAccent("#777777")).toBe("Graphite");
+    expect(macAccent("#f5f5ff")).toBe("Graphite"); // a tinted white still reads as grey
+  });
+
+  it("shows what changes, downloads the wallpaper, and says where to set light or dark and the accent", async () => {
+    (await import("./computer")).useComputer.getState().set("mac");
+    (await import("./theme-state")).useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "dark" }, accent: "#cba6f7" }; d.schemaVersion = 7; });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await at("/apply", "Apply to my Mac");
+    expect(screen.getByText("Purple, the nearest of the Mac's eight")).toBeTruthy();
+    expect(screen.getByText("Open Appearance and choose Dark and pick the Purple accent")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my Mac" }));
+    await waitFor(() => expect(screen.getAllByRole("status").map((x) => x.textContent).join("|")).toMatch(/Downloading midnight-city-wallpaper\.jpg/));
+    expect(click).toHaveBeenCalledOnce();
+    expect(tauri.calls).toEqual([]); // nothing native on a Mac yet
+    expect(screen.getByText(/set it to Fill Screen$/)).toBeTruthy();
+    expect(document.title).toBe("Apply to my Mac · CrackedUI");
+    click.mockRestore();
+    (await import("./computer")).useComputer.getState().set("windows");
+  });
+
+  it("says when the pictures are still loading, and when the wallpaper isn't here, instead of downloading", async () => {
+    (await import("./computer")).useComputer.getState().set("mac");
+    const pics = (await import("./pictures")).usePictures, was = pics.getState();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await at("/apply", "Apply to my Mac");
+    const status = () => screen.getAllByRole("status").map((x) => x.textContent).join("|");
+    pics.setState({ ready: false });
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my Mac" }));
+    await waitFor(() => expect(status()).toMatch(/still loading/));
+    pics.setState({ ready: true, urls: {} });
+    (await import("./theme-state")).useDraft.getState().edit((d) => { d.assets.find((x) => x.id === d.displays[0].wallpaper.asset)!.sha256 = "0".repeat(64); }); // a picture of their own that isn't here
+    await waitFor(() => expect(status()).not.toMatch(/still loading/)); // a changed theme starts over
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my Mac" }));
+    await waitFor(() => expect(status()).toMatch(/isn't on this computer/));
+    expect(click).not.toHaveBeenCalled();
+    pics.setState(was); click.mockRestore();
+    (await import("./computer")).useComputer.getState().set("windows");
+  });
+
+  it("names the page for a Mac in every header, and keeps the Windows apply inside the app", async () => {
+    (await import("./computer")).useComputer.getState().set("mac");
+    await at("/dashboard", "Dashboard");
+    expect(screen.getAllByRole("link", { name: "Apply to my Mac" }).length).toBeGreaterThanOrEqual(2); // sidebar and header
+    cleanup();
+    tauri.app = true;
+    await at("/apply", "Apply to my PC"); // the app runs on Windows, so picking Mac only changes the preview
+    expect(screen.queryByRole("button", { name: "Apply to my Mac" })).toBeNull();
+    (await import("./computer")).useComputer.getState().set("windows");
+  });
+});
+
 describe("Apply to my PC, the dock", () => {
   const pin = { name: "Notes", path: "C:\\Windows\\notepad.exe" };
   const dockCalls = () => tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => a as { list: string[]; place: { x: number; y: number; w: number; h: number } });

@@ -42,6 +42,7 @@ export const HOW: Record<string, string> = {
 
 /** The same help where a Mac does it differently, for someone who picked Mac on the Dashboard. */
 const HOW_MAC: Record<string, string> = {
+  apply: "Shows your Mac after Apply and what changes, then downloads the wallpaper and says where to set light or dark and the nearest Mac accent in System Settings. A web page can't change those settings itself.",
   taskbar: "A bar the app draws under Apple's menu bar: its height, icons and colours. Apple's menu bar stays as it is.",
   dock: "Where the Dock sits, its icon size and whether it hides, shown in the preview. Apple's Dock stays, with its own glass and icons.",
   launcher: "On a Mac, Spotlight does this job and stays as it is. The page still sets the search box for anyone who uses the theme on Windows.",
@@ -92,7 +93,7 @@ export function GuidePage() {
                   <div>
                     <h3 className="text-[14px] font-semibold text-ink">{s.title}</h3>
                     <p className="mt-0.5 max-w-[60ch] text-[13px] leading-relaxed text-ink-2">{s.text}</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">{s.links.map((id) => <Link key={id} to={`/${id}`} className={pageLink}>{byId(id)!.name}</Link>)}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">{s.links.map((id) => <Link key={id} to={`/${id}`} className={pageLink}>{forOs(byId(id)!, os).name}</Link>)}</div>
                   </div>
                 </li>
               ))}
@@ -145,7 +146,7 @@ export function GuidePage() {
                     <x.icon size={18} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {HOW[x.id] ? <Link to={`/${x.id}`} className="-my-1 inline-block py-1 text-[14px] font-semibold text-ink underline-offset-2 hover:underline">{x.name}</Link> : <span className="text-[14px] font-semibold text-ink">{x.name}</span>}
+                        {HOW[x.id] ? <Link to={`/${x.id}`} className="-my-1 inline-block py-1 text-[14px] font-semibold text-ink underline-offset-2 hover:underline">{forOs(x, os).name}</Link> : <span className="text-[14px] font-semibold text-ink">{forOs(x, os).name}</span>}
                         <span className="rounded-full border border-line px-2 py-0.5 text-[12px] text-ink-2">{!HOW[x.id] ? "Coming soon" : forOs(x, os).windowsOnly ? "Windows only" : REACH[forOs(x, os).reach].label}</span>
                       </div>
                       <p className="mt-0.5 max-w-[68ch] text-[13px] leading-relaxed text-ink-2">{how(x.id) ?? forOs(x, os).about}</p>

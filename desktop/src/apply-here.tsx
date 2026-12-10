@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
 import { Check, Clock, Dock, Image, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
@@ -134,7 +133,7 @@ const FIT = { cover: "fills the screen", contain: "fits inside the screen", cent
 const BG = { cover: "center/cover no-repeat", contain: "center/contain no-repeat", center: "center/auto no-repeat", tile: "0 0/auto repeat" } as const;
 
 /** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it. */
-function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, string>; lockToo: boolean }) {
+function AfterApply({ t, urls, lockToo, mac }: { t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean }) {
   const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
   // left as it is: a grey taskbar and an empty tile, so the sketch never shows a change that won't happen
   const mode = t.system?.appearance?.windows, accent = accentOf(t);
@@ -145,8 +144,9 @@ function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, strin
         <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]"
           style={wall ? { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` } : undefined}>
           {!wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-white/70">This theme's wallpaper isn't on this computer.</p>}
-          <div aria-hidden className={`absolute inset-x-0 bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${bar}`}>
-            <span className={`aspect-square h-[48%] rounded-[24%] ${accent ? "" : `border border-dashed border-white/50`}`} style={accent ? { background: accent } : undefined} />
+          {mac && <div aria-hidden className={`absolute inset-x-0 top-0 h-[4%] backdrop-blur-md ${bar}`} />}
+          <div aria-hidden className={`absolute bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${bar} ${mac ? "inset-x-[30%] bottom-[2%] rounded-[1.2vw] px-[1%]" : "inset-x-0"}`}>
+            <span className={`aspect-square h-[48%] rounded-[24%] ${accent ? "" : `border border-dashed border-white/50`}`} style={accent ? { background: mac ? MAC_ACCENT[macAccent(accent)] : accent } : undefined} />
             {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${dim}`} />)}
           </div>
         </div>
@@ -156,10 +156,29 @@ function AfterApply({ t, urls, lockToo }: { t: Theme; urls: Record<string, strin
           </div>
         )}
       </div>
-      <figcaption className="mt-2 text-[12px] text-ink-3">Your screen after Apply{lockUrl ? ", with the lock screen beside it" : ""}. The taskbar is a sketch; Windows draws its own.</figcaption>
+      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}. The taskbar is a sketch; Windows draws its own.`}</figcaption>
     </figure>
   );
 }
+
+/** The accent colours a Mac offers in System Settings, Appearance, as Apple draws them in light mode. */
+export const MAC_ACCENT = { Blue: "#007aff", Purple: "#a550a7", Pink: "#f74f9e", Red: "#ff5257", Orange: "#f7821b", Yellow: "#ffc600", Green: "#62ba46", Graphite: "#8c8c8c" } as const;
+type MacAccent = keyof typeof MAC_ACCENT;
+const hsl = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const hue = d === 0 ? 0 : max === r ? 60 * (((g - b) / d + 6) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return { hue, sat, l };
+};
+/** The Mac accent nearest a colour: the closest hue, or Graphite for a grey. A Mac can't take any other colour. */
+export function macAccent(hex: string): MacAccent {
+  const { hue, sat, l } = hsl(hex);
+  if (sat < 0.15 || l > 0.93 || l < 0.07) return "Graphite"; // near white or black reads as grey, however saturated its tint
+  const away = (a: number) => Math.min(Math.abs(a - hue), 360 - Math.abs(a - hue));
+  return (Object.keys(MAC_ACCENT) as MacAccent[]).filter((k) => k !== "Graphite").sort((a, b) => away(hsl(MAC_ACCENT[a]).hue) - away(hsl(MAC_ACCENT[b]).hue))[0];
+}
+/** A Mac has one light or dark setting for everything: the theme's Windows one, which the taskbar and Start follow. */
+const macMode = (t: Theme) => { const m = t.system?.appearance?.windows; return m === "dark" ? "Dark" : m === "light" ? "Light" : null; };
 
 const STEPS = ["Download the theme file", "Open it from your downloads", "Windows switches to your theme"];
 
@@ -195,8 +214,72 @@ function deskWords(t: Theme) {
   return `${what[0].toUpperCase()}${what.slice(1)}, on the desktop under your windows`;
 }
 
+/** On a Mac: a browser can't change the Mac's settings, so it hands over the wallpaper and says the two places to set the rest. */
+function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
+  const [said, setSaid] = useState({ text: "", n: 0 }), [got, setGot] = useState(false), accent = accentOf(t), mode = macMode(t), wall = wallOf(t);
+  useEffect(() => { setGot(false); setSaid({ text: "", n: 0 }); }, [t]);
+  const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
+  const download = async () => {
+    if (!usePictures.getState().ready) return say("Your pictures are still loading. Try again in a moment.");
+    const url = pictureUrl(wall, urls);
+    if (!url) return say(`This theme's wallpaper, ${wall.file}, isn't on this computer. Pick another on the Wallpaper page first.`);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const name = `${SAFE_NAME.test(t.metadata.id) ? t.metadata.id : "crackedui"}-wallpaper.${wall.file.split(".").pop()!.toLowerCase()}`;
+      const href = URL.createObjectURL(await res.blob()), a = Object.assign(document.createElement("a"), { href, download: name });
+      a.click(); setTimeout(() => URL.revokeObjectURL(href), 1000);
+      setGot(true); say(`Downloading ${name}. Now follow the steps below.`);
+    } catch { say("The wallpaper couldn't be read. Try again, or pick it again on the Wallpaper page."); }
+  };
+  const look = [mode && `choose ${mode}`, accent && `pick the ${macAccent(accent)} accent`].filter(Boolean).join(" and ");
+  const steps = ["Download the wallpaper", `In System Settings, open Wallpaper, choose Add Photo, pick it from your Downloads and set it to ${MAC_FIT[t.displays[0].wallpaper.fit]}`, ...(look ? [`Open Appearance and ${look}`] : [])];
+  const row = (icon: ReactNode, label: string, value: ReactNode) => (
+    <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
+      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
+      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span className="block truncate text-[13px] text-ink">{value}</span></span>
+    </li>
+  );
+  const pic = pictureUrl(wall, urls, true);
+  return (
+    <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <AfterApply t={t} urls={urls} lockToo={false} mac />
+      <section aria-labelledby="apply-name">
+        <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
+        <p className="mt-1 text-[13px] text-ink-2">What changes on your Mac:</p>
+        <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
+          {row(pic ? <img src={pic} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />, "Wallpaper", `${wall.file}, also on the lock screen`)}
+          {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", mode ?? "Left as it is")}
+          {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: MAC_ACCENT[macAccent(accent)] }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent",
+            accent ? `${macAccent(accent)}, the nearest of the Mac's eight` : "Left as it is")}
+          {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock, widgets and the rest", "Your Mac keeps its own")}
+        </ul>
+        <button type="button" className="btn btn-primary mt-5 w-full justify-center" onClick={download}>
+          <MonitorUp size={16} aria-hidden /> Apply to my Mac
+        </button>
+        <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+        <ol className="mt-5 space-y-2" aria-label="How it reaches your Mac">
+          {steps.map((step, i) => {
+            const done = got && i === 0;
+            return (
+              <li key={step} className={`flex items-start gap-2.5 text-[13px] ${done ? "text-ink" : "text-ink-2"}`}>
+                <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full border text-[12px] font-semibold ${done ? "border-accent bg-accent text-bg" : "border-line text-ink-3"}`}>{done ? <Check size={13} /> : i + 1}</span>
+                <span className="pt-0.5">{step}{done && <span className="sr-only"> (done)</span>}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-4 text-[12px] text-ink-3">A Mac doesn't let a web page change its settings, so these last steps are yours. Your old wallpaper stays under Wallpaper in System Settings if you want it back.</p>
+      </section>
+    </div>
+  );
+}
+const SAFE_NAME = /^[a-z0-9-]{1,64}$/;
+/** The theme's fit as macOS names it under Wallpaper. */
+const MAC_FIT = { cover: "Fill Screen", contain: "Fit to Screen", center: "Centre", tile: "Tile" } as const;
+
 export function ApplyHerePage() {
-  const app = isTauri(), mac = useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
+  const app = isTauri(), mac = !app && useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(app ? undefined : null);
   const [said, setSaid] = useState({ text: "", n: 0 }), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
   useEffect(() => {
@@ -230,8 +313,8 @@ export function ApplyHerePage() {
     <>
       <Header m={byId("apply")!}><p className="mt-0.5 text-ink-2">{forOs(byId("apply")!, mac ? "mac" : "windows").about}</p></Header>
       <div className="max-w-5xl px-8 py-6">
-        {mac ? (
-          <Card title="Not on a Mac yet"><p className="text-[13px] text-ink-2">Putting a theme on your Mac comes later. View full size on the <Link className="text-accent underline" to="/dashboard">Dashboard</Link> shows it at the size of this window.</p></Card>
+        {mac && t ? (
+          <MacApply t={t} urls={urls} />
         ) : file === undefined ? (
           <p className="text-[13px] text-ink-2">Opening the theme…</p>
         ) : !t ? (

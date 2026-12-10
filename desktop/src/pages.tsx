@@ -1,21 +1,21 @@
 import { type ComponentType, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import { Eye, Maximize2, MonitorUp } from "lucide-react";
+import { MonitorUp } from "lucide-react";
 import { byId, forOs, REACH, reachHint, type Module } from "./modules";
 import { useOs } from "./computer";
-import { useTrial } from "./trial-state";
+import { isTauri } from "@tauri-apps/api/core";
 
 /** What is kept and how it reaches Windows. One sentence, the same on every page that says it (View full size points at it). */
 export const APPLY_LATER = "Your theme is saved on this computer. Apply to my PC puts its wallpaper, light or dark and accent on Windows, and View full size shows it at the size of this window.";
-const APPLY_LATER_MAC = "Your theme is saved on this computer. Applying it to your Mac comes later. Until then, View full size shows it at the size of this window.";
+export const APPLY_LATER_MAC = "Your theme is saved on this computer. Apply to my Mac gives you its wallpaper and says where to set light or dark and the accent, and View full size shows it at the size of this window.";
 
 /** A page's title. stand-in: the same look while the page itself loads, kept from screen readers because it isn't the page yet. */
 export function Header({ m, children, standIn }: { m: Module; children?: ReactNode; standIn?: boolean }) {
-  const Title = standIn ? "p" : "h1";
+  const Title = standIn ? "p" : "h1", os = useOs();
   return (
     <header aria-hidden={standIn || undefined} className="border-b border-line px-8 pb-5 pt-7 [&>p]:min-h-[2lh] [&>p]:max-w-[68ch] [&>p]:text-[14px]">
       <div className="flex items-start justify-between gap-3">
-        <Title tabIndex={standIn ? undefined : -1} className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] focus:outline-none">{m.name}</Title>
+        <Title tabIndex={standIn ? undefined : -1} className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] focus:outline-none">{forOs(m, os).name}</Title>
         <PreviewChip standIn={standIn} />
       </div>
       {children}
@@ -23,29 +23,14 @@ export function Header({ m, children, standIn }: { m: Module; children?: ReactNo
   );
 }
 
-/** The same corner of every page header: on Windows, the way to Apply to my PC; on a Mac, where things stand (a native popover,
- *  Escape and a click outside close it). The sentence lives here once, so pages don't each repeat it. */
+/** The same corner of every page header: the way to Apply, named for the computer picked. The sentence lives here once. */
 function PreviewChip({ standIn }: { standIn?: boolean }) {
-  const mac = useOs() === "mac", here = useLocation().pathname === "/apply";
-  if (!mac) {
-    const why = <p id="apply-why" className="sr-only">{APPLY_LATER}</p>;
-    if (here) return why;
-    const look = "btn btn-primary btn-sm mt-1 shrink-0";
-    if (standIn) return <span className={look}><MonitorUp size={14} aria-hidden /> Apply to my PC</span>;
-    return <><Link to="/apply" className={look}><MonitorUp size={14} aria-hidden /> Apply to my PC</Link>{why}</>;
-  }
-  const later = APPLY_LATER_MAC;
-  const chip = "apply-chip mt-1.5 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-2";
-  if (standIn) return <span className={chip}><Eye size={13} aria-hidden /> Preview only</span>; // same size while the page loads, nothing to press yet
-  return (
-    <>
-      <button type="button" popoverTarget="apply-pop" className={`${chip} hover:border-control hover:text-ink`}><Eye size={13} aria-hidden /> Preview only</button>
-      <div id="apply-pop" popover="auto" role="dialog" aria-label="Preview only" className="apply-pop w-[min(320px,calc(100vw-32px))] rounded-xl border border-line p-4 text-left text-ink shadow-[var(--edge),0_24px_60px_-20px_rgba(0,0,0,.45)]">
-        <p id="apply-why" className="text-[13px] leading-relaxed text-ink-2">{later}</p>
-        <button type="button" onClick={() => { document.getElementById("apply-pop")?.hidePopover?.(); useTrial.getState().view(); }} className="btn btn-secondary btn-sm mt-3"><Maximize2 size={13} aria-hidden /> View full size</button>
-      </div>
-    </>
-  );
+  const mac = useOs() === "mac" && !isTauri(), here = useLocation().pathname === "/apply"; // the app runs on Windows
+  const why = <p id="apply-why" className="sr-only">{mac ? APPLY_LATER_MAC : APPLY_LATER}</p>;
+  if (here) return why;
+  const look = "btn btn-primary btn-sm mt-1 shrink-0", label = <><MonitorUp size={14} aria-hidden /> {mac ? "Apply to my Mac" : "Apply to my PC"}</>;
+  if (standIn) return <span className={look}>{label}</span>;
+  return <><Link to="/apply" className={look}>{label}</Link>{why}</>;
 }
 
 function ReachBadge({ m }: { m: Module }) {
