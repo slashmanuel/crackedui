@@ -45,7 +45,7 @@ describe("Apply to my laptop", () => {
     useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "light" }, accent: "#0A7CFF" }; });
     await at("/system", "Windows look");
     fireEvent.click(screen.getByRole("button", { name: "Apply to my laptop" }));
-    expect(await screen.findByText("Applied Midnight City to Windows. Your old look is saved, so you can put it back.")).toBeTruthy();
+    expect(await screen.findByText("Applied Midnight City to Windows. Your old look is saved, so you can put it back. If the accent hasn't changed everywhere, sign out and back in.")).toBeTruthy();
     expect(sent()).toEqual([{ picture: JPEG, "x-fit": "cover", "x-windows": "dark", "x-apps": "light", "x-accent": "#0a7cff" }]);
   });
 
@@ -61,6 +61,20 @@ describe("Apply to my laptop", () => {
     const r = await readBundle(new Uint8Array(await files[0].arrayBuffer()));
     expect(r.ok && r.theme.metadata.id).toBe("midnight-city");
     click.mockRestore();
+  });
+});
+
+describe("the accent", () => {
+  it("sends a linked accent as the colour it links to, and nothing when the link is broken", async () => {
+    const { accentOf } = await import("./apply-here");
+    const t = structuredClone(templateById("midnight-city"));
+    t.system = { accent: "{color.accent}" };
+    expect(accentOf(t)).toBe(String(t.designTokens.color.accent).toLowerCase());
+    expect(accentOf(t)).toMatch(/^#[0-9a-f]{6}$/);
+    t.system = { accent: "{color.gone}" };
+    expect(accentOf(t)).toBeNull();
+    t.system = {};
+    expect(accentOf(t)).toBeNull();
   });
 });
 

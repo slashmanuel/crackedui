@@ -87,6 +87,15 @@ pub fn keep_before(d: &Path, now: impl FnOnce() -> Result<Saved, String>) -> Res
     Ok(())
 }
 
+/// A save from before the app could apply the accent has none; the accent hasn't been changed since, so it's added now.
+pub fn complete_before(d: &Path, accent: impl FnOnce() -> Result<look::SavedAccent, String>) -> Result<(), String> {
+    if let Some(mut s) = read_before(d).filter(|s| s.accent.is_none()) {
+        s.accent = Some(accent()?);
+        std::fs::write(d.join("before.json"), serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Takes the saved look out: after this, the next apply saves afresh.
 pub fn take_before(d: &Path) -> Option<Saved> {
     let s = read_before(d);
@@ -108,6 +117,11 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     let ext = picture_ext(bytes).ok_or("the wallpaper isn't a JPEG or PNG picture")?;
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
+    complete_before(&d, look::current_accent)?;
+    // the accent first: it turns off Windows picking the accent from the wallpaper before the wallpaper changes
+    if let Some(c) = accent {
+        look::set_accent(c)?;
+    }
     // a new name each time, because Windows may keep showing its copy of a picture whose path didn't change
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis()).unwrap_or(0);
     let file = d.join(format!("wallpaper-{stamp}.{ext}"));
@@ -121,9 +135,6 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
     }
-    if let Some(c) = accent {
-        look::set_accent(c)?;
-    }
     Ok(())
 }
 
@@ -133,11 +144,14 @@ pub async fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
     Ok(read_before(&dir(&app)?).is_some())
 }
 
-/// Put back the look from before the first apply, as much of it as Windows takes.
+/// Put back the look from before the first apply. The save is kept if a part failed, so Put my old look back can try again.
 #[tauri::command]
-pub async fn restore_look(app: tauri::AppHandle) -> Result<(), String> {
-    let s = take_before(&dir(&app)?).ok_or("there's no old look saved")?;
-    look::restore(&s)
+pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let d = dir(&app)?;
+    let s = read_before(&d).ok_or("there's no old look saved")?;
+    let note = look::restore(&s)?;
+    take_before(&d);
+    Ok(note)
 }
 
 #[cfg(test)]
@@ -192,6 +206,16 @@ mod tests {
         assert_eq!(read_before(&d), None);
         keep_before(&d, || Ok(saved("third"))).unwrap(); // after undo, the next apply saves afresh
         assert_eq!(read_before(&d), Some(saved("third")));
+    }
+
+    #[test]
+    fn a_save_from_before_the_accent_gets_the_accent_as_it_is_now() {
+        let d = temp("older");
+        keep_before(&d, || Ok(saved("first"))).unwrap();
+        let now = look::SavedAccent { dwm: Some(0xffd7_7800), ..Default::default() };
+        complete_before(&d, || Ok(now.clone())).unwrap();
+        assert_eq!(read_before(&d).unwrap().accent, Some(now.clone()));
+        complete_before(&d, || panic!("a save that has the accent is left alone")).unwrap();
     }
 
     #[test]

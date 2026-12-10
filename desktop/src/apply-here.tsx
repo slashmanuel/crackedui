@@ -23,7 +23,10 @@ export function lookHeaders(t: Theme): Record<"x-fit" | "x-windows" | "x-apps" |
   return { "x-fit": t.displays[0].wallpaper.fit, "x-windows": a?.windows ?? "", "x-apps": a?.apps ?? "", "x-accent": accentOf(t) ?? "" };
 }
 /** The Windows accent a theme sets, as "#rrggbb" with a linked colour resolved, or null when it leaves the accent alone. */
-export const accentOf = (t: Theme) => (t.system?.accent === undefined ? null : String(resolve(t, t.system.accent)).toLowerCase());
+export function accentOf(t: Theme) {
+  const c = t.system?.accent === undefined ? "" : String(resolve(t, t.system.accent)).toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(c) ? c : null; // a link to a token that's gone sends nothing, so the accent is left alone
+}
 
 const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;
 
@@ -47,7 +50,9 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
     const pic = await wallpaperBytes(t, files);
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
     await invoke("apply_look", pic, { headers: lookHeaders(t) });
-    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.`;
+    // registry read-back is checked on GitHub's Windows machine; whether every window repaints at once isn't seen yet
+    const accent = accentOf(t) ? " If the accent hasn't changed everywhere, sign out and back in." : "";
+    return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
     return `Windows didn't take the theme: ${String(e)}.${(await hasOldLook()) ? " Put my old look back undoes anything that changed." : ""}`;
@@ -56,7 +61,7 @@ export async function applyHere(t: Theme, files?: Files): Promise<string> {
 
 export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").catch(() => false) : Promise.resolve(false));
 export async function restoreHere(): Promise<string> {
-  try { await invoke("restore_look"); return "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
+  try { const note = await invoke<string | null>("restore_look"); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
 }
 
 /** On the website: the theme as a .crackedui file for the app to open, with its own wallpaper inside. */

@@ -110,27 +110,29 @@ const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Per
 const ACCENT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
 const DWM: &str = r"Software\Microsoft\Windows\DWM";
 
-fn current_accent() -> SavedAccent {
-    SavedAccent {
-        palette: win::get_binary(ACCENT, "AccentPalette"),
-        menu: win::get_dword(ACCENT, "AccentColorMenu"),
-        start: win::get_dword(ACCENT, "StartColorMenu"),
-        dwm: win::get_dword(DWM, "AccentColor"),
-        colorization: win::get_dword(DWM, "ColorizationColor"),
-        afterglow: win::get_dword(DWM, "ColorizationAfterglow"),
-        auto: win::get_dword(DESKTOP, "AutoColorization"),
-    }
+/// The accent as it is now. A value that can't be read stops the apply before anything changes, so undo never takes out
+/// a value it only failed to read.
+pub fn current_accent() -> Result<SavedAccent, String> {
+    Ok(SavedAccent {
+        palette: win::get_binary(ACCENT, "AccentPalette")?,
+        menu: win::get_dword(ACCENT, "AccentColorMenu")?,
+        start: win::get_dword(ACCENT, "StartColorMenu")?,
+        dwm: win::get_dword(DWM, "AccentColor")?,
+        colorization: win::get_dword(DWM, "ColorizationColor")?,
+        afterglow: win::get_dword(DWM, "ColorizationAfterglow")?,
+        auto: win::get_dword(DESKTOP, "AutoColorization")?,
+    })
 }
 
 /// Sets the Windows accent, as Settings, Personalisation, Colours does with "Manual".
 pub fn set_accent(rgb: [u8; 3]) -> Result<(), String> {
-    let last = win::get_binary(ACCENT, "AccentPalette").and_then(|p| p.get(28..32)?.try_into().ok()).unwrap_or([0xf7, 0x63, 0x0c, 0]);
+    let last = win::get_binary(ACCENT, "AccentPalette").ok().flatten().and_then(|p| p.get(28..32)?.try_into().ok()).unwrap_or([0xf7, 0x63, 0x0c, 0]);
     let p = palette(rgb, last);
-    let dark2 = [p[20], p[21], p[22]];
+    let dark1 = [p[16], p[17], p[18]]; // Windows' own defaults pair StartColorMenu with the first darker shade
     win::set_dword(DESKTOP, "AutoColorization", 0)?; // stop Windows picking the accent from the wallpaper
     win::set_binary(ACCENT, "AccentPalette", &p)?;
     win::set_dword(ACCENT, "AccentColorMenu", abgr(rgb))?;
-    win::set_dword(ACCENT, "StartColorMenu", abgr(dark2))?;
+    win::set_dword(ACCENT, "StartColorMenu", abgr(dark1))?;
     win::set_dword(DWM, "AccentColor", abgr(rgb))?;
     win::set_dword(DWM, "ColorizationColor", argb(0xc4, rgb))?;
     win::set_dword(DWM, "ColorizationAfterglow", argb(0xc4, rgb))?;
@@ -143,9 +145,9 @@ pub fn current() -> Result<Saved, String> {
         wallpaper: win::wallpaper()?,
         style: win::get_sz(DESKTOP, "WallpaperStyle"),
         tile: win::get_sz(DESKTOP, "TileWallpaper"),
-        system_light: win::get_dword(PERSONALIZE, "SystemUsesLightTheme"),
-        apps_light: win::get_dword(PERSONALIZE, "AppsUseLightTheme"),
-        accent: Some(current_accent()),
+        system_light: win::get_dword(PERSONALIZE, "SystemUsesLightTheme")?,
+        apps_light: win::get_dword(PERSONALIZE, "AppsUseLightTheme")?,
+        accent: Some(current_accent()?),
     })
 }
 
@@ -166,8 +168,9 @@ pub fn set_modes(windows: Mode, apps: Mode) -> Result<(), String> {
     Ok(())
 }
 
-/// Puts each part back even when another fails (a wallpaper file deleted since, say), and says which parts didn't come back.
-pub fn restore(s: &Saved) -> Result<(), String> {
+/// Puts each part back even when another fails. Ok carries a note for what can never come back (the old wallpaper's file
+/// was deleted since); Err says what failed and may work on a second try.
+pub fn restore(s: &Saved) -> Result<Option<String>, String> {
     let mut failed = Vec::new();
     let mut try_part = |what: &str, r: Result<(), String>| if r.is_err() { failed.push(what.to_string()) };
     if let Some(v) = &s.style {
@@ -176,7 +179,11 @@ pub fn restore(s: &Saved) -> Result<(), String> {
     if let Some(v) = &s.tile {
         try_part("the wallpaper's fit", win::set_sz(DESKTOP, "TileWallpaper", v));
     }
-    try_part("the wallpaper", win::set_wallpaper(&s.wallpaper)); // an empty path means no picture, which Windows accepts
+    // an empty path means no picture, which Windows accepts
+    let gone = !s.wallpaper.is_empty() && !Path::new(&s.wallpaper).is_file();
+    if !gone {
+        try_part("the wallpaper", win::set_wallpaper(&s.wallpaper));
+    }
     if let Some(v) = s.system_light {
         try_part("light or dark", win::set_dword(PERSONALIZE, "SystemUsesLightTheme", v));
     }
@@ -198,7 +205,10 @@ pub fn restore(s: &Saved) -> Result<(), String> {
     }
     win::broadcast("ImmersiveColorSet");
     failed.dedup();
-    if failed.is_empty() { Ok(()) } else { Err(format!("{} didn't come back", failed.join(" and "))) }
+    if !failed.is_empty() {
+        return Err(format!("{} didn't come back", failed.join(" and ")));
+    }
+    Ok(gone.then(|| "Your old wallpaper's file isn't there any more, so the wallpaper stays as it is.".to_string()))
 }
 
 #[cfg(windows)]
@@ -227,11 +237,20 @@ mod win {
         (r == ERROR_SUCCESS).then(|| String::from_utf16_lossy(&buf[..(len as usize / 2).saturating_sub(1)]))
     }
 
-    pub fn get_dword(key: &str, name: &str) -> Option<u32> {
+    /// Ok(None) only when the value isn't there; any other failure is an error.
+    fn found<T>(r: u32, name: &str, v: impl FnOnce() -> T) -> Result<Option<T>, String> {
+        match r {
+            ERROR_SUCCESS => Ok(Some(v())),
+            ERROR_FILE_NOT_FOUND => Ok(None),
+            _ => Err(format!("Windows didn't let the app read {name} (error {r})")),
+        }
+    }
+
+    pub fn get_dword(key: &str, name: &str) -> Result<Option<u32>, String> {
         let (k, n) = (wide(key), wide(name));
         let (mut v, mut len) = (0u32, 4u32);
         let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, k.as_ptr(), n.as_ptr(), RRF_RT_REG_DWORD, null_mut(), &mut v as *mut u32 as *mut c_void, &mut len) };
-        (r == ERROR_SUCCESS).then_some(v)
+        found(r, name, || v)
     }
 
     pub fn set_sz(key: &str, name: &str, value: &str) -> Result<(), String> {
@@ -246,12 +265,12 @@ mod win {
         if r == ERROR_SUCCESS { Ok(()) } else { Err(format!("Windows didn't save {name} (error {r})")) }
     }
 
-    pub fn get_binary(key: &str, name: &str) -> Option<Vec<u8>> {
+    pub fn get_binary(key: &str, name: &str) -> Result<Option<Vec<u8>>, String> {
         let (k, n) = (wide(key), wide(name));
-        let mut buf = vec![0u8; 256];
+        let mut buf = vec![0u8; 4096];
         let mut len = buf.len() as u32;
         let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, k.as_ptr(), n.as_ptr(), RRF_RT_REG_BINARY, null_mut(), buf.as_mut_ptr() as *mut c_void, &mut len) };
-        (r == ERROR_SUCCESS).then(|| buf[..len as usize].to_vec())
+        found(r, name, || buf[..len as usize].to_vec())
     }
 
     pub fn set_binary(key: &str, name: &str, value: &[u8]) -> Result<(), String> {
@@ -295,8 +314,8 @@ mod win {
 mod win {
     const NO: &str = "only on Windows";
     pub fn get_sz(_: &str, _: &str) -> Option<String> { None }
-    pub fn get_dword(_: &str, _: &str) -> Option<u32> { None }
-    pub fn get_binary(_: &str, _: &str) -> Option<Vec<u8>> { None }
+    pub fn get_dword(_: &str, _: &str) -> Result<Option<u32>, String> { Err(NO.into()) }
+    pub fn get_binary(_: &str, _: &str) -> Result<Option<Vec<u8>>, String> { Err(NO.into()) }
     pub fn set_binary(_: &str, _: &str, _: &[u8]) -> Result<(), String> { Err(NO.into()) }
     pub fn delete(_: &str, _: &str) -> Result<(), String> { Err(NO.into()) }
     pub fn set_sz(_: &str, _: &str, _: &str) -> Result<(), String> { Err(NO.into()) }
@@ -339,6 +358,8 @@ mod tests {
     #[test]
     fn writes_colours_the_way_windows_reads_them() {
         assert_eq!(abgr([0x12, 0x34, 0x56]), 0xff56_3412);
+        // Windows' own default blue: AccentColorMenu ffd77800, ColorizationColor c40078d7
+        assert_eq!((abgr([0x00, 0x78, 0xd7]), argb(0xc4, [0x00, 0x78, 0xd7])), (0xffd7_7800, 0xc400_78d7));
         assert_eq!(argb(0xc4, [0x12, 0x34, 0x56]), 0xc412_3456);
         assert_eq!(hex("#0a7CFF"), Some([0x0a, 0x7c, 0xff]));
         for bad in ["0a7cff", "#0a7cf", "#0a7cffa", "#gg0000", "", "#+12345"] {
@@ -379,7 +400,10 @@ mod tests {
             assert!(std::env::var("GITHUB_ACTIONS").is_err(), "set CRACKEDUI_SYSTEM_TESTS=1 for this step");
             return;
         }
+        // so undo's "take out what wasn't there" runs too: this machine is thrown away after the build
+        win::delete(DESKTOP, "AutoColorization").unwrap();
         let before = current().expect("read the current look");
+        assert_eq!(before.accent.as_ref().unwrap().auto, None);
         let pic = std::env::temp_dir().join("crackedui-test-wall.bmp");
         std::fs::write(&pic, bmp()).unwrap();
 
@@ -391,10 +415,19 @@ mod tests {
         assert_eq!((now.style.as_deref(), now.tile.as_deref()), (Some("0"), Some("1")));
         assert_eq!((now.system_light, now.apps_light), (Some(0), Some(1)));
         let a = now.accent.unwrap();
-        assert_eq!((a.dwm, a.colorization, a.auto), (Some(0xff56_3412), Some(0xc412_3456), Some(0)));
-        assert_eq!(&a.palette.unwrap()[12..15], &[0x12, 0x34, 0x56]);
+        let p = a.palette.clone().unwrap();
+        assert_eq!(&p[12..16], &[0x12, 0x34, 0x56, 0]);
+        assert_eq!(a, SavedAccent {
+            palette: Some(p.clone()),
+            menu: Some(0xff56_3412),
+            start: Some(abgr([p[16], p[17], p[18]])),
+            dwm: Some(0xff56_3412),
+            colorization: Some(0xc412_3456),
+            afterglow: Some(0xc412_3456),
+            auto: Some(0),
+        });
 
-        restore(&before).expect("put the old look back");
+        assert_eq!(restore(&before), Ok(None), "everything comes back");
         let after = current().unwrap();
         assert_eq!(after, before);
     }
