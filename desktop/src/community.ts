@@ -28,7 +28,8 @@ export const useCommunity = create<{ me: Me | null; ready: boolean; note: string
  */
 const memory = new Map<string, string>();
 export const keychain = {
-  getItem: (key: string) => invoke<string | null>("session_get", { key }).catch(() => memory.get(key) ?? null),
+  // memory first: once the keychain refused a session, it's in memory, even if reading the keychain still works
+  getItem: (key: string) => (memory.has(key) ? Promise.resolve(memory.get(key)!) : invoke<string | null>("session_get", { key }).catch(() => null)),
   setItem: (key: string, value: string) => invoke<void>("session_set", { key, value }).catch(() => { memory.set(key, value); }),
   removeItem: (key: string) => { memory.delete(key); return invoke<void>("session_remove", { key }).catch(() => {}); },
 };
@@ -48,6 +49,7 @@ let loads = 0;
 async function load(user: User | null) {
   const mine = ++loads; // a slower, older load (say a token refresh) never overwrites a newer one, such as signing out
   if (!user) return useCommunity.setState({ me: null, ready: true });
+  useCommunity.setState({ note: "" }); // a note about a deleted account isn't for whoever signs in next
   const [p, prem] = await Promise.all([
     client().from("profiles").select("name").eq("id", user.id).maybeSingle(),
     client().from("premium").select("until").eq("id", user.id).maybeSingle(),
@@ -163,7 +165,7 @@ export async function takeDown(t: Listed): Promise<string> {
 export async function deleteAccount(): Promise<string> {
   try {
     const { error } = await client().functions.invoke("delete-account", { method: "POST" });
-    if (error) return "Your account couldn't be deleted. Try again; nothing is half deleted.";
+    if (error) return "Your account couldn't be deleted. Try again.";
   } catch { return OFFLINE; }
   await client().auth.signOut({ scope: "local" }).catch(() => {});
   const note = "Your account and everything you published are deleted. Your themes on this computer are still here.";

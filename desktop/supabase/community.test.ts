@@ -87,6 +87,7 @@ describe("the community tables, with Supabase's rules", () => {
     expect(await as(B, "insert into storage.objects (bucket_id, name) values ('themes', $1) returning name", [`${B}/${T}.crackedui`])).toHaveLength(1);
     await fails(as(B, "insert into storage.objects (bucket_id, name) values ('themes', $1)", [`${A}/${T}.crackedui`]));
     await fails(as(null, "insert into storage.objects (bucket_id, name) values ('themes', $1)", [`${B}/${T}.crackedui`]));
+    await fails(as(B, "insert into storage.objects (bucket_id, name) values ('themes', $1)", [`${B}/hidden/${T}.jpg`])); // a folder inside would hide from deletion
   });
 
   it("removes only your own files, and really removes them (taking a theme down mustn't leave it online)", async () => {

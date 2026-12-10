@@ -70,7 +70,9 @@ $$; -- outside the rules on purpose: a rule can't count its own table; it counts
 revoke execute on function public.my_file_count() from public, anon;
 grant execute on function public.my_file_count() to authenticated;
 create policy "upload into your own folder" on storage.objects for insert to authenticated
-  with check (bucket_id = 'themes' and (storage.foldername(name))[1] = (select auth.uid())::text and public.my_file_count() < 40);
+  with check (bucket_id = 'themes' and (storage.foldername(name))[1] = (select auth.uid())::text
+    and array_length(storage.foldername(name), 1) = 1 -- no folders inside: deleting the account lists one level and must find every file
+    and public.my_file_count() < 40);
 -- removing a file reads it first, so an account needs to see its own files (downloads go through the public bucket, not this)
 create policy "see your own files" on storage.objects for select to authenticated
   using (bucket_id = 'themes' and (storage.foldername(name))[1] = (select auth.uid())::text);

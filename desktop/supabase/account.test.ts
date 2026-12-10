@@ -20,7 +20,7 @@ function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>
       getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME, email: "sam@example.com", created_at: "2026-12-10" } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }),
       admin: { deleteUser: async (id) => { log.push(`delete account ${id}`); return { error: fail.delete ? new Error("x") : null }; } },
     },
-    from: (table) => ({ select: () => query(table) as never }),
+    from: (table) => ({ select: () => query(table) as never, delete: () => ({ eq: async (c: string, v: string) => { log.push(`take down ${table} where ${c}=${v}`); return { error: null }; } }) }),
     storage: { from: () => ({
       list: async (folder) => { log.push(`list ${folder}`); return fail.list ? { data: null, error: new Error("x") } : { data: [{ name: "a.crackedui" }, { name: "a.jpg" }], error: null }; },
       remove: async (paths) => { log.push(`remove ${paths.join(" ")}`); return { data: null, error: fail.remove ? new Error("x") : null }; },
@@ -37,11 +37,11 @@ describe("Delete my account", () => {
     expect(log).toEqual([]);
   });
 
-  it("removes the account's own files first, then the account, which takes its profile and themes with it", async () => {
+  it("takes down the account's themes, then removes its files, then the account", async () => {
     const log: Log = [], res = await handle(post("good"), fake(log), "delete");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ deleted: true, files: 2 });
-    expect(log).toEqual([`list ${ME}`, `remove ${ME}/a.crackedui ${ME}/a.jpg`, `delete account ${ME}`]);
+    expect(log).toEqual([`list ${ME}`, `take down themes where owner=${ME}`, `remove ${ME}/a.crackedui ${ME}/a.jpg`, `delete account ${ME}`]);
   });
 
   it("keeps the account when its files can't be removed, so trying again finishes the job", async () => {
@@ -62,7 +62,7 @@ describe("Download my data", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-disposition")).toContain("crackedui-my-data.json");
     const body = await res.json();
-    expect(body.account).toEqual({ id: ME, email: "sam@example.com", created_at: "2026-12-10" });
+    expect(body.account).toEqual({ id: ME, email: "sam@example.com", created_at: "2026-12-10", last_sign_in_at: null, metadata: {}, sign_in_methods: [] });
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
     expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
     expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`]);

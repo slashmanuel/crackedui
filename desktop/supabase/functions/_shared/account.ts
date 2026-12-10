@@ -9,11 +9,12 @@ export const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 type Res<T> = Promise<{ data: T; error: unknown }>;
+type User = { id: string; email?: string; created_at?: string; last_sign_in_at?: string; user_metadata?: unknown; identities?: { provider: string; created_at?: string }[] };
 type Query = { eq(c: string, v: string): Query & { maybeSingle(): Res<unknown> } } & PromiseLike<{ data: unknown; error: unknown }>;
 /** The parts of a supabase-js client made with the secret key that these jobs use. */
 export type Admin = {
-  auth: { getUser(jwt: string): Res<{ user: { id: string; email?: string; created_at?: string } | null }>; admin: { deleteUser(id: string): Promise<{ error: unknown }> } };
-  from(table: string): { select(cols: string): Query };
+  auth: { getUser(jwt: string): Res<{ user: User | null }>; admin: { deleteUser(id: string): Promise<{ error: unknown }> } };
+  from(table: string): { select(cols: string): Query; delete(): { eq(c: string, v: string): PromiseLike<{ error: unknown }> } };
   storage: { from(bucket: string): { list(folder: string, o: { limit: number }): Res<{ name: string }[] | null>; remove(paths: string[]): Res<unknown> } };
 };
 
@@ -42,12 +43,16 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
     return reply({
       about: "Everything CrackedUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
       exported_at: new Date().toISOString(),
-      account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null },
+      account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
+        sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null })) },
       profile: profile.data, published_themes: themes.data, premium: premium.data, files,
     }, 200, { "content-disposition": 'attachment; filename="crackedui-my-data.json"' });
   }
 
-  // files first: if this stops halfway, the account still exists and the person can try again
+  // listings first, so nothing listed points at a file that's gone; then the files; the account last, so if this stops halfway
+  // the person can still sign in and try again
+  const rows = await admin.from("themes").delete().eq("owner", me.id);
+  if (rows.error) return reply({ error: "Couldn't take down your themes." }, 500);
   if (files.length) { const gone = await admin.storage.from("themes").remove(files); if (gone.error) return reply({ error: "Couldn't remove your files." }, 500); }
   const del = await admin.auth.admin.deleteUser(me.id); // the profile, themes and premium go with it (on delete cascade)
   if (del.error) return reply({ error: "Couldn't delete the account." }, 500);

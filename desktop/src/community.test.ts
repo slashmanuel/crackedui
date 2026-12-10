@@ -155,7 +155,7 @@ describe("browsing and installing", () => {
   it("stays signed in and says so when the server couldn't delete", async () => {
     reply = (x) => (x.url.includes("/functions/v1/delete-account") ? json({ error: "x" }, 500) : undefined);
     const c = await signedIn();
-    expect(await c.deleteAccount()).toBe("Your account couldn't be deleted. Try again; nothing is half deleted.");
+    expect(await c.deleteAccount()).toBe("Your account couldn't be deleted. Try again.");
     expect(c.useCommunity.getState().me).not.toBeNull();
   });
 
@@ -181,7 +181,9 @@ describe("keeping the sign-in in the app", () => {
     await keychain.setItem("sb-x-auth-token", "{}");
     expect(asked).toEqual([["session_get", { key: "sb-x-auth-token" }], ["session_set", { key: "sb-x-auth-token", value: "{}" }]]);
     works = false;
+    asked.length = 0;
     await keychain.setItem("sb-x-auth-token", "kept");
+    works = true; // reading still works but holds nothing, as on a computer without a keychain: memory must win
     expect(await keychain.getItem("sb-x-auth-token")).toBe("kept"); // signed in until the app closes
     expect(sessionStorage.length).toBe(0); // and never in the page's own storage
     vi.doUnmock("@tauri-apps/api/core");

@@ -89,7 +89,7 @@ function YourData() {
       <button type="button" className="btn btn-secondary mt-3" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
       <div className="mt-5 border-t border-line pt-4">
         <h3 className="text-[13px] font-semibold text-ink">Delete my account</h3>
-        <p className="mt-1 text-[12px] text-ink-3">Removes your account, your name and every theme you published, for good. People who installed your themes keep their copies. To confirm, type your email.</p>
+        <p className="mt-1 text-[12px] text-ink-3">Removes your account, your name and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(deleteAccount)}>Delete my account</button>

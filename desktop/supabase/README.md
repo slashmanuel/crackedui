@@ -20,10 +20,10 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 - Anyone, signed in or not, can read profiles and published themes.
 - An account can make and rename only its own profile, and can publish or take down only its own themes.
-- Files upload only into the account's own folder, 40 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
+- Files upload only into the account's own folder, with no folders inside it and 40 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
 - Each account can publish 10 themes an hour at most.
 - Premium is readable only by its own account, and no account can write it. Grant it from the dashboard or with the secret key on a server.
-- Delete my account removes the account's files first, then the account. Everything tied to the account goes with it. `account.test.ts` checks both functions.
+- Delete my account takes down the account's themes, then removes its files, then the account. Everything tied to the account goes with it. `account.test.ts` checks both functions.
 
 ## Not built yet
 
