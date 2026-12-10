@@ -3,6 +3,7 @@ import { Volume, Volume1, Volume2, VolumeX } from "lucide-react";
 import { HOTKEY, partOf, TOGGLE, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
 import type { Theme } from "./schema/theme";
 import { useOs } from "./computer";
+import { announceVolume } from "./island-draw";
 
 /*
  * The full-size desktop (View full size and the 15-second trial) answers like a real one: Start opens the Start panel, the
@@ -41,10 +42,11 @@ const VOLUME_KEYS: Record<string, (v: number) => number> = {
 };
 
 function useVolume(muted: boolean, unmute: () => void) {
-  const [vol, setVol] = useState(VOLUME_START), [shown, setShown] = useState(false), timer = useRef(0), acc = useRef(0);
+  const [vol, setVol] = useState(VOLUME_START), [shown, setShown] = useState(false), timer = useRef(0), acc = useRef(0), level = useRef(VOLUME_START);
   useEffect(() => () => clearTimeout(timer.current), []);
   const set = (next: (v: number) => number) => {
-    setVol((v) => clampVol(next(v))); setShown(true);
+    level.current = clampVol(next(level.current)); setVol(level.current); setShown(true);
+    announceVolume(level.current, false); // the island, when the theme has one, shows it; a turn of the wheel also unmutes, just below
     if (muted) unmute(); // as on Windows: a turn of the wheel brings the sound back
     clearTimeout(timer.current); timer.current = window.setTimeout(() => setShown(false), FLYOUT_MS);
   };
@@ -144,6 +146,6 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
       onClick={(e) => { e.stopPropagation(); if (s.act === "windows") setWin(s.key); onPick(s.act, e.currentTarget); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ))}
-    {volume.shown && spots.some((s) => s.key === "volume") && <VolumeFlyout vol={volume.vol} muted={muted} near={spots.find((s) => s.key === "volume")!.box} below={below} width={stageW} />}
+    {volume.shown && !partOf(t, "island")?.props.shows.includes("volume") /* the island is the flyout then */ && spots.some((s) => s.key === "volume") && <VolumeFlyout vol={volume.vol} muted={muted} near={spots.find((s) => s.key === "volume")!.box} below={below} width={stageW} />}
   </>;
 }

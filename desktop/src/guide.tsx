@@ -23,6 +23,7 @@ export const HOW: Record<string, string> = {
   launcher: "The key that will open the search box, its size, how many results it lists and its colours. The preview shows it open, and searching comes with the desktop app.",
   start: "Apps per row, size, recent files and colours of the app's own start panel. The Windows Start menu stays as it is.",
   tray: "Where Quick settings opens, which buttons it shows and in what order, what's playing, and its colours.",
+  island: "Add a small pill at the top of the screen. Pick whether it reacts to music, volume and battery, whether it grows when pointed at, how far down it sits, and its colours.",
   layouts: "Pick a way to arrange windows, such as Side by side or Three columns, and the preview fills it with sample windows. Each one says when its windows get too narrow on the screen picked under the preview, and the page lists the Windows keys that snap windows today.",
   windows: "The border colour and corners of the app's own windows. Other apps keep their usual look.",
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
