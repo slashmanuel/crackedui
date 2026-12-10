@@ -7,7 +7,7 @@ import { resolve, type Theme } from "./schema/theme";
 import { useState } from "react";
 import { windowsThemePack } from "./windows-theme";
 import { isTauri } from "@tauri-apps/api/core";
-import { applyHere, helperFile } from "./apply-here";
+import { applyHere } from "./apply-here";
 
 /*
  * The Windows look page (theme format 7): light or dark, the accent colour and the lock screen picture. Windows draws these
@@ -95,12 +95,13 @@ function ApplyToLaptop({ t }: { t: Theme }) {
     let text: string;
     if (app) text = await applyHere(t);
     else {
-      const r = await helperFile(t).catch(() => ({ say: "The theme couldn't be saved. Try again." }));
-      if ("say" in r) text = r.say;
+      // shortcut: until the CrackedUI app is released, the website hands Windows its own theme file, which Windows applies when opened
+      const r = await windowsThemePack(t);
+      if (!r.ok) text = r.reason;
       else {
         const url = URL.createObjectURL(r.blob), a = Object.assign(document.createElement("a"), { href: url, download: r.name });
         a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        text = `Saved ${r.name}. Open it on a Windows PC that has the CrackedUI app, and press Apply there.`;
+        text = `Saved ${r.name}. Open it from your downloads and Windows switches to this theme.`;
       }
     }
     setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
@@ -110,7 +111,7 @@ function ApplyToLaptop({ t }: { t: Theme }) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div>
           <div className="text-[13px] text-ink">Apply to my laptop</div>
-          <div className="text-[12px] text-ink-3">{app ? "Sets the wallpaper, light or dark, the accent and the lock screen in Windows now. Your old look is saved, so you can put it back." : "Needs the CrackedUI app on your PC, which isn't released yet. Until then, use Save for Windows below."}</div>
+          <div className="text-[12px] text-ink-3">{app ? "Sets the wallpaper, light or dark, the accent and the lock screen in Windows now. Your old look is saved, so you can put it back." : "Saves a file that Windows applies when you open it: the wallpaper, plus light or dark and the accent if you set them. The lock screen needs the CrackedUI app."}</div>
         </div>
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={go}>{busy ? "Applying…" : "Apply to my laptop"}</button>
       </div>

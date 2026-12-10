@@ -50,17 +50,15 @@ describe("Apply to my laptop", () => {
     expect(tauri.calls.filter(([c]) => c === "apply_lock").map(([, a]) => Array.from(a as Uint8Array))).toEqual([JPEG]);
   });
 
-  it("on the website, saves a theme file the app opens with the same rules", async () => {
+  it("on the website, saves the Windows theme file that Windows applies when it's opened", async () => {
     const files: Blob[] = [];
     URL.createObjectURL = ((b: Blob) => { files.push(b); return "blob:test"; }) as never;
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     await at("/system", "Windows look");
     fireEvent.click(screen.getByRole("button", { name: "Apply to my laptop" }));
-    expect(await screen.findByText(/^Saved midnight-city\.crackedui\. Open it on a Windows PC that has the CrackedUI app/)).toBeTruthy();
+    expect(await screen.findByText("Saved midnight-city.deskthemepack. Open it from your downloads and Windows switches to this theme.")).toBeTruthy();
     expect(tauri.calls).toEqual([]);
-    const { readBundle } = await import("./bundle");
-    const r = await readBundle(new Uint8Array(await files[0].arrayBuffer()));
-    expect(r.ok && r.theme.metadata.id).toBe("midnight-city");
+    expect(new TextDecoder().decode(new Uint8Array(await files[0].arrayBuffer()).slice(0, 4))).toBe("MSCF"); // a Windows theme pack is a cabinet file
     click.mockRestore();
   });
 });
