@@ -361,7 +361,7 @@ export function ApplyHerePage() {
                 {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the CrackedUI app" : deskWords(t))}
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the CrackedUI app" : launcherWords(t))}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while CrackedUI is open." : "These need the CrackedUI app, which can draw on your screen."}</p>
+              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while CrackedUI is open." : "These need the CrackedUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
