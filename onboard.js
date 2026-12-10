@@ -319,7 +319,7 @@
   // a phone picked on a wide screen moves into the phone frame (device.html); leaving the phones moves back out
   const phone = (os) => os === 'android' || os === 'ios';
   document.addEventListener('crackedui:os', (e) => {
-    if (window !== top) { if (!phone(e.detail)) top.location.replace('/app'); return; } // inside the frame; device.html swaps its own frame between phones
+    if (window !== top) { if (!phone(e.detail)) top.location.replace('/prototype'); return; } // inside the frame; device.html swaps its own frame between phones
     if (phone(e.detail) && innerWidth >= 700) setTimeout(() => location.replace('/device.html'), RM() ? 0 : 1000); // after the picker's closing animation
   });
   // macOS puts the window buttons first (close, minimize, float); moving them in the page, not only on screen, keeps Tab order matching what people see

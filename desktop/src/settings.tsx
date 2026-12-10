@@ -137,14 +137,14 @@ const BUILT_WITH: { name: string; licence: string; href?: string }[] = [
   { name: "Zod", licence: "MIT" },
   { name: "Tailwind CSS", licence: "MIT" },
   { name: "Lucide icons", licence: "ISC" },
-  { name: "Catppuccin Mocha colours, in the template of that name, by the Catppuccin project", licence: "MIT", href: "/licenses/catppuccin-MIT.txt" },
-  { name: "Figtree, the app's own font, by the Figtree Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/figtree-OFL.txt" },
-  { name: "Nunito, the Rounded font, by the Nunito Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/nunito-OFL.txt" },
-  { name: "Playfair Display, the Display font, by the Playfair Display Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/playfair-display-OFL.txt" },
-  { name: "Caveat, the Handwritten font, by the Caveat Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/caveat-OFL.txt" },
-  { name: "Oswald, the Condensed font, by the Oswald Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/oswald-OFL.txt" },
-  { name: "Space Grotesk, the Modern font, by the Space Grotesk Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/space-grotesk-OFL.txt" },
-  { name: "Outfit, the Geometric font, by the Outfit Project Authors", licence: "SIL Open Font License 1.1", href: "/licenses/outfit-OFL.txt" },
+  { name: "Catppuccin Mocha colours, in the template of that name, by the Catppuccin project", licence: "MIT", href: `${import.meta.env.BASE_URL}licenses/catppuccin-MIT.txt` },
+  { name: "Figtree, the app's own font, by the Figtree Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/figtree-OFL.txt` },
+  { name: "Nunito, the Rounded font, by the Nunito Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/nunito-OFL.txt` },
+  { name: "Playfair Display, the Display font, by the Playfair Display Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/playfair-display-OFL.txt` },
+  { name: "Caveat, the Handwritten font, by the Caveat Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/caveat-OFL.txt` },
+  { name: "Oswald, the Condensed font, by the Oswald Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/oswald-OFL.txt` },
+  { name: "Space Grotesk, the Modern font, by the Space Grotesk Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/space-grotesk-OFL.txt` },
+  { name: "Outfit, the Geometric font, by the Outfit Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/outfit-OFL.txt` },
 ];
 
 /** The details a bug report needs, shown in full before they're copied. */

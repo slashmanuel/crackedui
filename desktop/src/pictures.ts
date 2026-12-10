@@ -190,7 +190,7 @@ export function setLockTo(d: Theme, a: Asset | null) {
 
 /** A wallpaper that ships with the app, at full size (1280 px) or as its 480 px copy for anything drawn small.
  *  The copies are made from the originals with: ffmpeg -i x.jpg -vf scale=480:-2:flags=lanczos -c:v libwebp -quality 78 small/x.webp */
-export const shippedWall = (file: string, small = false) => small ? `/wallpapers/small/${file.replace(/\.jpe?g$/i, ".webp")}` : `/wallpapers/${file}`;
+export const shippedWall = (file: string, small = false) => small ? `${import.meta.env.BASE_URL}wallpapers/small/${file.replace(/\.jpe?g$/i, ".webp")}` : `${import.meta.env.BASE_URL}wallpapers/${file}`; // BASE_URL: "/" in the app, "/app/" on the website
 /** For an <img> whose width changes with the window: the browser picks the copy that's big enough. */
 export const shippedSrcSet = (file: string) => `${shippedWall(file, true)} 480w, ${shippedWall(file)} 1280w`;
 

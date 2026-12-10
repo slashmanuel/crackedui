@@ -482,7 +482,7 @@ const agentChat = (() => {
     [/\b(price|prices|cost|costs|pay|paid|money|subscription|free)\b/i, () => faqA('Are the templates free')],
     [/(which|what|list|show|how many).*(template|theme)/i, () => `There are ${names.length}: ${esc(names.join(', '))}. ${faqA('Are the templates free')}`],
     [/\b(download|install|windows|mac|macos|linux|replace)\b/i, () => faqA('Does it replace')],
-    [/\b(open|try|start|launch)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => 'Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.'],
+    [/\b(open|try|start|launch)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => 'Open the app at <a href="/app/">/app</a>. Pick a theme on the dashboard, then change any part of it in the Studio.'],
   ];
   function answer(text) {
     for (const [re, fn] of INTENTS) if (re.test(text)) return fn();
