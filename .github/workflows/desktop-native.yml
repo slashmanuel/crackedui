@@ -53,3 +53,16 @@ jobs:
       # CRACKEDUI_SYSTEM_TESTS lets the look tests change this throwaway machine's real wallpaper and light or dark
       - run: cargo test --manifest-path src-tauri/Cargo.toml
         env: { CRACKEDUI_SYSTEM_TESTS: "1" }
+      # an installer to try the app on a PC: unsigned, so Windows warns before it runs (SmartScreen: More info, Run anyway), and
+      # Smart App Control blocks it outright. Not for sharing beyond the team. Pull requests skip it to keep their checks quick.
+      - name: Build the installer (unsigned)
+        if: github.event_name != 'pull_request'
+        run: npx tauri build --bundles nsis
+      - name: Keep the installer for 14 days
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crackedui-windows-installer-unsigned
+          path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
