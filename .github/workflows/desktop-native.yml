@@ -66,3 +66,26 @@ jobs:
           path: desktop/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 14
+      # the Microsoft Store package. The Store signs it on upload; this run signs it with a throwaway test certificate
+      # (new each run, private key discarded) so the team can sideload it after trusting the .cer that comes with it.
+      - name: Pack the Store package (MSIX, test-signed)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          ./msix/pack.ps1 -Exe src-tauri/target/release/crackedui-desktop.exe -Version "0.1.${{ github.run_number }}.0" -Out msix-out/CrackedUI.msix
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=CrackedUI Test' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $pw = ConvertTo-SecureString ([guid]::NewGuid()) -AsPlainText -Force
+          Export-PfxCertificate -Cert $cert -FilePath $env:RUNNER_TEMP/test.pfx -Password $pw | Out-Null
+          Export-Certificate -Cert $cert -FilePath msix-out/CrackedUI-test.cer | Out-Null
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /f $env:RUNNER_TEMP/test.pfx /p ([Net.NetworkCredential]::new('', $pw).Password) msix-out/CrackedUI.msix
+          if ($LASTEXITCODE) { throw "signtool failed" }
+          Remove-Item $env:RUNNER_TEMP/test.pfx
+      - name: Keep the Store package for 14 days
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crackedui-store-package-msix
+          path: desktop/msix-out/*
+          if-no-files-found: error
+          retention-days: 14
