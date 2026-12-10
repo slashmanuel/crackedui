@@ -7,7 +7,7 @@
     "start": "node server.mjs",
     "sync-templates": "node scripts/sync-templates.mjs",
     "start:live": "TESSERA_AI=live node server.mjs",
-    "computer": "CRACKEDUI_COMPUTER=on node server.mjs"
+    "computer": "node server.mjs --computer"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0"

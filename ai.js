@@ -438,7 +438,7 @@ $('#chat-mode').textContent = 'Offline planner · free, no API calls';
 /* ---------- bring your own key + control this computer ----------
    The key lives in this tab only (sessionStorage) and goes with each request to the local server,
    which hands it to Anthropic and keeps nothing. "Control this computer" exists only when the server runs
-   with npm run computer on a Mac: macOS asks for Screen Recording and Accessibility, then Claude sees the
+   with npm run computer on a Mac or a Windows PC (macOS asks for Screen Recording and Accessibility), then Claude sees the
    screen and uses the mouse and keyboard until it is done, hits a limit, or the person presses Stop. */
 const KEY_SLOT = 'crackedui-claude-key', MODEL_SLOT = 'crackedui-model';
 const MODELS = { 'claude-opus-5-5': 'Opus 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };

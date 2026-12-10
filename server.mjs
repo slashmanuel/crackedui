@@ -162,7 +162,7 @@ async function handleComputer(req, res, route) {
   try {
     if (route === 'status') return send(res, 200, { enabled: true, busy: computer.busy(), ...(await computer.permissions()) });
     if (route === 'allow') return send(res, 200, { enabled: true, ...(await computer.permissions(true)) });
-  } catch (err) { return send(res, 500, { error: `The Mac helper failed: ${err.message}` }); }
+  } catch (err) { return send(res, 500, { error: `The control helper failed: ${err.message}` }); }
   if (route === 'stop') { computer.stop(); return send(res, 200, { ok: true }); }
   if (route !== 'run') return send(res, 404, { error: 'not found' });
   let body = '';
