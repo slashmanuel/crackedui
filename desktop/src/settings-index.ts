@@ -21,6 +21,7 @@ export const SETTINGS: Setting[] = [
   { name: "Gap between the dock and the edge", page: "dock", row: "Gap from the edge", words: "margin space" },
   { name: "Light or dark mode for Windows", page: "system", row: "Light or dark", words: "dark mode light mode windows apps" },
   { name: "Windows accent colour", page: "system", row: "Set the Windows accent", words: "color highlight system" },
+  { name: "Save as Windows theme", page: "system", row: "Save as Windows theme", words: "export apply deskthemepack theme file download" },
   { name: "Lock screen picture", page: "system", row: "Set the lock screen picture", words: "sign in login background wallpaper" },
   { name: "How the wallpaper fills the screen", page: "wallpaper", row: "Fit", words: "cover contain stretch picture" },
   { name: "Taskbar position", page: "taskbar", row: "Position", gate: "Show the taskbar", words: "top bottom" },

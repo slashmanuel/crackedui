@@ -5,6 +5,16 @@
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
 - **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
 
+## Save as Windows theme, 10 Dec 2026
+
+The Windows look page has a Save for Windows button. It downloads a .deskthemepack, the file Windows uses to share themes, holding the wallpaper and a .theme file. When you open it on a Windows PC, Windows should unpack it into its own Themes folder and switch to it, with no native app needed. The file sets light or dark and the accent only if the theme sets them. The lock screen isn't in it, because a .theme file can't set the lock screen.
+
+A fresh reviewer failed the first version, and these fixes came from it. A theme's name now can't make Windows look up a file on another computer, since a name starting with @ or holding %NAME% is shown as plain text. The file is written as UTF-16, so names like Café show correctly. WebP wallpapers go in as JPEG. If the pictures are still loading or the wallpaper can't be read, the page now says so instead of failing quietly. Mac users are told to open the file on a Windows PC.
+
+Checked: 978 tests, with each new guard broken on purpose to make its test fail. Windows' own expand tool unpacks a generated pack, and the wallpaper inside matches the original byte for byte. In Chrome, at 1280 and 500 px, the button downloads a cabinet file holding midnight-city.theme, with no console errors.
+
+Not checked: opening the pack in Windows. That changes the real desktop, so Shimul runs it. Open questions: does the relative wallpaper path resolve, does Windows warn about a downloaded theme pack, and does leaving out light or dark keep the current setting? The desktop app may also need its own download handling.
+
 ## Windows look and theme format 7, 10 Dec 2026
 
 A theme can now say what Windows draws itself: light or dark, the accent colour and the lock screen picture. The new Windows look page sets them. Light or dark works like Windows Settings, with Custom for a dark taskbar and light apps. The accent starts linked to the theme's own accent. The lock screen starts as the wallpaper, shows a sketch with the time, and can be any picture you have. Any of these makes the file format 7, and turning all of them off puts it back. The desktop app will set them in Windows once it can apply themes (step 1 of [plans/native-apply.md](plans/native-apply.md)). Details: [format-v7-proposal.md](format-v7-proposal.md).

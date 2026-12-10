@@ -57,6 +57,24 @@ describe("the Windows look page", () => {
     expect(draft().assets.filter((a) => a.kind === "image")).toHaveLength(1);
   });
 
+  it("Save for Windows downloads a theme pack named after the theme, and says plainly when the wallpaper isn't here", async () => {
+    const fetched: string[] = [], clicked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => { fetched.push(u); return new Response(new Uint8Array([0xff, 0xd8, 0xff])); }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { clicked.push(this.download); });
+    const box = await open();
+    fireEvent.click(within(box).getByRole("button", { name: "Save for Windows" }));
+    expect(await within(box).findByText("Saved midnight-city.deskthemepack. Open it on a Windows PC to switch to this theme.")).toBeTruthy();
+    expect(clicked).toEqual(["midnight-city.deskthemepack"]);
+    expect(fetched).toEqual(["/wallpapers/midnight-city.jpg"]); // the full-size picture, not the small copy
+    cleanup(); clicked.length = 0;
+    useDraft.getState().edit((d) => { const a = d.assets.find((x) => x.id === d.displays[0].wallpaper.asset)!; a.sha256 = "c".repeat(64); a.file = "mine.png"; });
+    const again = await open();
+    fireEvent.click(within(again).getByRole("button", { name: "Save for Windows" }));
+    expect(await within(again).findByText(/This theme's wallpaper, mine\.png, isn't on this computer/)).toBeTruthy();
+    expect(clicked).toEqual([]);
+    click.mockRestore(); vi.unstubAllGlobals();
+  });
+
   it("Ctrl+K finds each of its settings by a row the page really has", async () => {
     const box = await open();
     for (const s of SETTINGS.filter((x) => x.page === "system")) expect(box.querySelector(`[data-row="${s.row}"]`), s.name).toBeTruthy();
