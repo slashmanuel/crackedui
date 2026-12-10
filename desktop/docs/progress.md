@@ -3,9 +3,60 @@
 ## Waiting on Shimul
 
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
-- **Dock magnification.** Icons that grow as the pointer passes, like a Mac dock, is feature-demand item 3 (563.7K installs of the Windhawk mod that does it). It needs a new dock setting in the theme format, so it waits for Shimul's yes.
-- **Which first-run question comes first.** A fresh profile shows the theme quiz, then "Which computer is this for?" below the templates. Asking about the computer first helps Mac users and adds a step for Windows users. Found in first-run walkthrough 3 (crackedui/docs/research/first-run-walkthrough-3.md).
-- **A layout inside a theme.** Layouts are kept on this computer for now. Carrying one in the theme file needs a new field in the format, so it waits for a yes.
+
+## The first visit asks about the computer first, and Cloud Nine gets a deeper pink, 9 Dec 2026
+
+Shimul agreed to both. On a first visit, "Which computer is this for?" now sits above the theme quiz, so the quiz's previews are drawn for the right system from the start. Cloud Nine's pink went from #ff6fb5 to #ec2f8a, the same hue a few steps darker. Its dock icons were at 2.4:1 against the dock and now reach 3.26:1, measured the way the app draws the dock: its pale surface at 80% over the clouds behind it. The landing page uses the new pink too.
+
+Checked:
+- A test fails if the computer question comes after the quiz, and Chrome shows it first on a fresh profile.
+- A test works out the dock's contrast the way the edit bar does, with the wallpaper colour measured under the dock. It fails on the old pinks (2.4:1, and 2.9:1 for my first try, #ff2991).
+- In Chrome the edit bar says "Passes the theme check" for Cloud Nine.
+
+## A window layout can travel inside a theme, 9 Dec 2026
+
+The Layouts page has a new switch, Save this layout with the theme. When it is on, the layout you picked and the space between windows are saved inside the theme, so anyone who gets the theme gets them too. When it is off, nothing about the layout is in the theme and your pick stays on this computer. A theme that carries a layout shows it as the current pick when you open it.
+
+Checked: 13 new tests, 6 deliberate breaks each caught, a full run of 822 tests, a type check, and real clicks in the browser at wide and narrow widths with the draft read back.
+
+## Clock faces, 9 Dec 2026
+
+The desktop clock can now look four ways. Digital is the one you already had. Stacked puts the hours above the minutes. Analog is a round dial with an hour hand and a minute hand. Ring puts the time inside a thin circle that fills as the hour goes by. Pick one under Clock face in Quick edit or in the Studio, or press Ctrl+K and type clock face. Each face keeps the clock's colour and font and grows with its size. Choosing Digital again puts the file back the way older versions wrote it.
+
+Checked:
+- Every face on three templates, on Quick edit and the Dashboard, at 1280 and 375 px wide: no overflow, clean console.
+- Picking a face turns the file to format 6 and picking Digital undoes that.
+- Seven deliberate breaks, all caught by the tests.
+
+## The wallpaper changes with the time of day, 9 Dec 2026
+
+The Wallpaper page has a new section called "By time of day". It starts off. When you turn it on, you get four slots (Morning, Day, Evening, Night). Each has a start time and a picture, chosen from the pictures that ship with the app and your own. The preview then shows the picture for the current time, and swaps to the next one on the minute a slot begins, with a soft fade. If your system asks for reduced motion, it just changes. The page says which picture is showing and when the next one starts. For now this changes only the preview. Applying it to Windows comes with the desktop app. The setting stays on this computer and is not part of the theme file, so a shared theme never changes someone else's wallpaper. If a slot's own picture has been removed, the theme's own picture shows instead. A living wallpaper follows the slot: a template's picture keeps its rain, clouds or northern lights, and your own pictures stay still.
+
+Checked:
+- Tests for the slot times, past midnight, damaged saved data and the timer. Each rule was broken once on purpose and a test caught it.
+- Real Chrome at 1280 by 800 and 375 by 812, light and dark: no sideways scroll, every control at least 24 pixels tall, no console errors.
+- Real mouse and keyboard: the switch turns on and off, and the picture changed at the minute without a reload.
+- With reduced motion on, the picture changes with no fade.
+
+## The launcher answers commands, 9 Dec 2026
+
+People want a launcher that runs commands: PowerToys has 113 thumbs-up for it and Flow Launcher has 16k stars (feature demand item 9). In View full size and the 15-second trial, a theme's launcher is now a real search box. It opens with the theme's hotkey or the taskbar Search spot, and the box is ready to type in.
+
+- **Commands.** Open Start, open Quick settings, turn Night light on or off, turn the sound off or on, and open a window. The list narrows as you type. Up and Down move, Enter or a click runs it, and Escape closes the launcher and puts focus back where it was.
+- **Settings, in View full size only.** Type "launcher width" and pick it: the view closes and that page opens with the row selected, the same as Ctrl+K. The trial shows commands only, so nothing in it can leave the trial.
+- **Looks like the theme.** Its colours, corners and font come from the theme. Results are plain shapes, never made-up apps or icons. Nothing is smaller than 24 pixels to press.
+- **Unchanged.** A Mac still has no launcher. Studio, the cards and the Launcher page still show the launcher as a drawing.
+
+Checked:
+- tsc is clean and the 15 new launcher tests pass.
+- I broke each new rule once and a test caught it, apart from one gap that I then closed with two more tests.
+- In Chrome at 1280 and 760 wide, I typed and clicked with a real keyboard and mouse: Night light, the sound, Quick settings and a setting search all worked, and nothing was under 24 pixels.
+
+## Other apps' tray icons, 9 Dec 2026
+
+The taskbar now has a small spot for other apps' icons, next to the Quick settings icons. For each icon you choose whether it sits on the taskbar, waits behind a chevron button, or stays hidden. You set this on the Quick settings page, under Other apps' icons. For now the icons are plain sample shapes, called Sample app 1 to 4, because the real ones need the native app. Your choices are kept on this computer and are not part of the theme file. In the full-size view, the chevron is a real button that opens a small flyout in the theme's colours. A click on the desktop or Escape closes it and puts focus back on the chevron.
+
+Checked: 18 new tests, 11 deliberate breaks all caught; both taskbar looks, top and bottom, at 1280 and 738 px wide with nothing outside the bar; Quick settings and the volume slider still work; Escape returns focus to the chevron.
 
 ## Quick settings buttons turn on and off, 9 Dec 2026
 
