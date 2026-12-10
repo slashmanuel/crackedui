@@ -15,7 +15,7 @@ const open = async (path: string) => {
   await screen.findByRole("heading", { level: 1 });
 };
 
-describe("moods on Describe it", () => {
+describe("moods on Cloudy Agent", () => {
   it("shows every mood as a named button in a labelled group", async () => {
     await open("/ai");
     const group = screen.getByRole("group", { name: "Or pick a mood" });

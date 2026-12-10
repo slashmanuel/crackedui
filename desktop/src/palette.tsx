@@ -26,7 +26,7 @@ import { hereOs } from "./computer";
  * Focus stays in the box (a combobox with a list), Tab can't leave the dialog, Escape closes and puts focus back.
  */
 type Item = { id: string; group: string; label: string; hint?: string; icon: LucideIcon; words?: string; run: () => string | void };
-const GROUPS = ["Actions", "Pages", "Settings", "Moods", "Templates", "Your themes", "Wallpaper", "Describe it"];
+const GROUPS = ["Actions", "Pages", "Settings", "Moods", "Templates", "Your themes", "Wallpaper", "Cloudy Agent"];
 
 function useItems(built: Set<string>, q: string): Item[] {
   const go = useNavigate();
@@ -83,7 +83,7 @@ function useItems(built: Set<string>, q: string): Item[] {
           if (!words.every((w) => hay.includes(w))) return null;
           return { i, score: i.label.toLowerCase().startsWith(q.toLowerCase().trim()) ? 0 : hay.split(/\s+/).some((w) => w.startsWith(words[0])) ? 1 : 2 };
         }).filter((x): x is { i: Item; score: number } => !!x).sort((a, b) => GROUPS.indexOf(a.i.group) - GROUPS.indexOf(b.i.group) || a.score - b.score).map((x) => x.i);
-    if (words.length) hits.push({ id: "describe", group: "Describe it", label: `“${q.trim().slice(0, 60)}”`, hint: "Built-in helper", icon: Sparkles, run: () => {
+    if (words.length) hits.push({ id: "describe", group: "Cloudy Agent", label: `“${q.trim().slice(0, 60)}”`, hint: "Built-in helper", icon: Sparkles, run: () => {
       const from = d().past.length, r = answer(q); d().squash(from); return r.say;
     } });
     return hits;

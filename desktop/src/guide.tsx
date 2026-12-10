@@ -15,7 +15,7 @@ export const HOW: Record<string, string> = {
   dashboard: "Shows the theme you're working on and the templates to start from. On the template grid, the arrow keys preview a template, Enter tries it full size for 15 seconds and Space or a click switches to it. What's inside lists everything the theme holds.",
   customize: "A fast way to change a template: accent colour, wallpaper, dock and clock, with the preview beside them. Save to library keeps the result.",
   studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages.",
-  ai: "Type a short phrase like \"dock on the left\" or \"make it pink\" and the built-in helper changes the theme. Every phrase it knows is one click away. It runs on this computer, with no account.",
+  ai: "Chat with the cloud to change the theme. Without a key, the built-in helper on this computer knows short phrases like \"dock on the left\" or \"make it pink\". Add your own Claude key and it reads whole descriptions; each message is billed to that key.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
   shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of CrackedUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them comes with the desktop app. App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
   taskbar: "A taskbar the app draws: its edge, height, icons and colours. The Windows taskbar stays as it is.",

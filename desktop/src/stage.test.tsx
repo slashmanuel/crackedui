@@ -16,7 +16,7 @@ async function open(path: string, title: string) {
 
 describe("the stage: a bigger desktop on pages that show it", () => {
   // jsdom has no layout, so the sizes are checked in Chrome; this keeps the opt-in from being lost
-  it.each([["/studio", "Studio"], ["/customize", "Quick edit"], ["/dock", "Dock"], ["/widgets", "Widgets"], ["/layouts", "Layouts"], ["/ai", "Describe it"]])("%s puts its preview on the stage", async (path, title) => {
+  it.each([["/studio", "Studio"], ["/customize", "Quick edit"], ["/dock", "Dock"], ["/widgets", "Widgets"], ["/layouts", "Layouts"], ["/ai", "Cloudy Agent"]])("%s puts its preview on the stage", async (path, title) => {
     await open(path, title);
     const col = document.querySelector(".stage-col");
     expect(col?.querySelector("[class*=aspect-video]")).toBeTruthy(); // the column holds the desktop preview
