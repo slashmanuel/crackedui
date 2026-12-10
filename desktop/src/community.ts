@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
@@ -17,14 +18,26 @@ const env = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefine
 export const connected = () => { const { url, key } = env(); return !!url && !!key && SERVER.test(url); };
 
 export type Me = { id: string; email: string; name: string | null; premium: boolean };
-export const useCommunity = create<{ me: Me | null; ready: boolean }>(() => ({ me: null, ready: false }));
+/** note: said once the account section is gone, after deleting the account */
+export const useCommunity = create<{ me: Me | null; ready: boolean; note: string }>(() => ({ me: null, ready: false, note: "" }));
+
+/**
+ * Where the sign-in session is kept. In the app: the Windows keychain (Credential Manager), which other programs and the page's
+ * own scripts can't read like a file (docs/data-security-plan.md, B). If it can't be reached, memory: you stay signed in until
+ * the app closes. On the website: sessionStorage, gone when the tab closes, never localStorage.
+ */
+const memory = new Map<string, string>();
+export const keychain = {
+  getItem: (key: string) => invoke<string | null>("session_get", { key }).catch(() => memory.get(key) ?? null),
+  setItem: (key: string, value: string) => invoke<void>("session_set", { key, value }).catch(() => { memory.set(key, value); }),
+  removeItem: (key: string) => { memory.delete(key); return invoke<void>("session_remove", { key }).catch(() => {}); },
+};
 
 let sb: SupabaseClient | null = null;
 function client() {
   if (sb) return sb;
   const { url, key } = env();
-  // shortcut: the session lives in sessionStorage, gone when the window closes; the app should keep it in the Windows keychain (docs/data-security-plan.md, B)
-  sb = createClient(url!, key!, { auth: { storage: sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  sb = createClient(url!, key!, { auth: { storage: isTauri() ? keychain : sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   sb.auth.onAuthStateChange((_, s) => { setTimeout(() => void load(s?.user ?? null)); }); // not inside the callback: supabase-js warns that calls there can lock up
   return sb;
 }
@@ -143,6 +156,30 @@ export async function takeDown(t: Listed): Promise<string> {
     if (files.error) return failed;
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;
+  } catch { return OFFLINE; }
+}
+
+/** Delete the account and everything published with it, on the server. Your themes on this computer stay. */
+export async function deleteAccount(): Promise<string> {
+  try {
+    const { error } = await client().functions.invoke("delete-account", { method: "POST" });
+    if (error) return "Your account couldn't be deleted. Try again; nothing is half deleted.";
+  } catch { return OFFLINE; }
+  await client().auth.signOut({ scope: "local" }).catch(() => {});
+  const note = "Your account and everything you published are deleted. Your themes on this computer are still here.";
+  useCommunity.setState({ me: null, note });
+  return note;
+}
+
+/** Everything the server holds about this account, as a file. */
+export async function downloadMyData(): Promise<string> {
+  try {
+    const { data, error } = await client().functions.invoke("export-data", { method: "POST" });
+    if (error || !data) return "Your data couldn't be downloaded. Try again.";
+    const href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = Object.assign(document.createElement("a"), { href, download: "crackedui-my-data.json" });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 1000);
+    return "Downloading crackedui-my-data.json.";
   } catch { return OFFLINE; }
 }
 

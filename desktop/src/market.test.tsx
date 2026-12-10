@@ -79,4 +79,15 @@ describe("Describe it and premium", () => {
     await at("/ai", "Describe it");
     expect(screen.getByText("Your account has premium, so the AI will be yours when it's built.")).toBeTruthy();
   });
+
+  it("deleting the account waits until the email is typed out", async () => {
+    await ready({ premium: false, name: "Sam" });
+    await at("/profile", "Profile");
+    const del = screen.getByRole("button", { name: "Delete my account" }) as HTMLButtonElement, box = screen.getByRole("textbox", { name: "Type your email to confirm" });
+    expect(del.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "sam@example" } });
+    expect(del.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: " SAM@example.com " } });
+    expect(del.disabled).toBe(false);
+  });
 });

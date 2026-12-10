@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Palette, UserRound } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header } from "./pages";
-import { checkCode, connected, listThemes, profileName, sendCode, setName, signOut, useCommunity, type Listed } from "./community";
+import { checkCode, connected, deleteAccount, downloadMyData, listThemes, profileName, sendCode, setName, signOut, useCommunity, type Listed } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -22,11 +22,13 @@ function useThemesOf(id: string | undefined) {
 
 /** Sign in with a code sent by email: no password to keep. */
 function SignIn() {
+  const note = useCommunity((s) => s.note);
   const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
   const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); const r = await sendCode(email); setBusy(false); say(r.say); if (r.ok) setSent(true); };
   const check = async (e: FormEvent) => { e.preventDefault(); setBusy(true); say(await checkCode(email, code)); setBusy(false); };
   return (
     <section aria-labelledby="in-h" className={`${box} max-w-md`}>
+      {note && <p role="status" className="mb-3 text-[13px] text-ink">{note}</p>}
       <h2 id="in-h" className="text-[14px] font-semibold text-ink">Sign in or make an account</h2>
       <p className="mt-1 text-[12px] text-ink-3">We email you a 6-digit code, so there's no password. Your email is only for signing in; nobody else sees it.</p>
       {!sent ? (
@@ -67,11 +69,34 @@ function Mine() {
         </dl>
         <button type="button" className="btn btn-secondary mt-4" onClick={() => void signOut().then(say)}>Sign out</button>
       </section>
+      <YourData />
       <section aria-labelledby="mine-h">
         <h2 id="mine-h" className="mb-3 text-[13px] font-semibold text-ink-2">Your published themes</h2>
         <ThemeGrid list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace.</Empty>} />
       </section>
     </div>
+  );
+}
+
+/** Download what the server holds, or delete the account. Deleting asks for the email typed out, so it can't happen by a slip. */
+function YourData() {
+  const me = useCommunity((s) => s.me)!, [typed, setTyped] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
+  const run = async (job: () => Promise<string>) => { setBusy(true); say(await job()); setBusy(false); };
+  return (
+    <section aria-labelledby="data-h" className={`${box} max-w-xl`}>
+      <h2 id="data-h" className="text-[14px] font-semibold text-ink">Your data</h2>
+      <p className="mt-1 text-[12px] text-ink-3">The server holds your email, your name, what you've published and whether you have premium. Your themes, pictures and settings stay on this computer.</p>
+      <button type="button" className="btn btn-secondary mt-3" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
+      <div className="mt-5 border-t border-line pt-4">
+        <h3 className="text-[13px] font-semibold text-ink">Delete my account</h3>
+        <p className="mt-1 text-[12px] text-ink-3">Removes your account, your name and every theme you published, for good. People who installed your themes keep their copies. To confirm, type your email.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
+          <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(deleteAccount)}>Delete my account</button>
+        </div>
+      </div>
+      <Said s={said} />
+    </section>
   );
 }
 

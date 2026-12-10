@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, and showing the dock)",
+  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, and keeping the sign-in in the Windows keychain)",
   "windows": [
     "main"
   ],
@@ -21,6 +21,9 @@
     "allow-hide-dock",
     "allow-show-part",
     "allow-hide-part",
-    "allow-set-launcher"
+    "allow-set-launcher",
+    "allow-session-get",
+    "allow-session-set",
+    "allow-session-remove"
   ]
 }

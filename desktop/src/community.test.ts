@@ -142,4 +142,48 @@ describe("browsing and installing", () => {
     expect(writes).toEqual([["PATCH", { name: "Sam Lee" }], ["POST", { id: ME, name: "Sam Lee" }]]);
     expect(c.useCommunity.getState().me!.name).toBe("Sam Lee");
   });
+
+  it("deletes the account on the server, then signs out here", async () => {
+    const c = await signedIn();
+    expect(await c.deleteAccount()).toMatch(/^Your account and everything you published are deleted/);
+    const call = calls.find((x) => x.url === `${URL_}/functions/v1/delete-account`)!;
+    expect(call.method).toBe("POST");
+    expect(c.useCommunity.getState().me).toBeNull();
+    expect(c.useCommunity.getState().note).toMatch(/still here/);
+  });
+
+  it("stays signed in and says so when the server couldn't delete", async () => {
+    reply = (x) => (x.url.includes("/functions/v1/delete-account") ? json({ error: "x" }, 500) : undefined);
+    const c = await signedIn();
+    expect(await c.deleteAccount()).toBe("Your account couldn't be deleted. Try again; nothing is half deleted.");
+    expect(c.useCommunity.getState().me).not.toBeNull();
+  });
+
+  it("downloads what the server holds as a file", async () => {
+    reply = (x) => (x.url.includes("/functions/v1/export-data") ? json({ account: { id: ME } }) : undefined);
+    const files: Blob[] = [], was = URL.createObjectURL;
+    URL.createObjectURL = ((b: Blob) => { files.push(b); return "blob:x"; }) as never;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const c = await signedIn();
+    expect(await c.downloadMyData()).toBe("Downloading crackedui-my-data.json.");
+    URL.createObjectURL = was; click.mockRestore();
+    expect(JSON.parse(await files[0].text())).toEqual({ account: { id: ME } });
+  });
+});
+
+describe("keeping the sign-in in the app", () => {
+  it("uses the Windows keychain through the app's commands, and memory when the keychain can't be reached", async () => {
+    const asked: [string, unknown][] = [];
+    let works = true;
+    vi.doMock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: async (cmd: string, args: unknown) => { asked.push([cmd, args]); if (!works) throw new Error("no keychain"); return cmd === "session_get" ? "saved" : null; } }));
+    const { keychain } = await import("./community");
+    expect(await keychain.getItem("sb-x-auth-token")).toBe("saved");
+    await keychain.setItem("sb-x-auth-token", "{}");
+    expect(asked).toEqual([["session_get", { key: "sb-x-auth-token" }], ["session_set", { key: "sb-x-auth-token", value: "{}" }]]);
+    works = false;
+    await keychain.setItem("sb-x-auth-token", "kept");
+    expect(await keychain.getItem("sb-x-auth-token")).toBe("kept"); // signed in until the app closes
+    expect(sessionStorage.length).toBe(0); // and never in the page's own storage
+    vi.doUnmock("@tauri-apps/api/core");
+  });
 });
