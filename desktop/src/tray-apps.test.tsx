@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
 import { useTrial } from "./trial";
 import { Preview } from "./preview";
@@ -106,6 +106,13 @@ describe("the chevron in the full-size view", () => {
     expect(d.querySelector('[data-part="overflow"]')).toBeTruthy();
     fireEvent.click(within(d).getByRole("button", { name: "Show hidden icons" })); // a second press closes it
     expect(d.querySelector('[data-part="overflow"]')).toBeNull();
+  });
+
+  it("covers what's under it like every other panel: no dock or app button can be pressed through the flyout", async () => {
+    const d = await view("catppuccin-mocha");
+    expect(within(d).queryAllByRole("button", { name: /^Dock icon/ }).length).toBeGreaterThan(0);
+    fireEvent.click(within(d).getByRole("button", { name: "Show hidden icons" }));
+    await waitFor(() => expect(within(d).queryAllByRole("button", { name: /^Dock icon|^Open an app$/ })).toHaveLength(0));
   });
 
   it("closes on a click on the desktop, and on Escape with focus back on the chevron, and the view stays", async () => {

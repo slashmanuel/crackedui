@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Row, Switch } from "./preview";
 import { BUILT_IN, usePictures } from "./pictures";
 import { useOs } from "./computer";
@@ -31,13 +31,10 @@ export function ScheduleSection() {
           {SLOT_NAMES.map((name, i) => (
             <Row key={name} label={name}>
               <div className="flex flex-wrap items-center gap-2">
-                <input type="time" aria-label={`${name} starts at`} value={hhmm(slots[i].at)} required
-                  onChange={(e) => {
-                    const [h, m] = e.target.value.split(":").map(Number); // empty while it is being typed: nothing to change yet
-                    if (!e.target.value || !Number.isFinite(h) || !Number.isFinite(m)) return;
-                    const ok = setTime(i, h * 60 + m);
-                    setSaid(ok ? "" : `Another slot already starts at ${words(h * 60 + m)}. Pick a different time.`);
-                  }} className={`${control} tabular-nums`} />
+                <TimeField name={name} at={slots[i].at} className={`${control} tabular-nums`} onTime={(at) => {
+                  const ok = setTime(i, at);
+                  setSaid(ok ? "" : `Another slot already starts at ${words(at)}. Pick a different time.`);
+                }} />
                 <select aria-label={`${name} wallpaper`} value={slots[i].sha} onChange={(e) => setPicture(i, e.target.value)} className={`${control} max-w-40`}>
                   {!assetFor(slots[i].sha, mine) && <option value={slots[i].sha}>Picture not on this computer</option>}
                   {pics.map((p) => <option key={p.sha} value={p.sha}>{p.name}</option>)}
@@ -57,4 +54,17 @@ export function ScheduleSection() {
       </p>
     </div>
   );
+}
+
+/** A slot's start time. It shows what is being typed even while that clashes with another slot (typing the hour first can pass
+ *  through one), and goes back to the saved time only when you leave it. */
+function TimeField({ name, at, className, onTime }: { name: string; at: number; className: string; onTime: (at: number) => void }) {
+  const [text, setText] = useState(hhmm(at));
+  useEffect(() => setText(hhmm(at)), [at]); // saved somewhere else, or accepted: show it
+  return <input type="time" aria-label={`${name} starts at`} value={text} required className={className} onBlur={() => setText(hhmm(at))}
+    onChange={(e) => {
+      setText(e.target.value);
+      const [h, m] = e.target.value.split(":").map(Number); // empty while it is being typed: nothing to change yet
+      if (e.target.value && Number.isFinite(h) && Number.isFinite(m)) onTime(h * 60 + m);
+    }} />;
 }

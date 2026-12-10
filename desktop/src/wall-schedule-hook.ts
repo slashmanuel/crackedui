@@ -12,7 +12,9 @@ export const assetFor = (sha: string, mine = usePictures.getState().items) =>
 /** The current time, moved on once at each slot boundary: one timer to the next one, not a poll. A computer that slept through
  *  a boundary is caught up when the window shows again. Nothing runs while the schedule is off. */
 export function useSlotClock(on: boolean, slots: Slot[]) {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date()), [wasOn, setWasOn] = useState(on);
+  // turned on: the time is read again before anything draws, so a clock left from when the app opened never shows a wrong slot
+  if (on !== wasOn) { setWasOn(on); if (on) setNow(new Date()); }
   useEffect(() => {
     if (!on) return;
     let timer = 0;
@@ -40,16 +42,17 @@ export function useScheduledWall(t: Theme, small: boolean) {
   const now = useSlotClock(on && t.metadata.id === draftId, slots);
   const asset = on && t.metadata.id === draftId ? assetFor(slots[slotsNow(slots, now).now].sha, mine) : null;
   const wall = useMemo(() => (asset ? withPicture(t, asset) : null), [t, asset?.sha256]); // eslint-disable-line react-hooks/exhaustive-deps
-  return asset && wall ? { url: pictureUrl(asset, urls, small), theme: wall } : null;
+  return asset && wall ? { url: pictureUrl(asset, urls, small), theme: wall, sha: asset.sha256 } : null;
 }
 
-/** When the picture changes by the clock, the old one fades out over the new one (900 ms). Reduced motion: it simply changes. */
-export function useSlotFade(fig: RefObject<HTMLElement | null>, background: string, scheduled: boolean) {
-  const was = useRef(background);
+/** When the picture changes by the clock, the old one fades out over the new one (900 ms). Reduced motion: it simply changes.
+ *  Keyed on the picture, not its address: the page opening, or the preview switching to the picture's small copy, is no change. */
+export function useSlotFade(fig: RefObject<HTMLElement | null>, background: string, picture: string | null) {
+  const was = useRef({ background, picture });
   useLayoutEffect(() => {
-    const from = was.current, el = fig.current;
-    was.current = background;
-    if (!scheduled || from === background || !canAnimate(el) || reduced()) return;
+    const { background: from, picture: before } = was.current, el = fig.current;
+    was.current = { background, picture };
+    if (!picture || before === picture || from === background || !canAnimate(el) || reduced()) return;
     el.querySelectorAll("[data-slot-fade]").forEach((x) => x.remove());
     const old = document.createElement("div");
     old.dataset.slotFade = "";

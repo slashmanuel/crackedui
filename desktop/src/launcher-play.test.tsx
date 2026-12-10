@@ -77,15 +77,18 @@ describe("the launcher answers commands in the full-size view", () => {
     fireEvent.click(within(d).getByRole("option", { name: "Open Quick settings" }));
     expect(q(d, '[data-part="tray"]')).toBeTruthy();
     expect(q(d, '[data-part="launcher"]')).toBeNull();
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Quick settings")); // focus lands on the panel's own button, as after a click, not on the page
     fireEvent.keyDown(window, { key: "Escape" });
     await open(d);
     fireEvent.click(within(d).getByRole("option", { name: "Open Start" }));
     expect(q(d, '[data-part="start"]')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Start"));
     fireEvent.keyDown(window, { key: "Escape" });
     const box = await open(d);
     type(box, "window");
     fireEvent.keyDown(box, { key: "Enter" });
     expect(q(d, '[data-part="window"]')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Close window"));
   });
 
   it("Turn the sound off mutes the speaker, and the command then offers the sound back on", async () => {
@@ -105,6 +108,8 @@ describe("the launcher answers commands in the full-size view", () => {
     type(box, "zzzzqq");
     expect(names(d)).toEqual([]);
     expect(within(d).getByText("Nothing found")).toBeTruthy();
+    expect(box.getAttribute("aria-expanded")).toBe("false"); // an empty list isn't open, and isn't left in the page empty
+    expect(within(d).queryByRole("listbox")).toBeNull();
     fireEvent.keyDown(box, { key: "Enter" });
     expect(q(d, '[data-part="launcher"]')).toBeTruthy();
     expect(box.getAttribute("aria-activedescendant")).toBeNull();

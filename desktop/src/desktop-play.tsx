@@ -106,7 +106,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
         return { left: (l + rt - w) / 2 - o.left, top: (tp + bt - h) / 2 - o.top, width: w, height: h };
       };
       const add = (sel: string, key: string, label: string, act: Act, has = true) => { const e = all(sel); if (e.length && has) out.push({ key, label, act, box: box([e[0]]) }); };
-      if (pop !== "start" && pop !== "tray" && pop !== "launcher" && pop !== "notifications") { // a panel sits on top: what's under it can't be pressed
+      if (pop !== "start" && pop !== "tray" && pop !== "launcher" && pop !== "notifications" && pop !== "overflow") { // a panel sits on top: what's under it can't be pressed
         add('[data-part="taskbar"] [data-item="apps"]', "apps", "Open an app", "windows"); // the apps group or pill: any items can be unticked, so each is looked for
         all('[data-part="dock"] > span:not([aria-hidden])').forEach((e, i) => out.push({ key: `dock${i}`, label: `Dock icon ${i + 1}`, act: "windows", box: box([e]) }));
       }

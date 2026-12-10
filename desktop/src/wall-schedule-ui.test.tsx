@@ -62,6 +62,25 @@ describe("the preview follows the time of day", () => {
     expect(r.container.querySelector("[data-slot-fade]")).toBeNull();
   });
 
+  it("draws the slot's picture straight away when the preview opens: no fade until the clock moves to another slot", () => {
+    vi.setSystemTime(day(19));
+    useSchedule.setState({ on: true });
+    const { container } = render(<Preview t={useDraft.getState().draft} />);
+    expect(bg(container)).toContain(wallOf("lofi-room"));
+    expect(container.querySelector("[data-slot-fade]")).toBeNull(); // opening the page isn't a change of picture
+    expect(anims.some((e) => (e as HTMLElement).dataset.slotFade !== undefined)).toBe(false);
+  });
+
+  it("turned on late in the day, it goes straight to that slot: no flash of the morning picture from when the app opened", () => {
+    vi.setSystemTime(day(7));
+    const { container } = render(<Preview t={useDraft.getState().draft} />);
+    vi.setSystemTime(day(23)); // the app stayed open all day with the schedule off
+    act(() => { useSchedule.getState().setOn(true); });
+    expect(bg(container)).toContain(wallOf("midnight-city"));
+    const fade = container.querySelector<HTMLElement>("[data-slot-fade]");
+    expect(fade?.style.background ?? "").not.toContain(wallOf("study-os")); // the fade, if any, starts from the theme's picture, never Morning's
+  });
+
   it("leaves other themes' previews alone, and the timer stops when the schedule goes off", () => {
     vi.setSystemTime(day(19));
     useSchedule.setState({ on: true });
@@ -141,6 +160,20 @@ describe("the settings on the Wallpaper page", () => {
     fireEvent.change(screen.getByLabelText("Night starts at"), { target: { value: "06:00" } }); // Morning's time
     expect(useSchedule.getState().slots[3].at).toBe(22 * 60);
     expect(within(screen.getByRole("region", { name: "Wallpaper settings" })).getByText(/already starts at/)).toBeTruthy();
+  });
+
+  it("lets a time be typed through another slot's time: the field keeps what you typed, and goes back only when you leave it", async () => {
+    const sw = await open();
+    fireEvent.click(sw);
+    const evening = screen.getByLabelText("Evening starts at") as HTMLInputElement;
+    fireEvent.change(evening, { target: { value: "11:00" } }); // the hour typed first lands on Day's time
+    expect(evening.value).toBe("11:00"); // not snapped back to 18:00 under the typing
+    expect(useSchedule.getState().slots[2].at).toBe(18 * 60);
+    fireEvent.change(evening, { target: { value: "11:30" } });
+    expect(useSchedule.getState().slots[2].at).toBe(11 * 60 + 30);
+    fireEvent.change(evening, { target: { value: "06:00" } }); // Morning's time, then the field is left
+    fireEvent.blur(evening);
+    expect(evening.value).toBe("11:30");
   });
 
   it("offers only pictures the app has", async () => {

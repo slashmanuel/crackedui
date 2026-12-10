@@ -107,7 +107,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
   const lift = dock.frame.anchor.startsWith("bottom") && !mac ? taskbarLift(t) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
   const clockPx = clock ? Math.max(1, clock.frame.height === "auto" ? 44 : clock.frame.height * 0.46) : 1; // the time's height in screen px
   const background = `${url ? `url("${url}")` : "none"} center / ${wall.fit === "cover" || wall.fit === "contain" ? wall.fit : "auto"} ${wall.fit === "tile" ? "repeat" : "no-repeat"}, ${color.background ?? "#000000"}`;
-  useSlotFade(fig, background, !!sched);
+  useSlotFade(fig, background, sched?.sha ?? null);
   usePreviewMotion(fig, t.metadata.id, background, { // what each part's look depends on: when one changes, a ring shows where
     ...Object.fromEntries(t.components.map((c) => [c.type, JSON.stringify(c)])),
     wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text]), clock: JSON.stringify([clock, text]),

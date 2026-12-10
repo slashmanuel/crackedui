@@ -38,13 +38,13 @@ export function LauncherSearch({ t, l, commands, onSetting }: { t: Theme; l: Lau
       <div className="flex items-center focus-within:shadow-[inset_0_0_0_2px_var(--lc)]" style={{ "--lc": accent, gap: px(10), height: px(48), minHeight: 24, padding: `0 ${px(12)}`, borderRadius: px(r), background: `${text}0f` } as CSSProperties}>
         <Search aria-hidden style={{ width: px(18), height: px(18), flex: "none", color: accent }} />
         <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} maxLength={100} autoComplete="off" spellCheck={false}
-          role="combobox" aria-expanded="true" aria-controls={`${uid}-list`} aria-activedescendant={rows[sel] ? id(rows[sel].id) : undefined} aria-autocomplete="list"
+          role="combobox" aria-expanded={rows.length > 0} aria-controls={`${uid}-list`} aria-activedescendant={rows[sel] ? id(rows[sel].id) : undefined} aria-autocomplete="list"
           aria-label={onSetting ? "Search commands and settings" : "Search commands"} placeholder={onSetting ? "Search commands and settings" : "Search commands"}
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-current placeholder:opacity-55" style={{ fontSize: `max(12px, ${px(17)})`, fontFamily: "inherit", color: "inherit", outline: "none" }} /> {/* the ring is drawn on the row in the theme's accent, not the app's */}
         <span aria-hidden style={{ fontSize: px(11), opacity: 0.6, padding: `${px(2)} ${px(6)}`, borderRadius: px(5), boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{HOTKEY[l.props.hotkey]}</span>
       </div>
       {/* a press on a result must not take focus off the box, where the arrows and Enter live */}
-      <div id={`${uid}-list`} role="listbox" aria-label="Results" onMouseDown={(e) => e.preventDefault()} style={{ marginTop: px(8) }}>
+      <div id={`${uid}-list`} role="listbox" aria-label="Results" hidden={!rows.length} onMouseDown={(e) => e.preventDefault()} style={{ marginTop: px(8) }}>
         {rows.map((o, i) => (
           <div key={o.id} id={id(o.id)} role="option" aria-selected={i === sel} onMouseMove={() => setAt(i)} onClick={o.run}
             className="flex cursor-pointer items-center forced-colors:aria-selected:outline-2 forced-colors:aria-selected:outline-[Highlight]"

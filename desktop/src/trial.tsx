@@ -42,13 +42,15 @@ export function TrialLayer() {
   // what the launcher can do here: act in the view, then put itself away (or switch to the panel it opened)
   const go = useNavigate(), say = (text: string) => useTrial.setState((s) => ({ said: { text, n: s.said.n + 1 } }));
   const done = (text: string, f: () => void): Cmd["run"] => () => { f(); putAway(); say(text); };
+  // a panel the launcher opens gets focus on its own button, as after a click: once the spots are redrawn for it (two frames)
+  const show = (p: Popup, button: string): Cmd["run"] => () => { setPop(p); requestAnimationFrame(() => requestAnimationFrame(() => stage.current?.querySelector<HTMLElement>(`button[aria-label="${button}"]`)?.focus())); };
   const night = ons.has("night-light"), sound = ons.has("volume");
   const commands: Cmd[] = [
-    ...(partOf(t, "start") ? [{ id: "start", label: "Open Start", words: "menu", run: () => setPop("start") }] : []),
-    ...(partOf(t, "tray") ? [{ id: "tray", label: "Open Quick settings", words: "tray switches", run: () => setPop("tray") }] : []),
+    ...(partOf(t, "start") ? [{ id: "start", label: "Open Start", words: "menu", run: show("start", "Start") }] : []),
+    ...(partOf(t, "tray") ? [{ id: "tray", label: "Open Quick settings", words: "tray switches", run: show("tray", "Quick settings") }] : []),
     { id: "night", label: `Turn Night light ${night ? "off" : "on"}`, words: "warm screen", run: done(`Night light ${night ? "off" : "on"}.`, () => flip("night-light")) },
     { id: "sound", label: `Turn the sound ${sound ? "off" : "on"}`, words: "volume mute speaker", run: done(`Sound ${sound ? "off" : "on"}.`, () => flip("volume")) },
-    { id: "window", label: "Open a window", words: "app", run: () => setPop("windows") },
+    { id: "window", label: "Open a window", words: "app", run: show("windows", "Close window") },
   ];
   // settings only in View full size: picking one leaves the view for that page and row, as Ctrl+K does
   const search = (t: Theme, l: LauncherComponent) => <LauncherSearch t={t} l={l} commands={commands} onSetting={open?.mode === "view" ? (s) => { close(); goToSetting(go, s); } : undefined} />;
