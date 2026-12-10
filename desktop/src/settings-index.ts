@@ -11,6 +11,7 @@ export const SETTINGS: Setting[] = [
   { name: "Dock position", page: "customize", row: "Position", words: "left right bottom move" },
   { name: "Dock icon size", page: "customize", row: "Icon size", words: "bigger smaller" },
   { name: "Hide the dock until pointed at", page: "customize", row: "Hide until pointed at", words: "auto-hide autohide" },
+  { name: "Grow dock icons under the pointer", page: "dock", row: "Grow icons under the pointer", words: "magnify magnification zoom hover mac" },
   { name: "Show the clock", page: "customize", row: "Show the clock", words: "time" },
   { name: "Clock position", page: "customize", row: "Position", nth: 1, words: "time move" },
   { name: "Time format", page: "customize", row: "Time format", words: "12 24 hour clock" },

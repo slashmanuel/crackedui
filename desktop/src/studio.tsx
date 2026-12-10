@@ -10,6 +10,7 @@ import { setWallpaperTo } from "./pictures";
 import { MotionRow } from "./live-wall-row";
 import { resolve, TOKEN_LINK, UiFont, type Anchor, type Theme, type WidgetComponent } from "./schema/theme";
 import { Slider } from "./scrub";
+import { MAGNIFY_ON, setMagnify } from "./dock-magnify";
 import { Swatches } from "./swatches";
 import { dragHint, useDragParts } from "./drag-parts";
 import { nameChange } from "./change-words";
@@ -141,6 +142,10 @@ function DockInspector({ t, edit }: { t: Theme; edit: Edit }) {
       </Row>
       <Row label="Gap from the edge" hint="In pixels" scrub={{ value: dockGap(k.frame), min: 0, max: 200, onChange: (v) => edit((d) => setDock(dockOf(d), undefined, undefined, v), "dock-gap") }}><Num label="Gap from the edge, dock" value={dockGap(k.frame)} min={0} max={200} onChange={(v) => edit((d) => setDock(dockOf(d), undefined, undefined, v), "dock-gap")} /></Row>
       <Row label="Hide until pointed at"><Switch label="Hide until pointed at (dock)" checked={k.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
+      <Row label="Grow icons under the pointer" hint="Try it in View full size"><Switch label="Grow icons under the pointer (dock)" checked={k.props.magnify !== undefined} onChange={(v) => edit((d) => setMagnify(dockOf(d), v ? MAGNIFY_ON : undefined))} /></Row>
+      {k.props.magnify !== undefined && <Row label="Grow to" hint={`${k.props.magnify}% of the icon size`}>
+        <Slider label="Grow icons to" min={110} max={200} step={10} value={k.props.magnify} onChange={(v, m) => edit((d) => setMagnify(dockOf(d), v), m)} />
+      </Row>}
       <LayerRow of="Dock" value={k.layer} onChange={(v) => edit((d) => { dockOf(d).layer = v; })} />
       <Linkable of="Dock" label="Background" group="color" t={t} value={st.background} own={resolve(t, st.background)} onChange={(v) => style("background", v)}>
         <ColourInput label="Dock background colour" value={resolve(t, st.background)} onChange={(v) => style("background", v)} />

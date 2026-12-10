@@ -6,6 +6,7 @@ import { Preview } from "./preview";
 import { partOf, TOGGLES_ON, TogglesCtx, type Popup, type Toggle } from "./shell-draw";
 import { launcherKeys, playHint, Spots, withWindow, type Act } from "./desktop-play";
 import { useOs } from "./computer";
+import { useDockMagnify } from "./dock-magnify";
 
 export { TRIAL_MS, useTrial } from "./trial-state";
 import { focusBefore, TRIAL_MS, useTrial, type Open } from "./trial-state";
@@ -85,6 +86,7 @@ export function TrialLayer() {
     return () => ro?.disconnect();
   }, [t, shown, mac, panel]);
 
+  useDockMagnify(stage, t, shown);
   const secs = Math.ceil(left / 1000), btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium focus-visible:outline-white";
   // keyboard focus in the bar holds the countdown too (focus the app moved there after a click doesn't count)
   const keyboardIn = (el: Element) => { try { return el.matches(":has(:focus-visible)"); } catch { return false; } }; // an old engine: hover still pauses
