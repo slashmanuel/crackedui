@@ -34,7 +34,7 @@ export function TrialLayer() {
   useEffect(() => { if (!open) { setPop(undefined); setBar(false); setOns(TOGGLES_ON); } }, [open]);
   const putAway = () => { setPop(undefined); requestAnimationFrame(() => { if (opener.current?.isConnected) opener.current.focus(); }); };
   const pick = (act: Act, from: HTMLElement) => { if (act === "close") return putAway(); opener.current = from; setPop((now) => (now === act ? undefined : act)); };
-  const desk = (e: MouseEvent) => { if (!(e.target as Element).closest('[data-part="start"], [data-part="tray"], [data-part="launcher"], [data-part="window"]')) setPop(undefined); }; // the desktop itself puts it away
+  const desk = (e: MouseEvent) => { if (!(e.target as Element).closest('[data-part="start"], [data-part="tray"], [data-part="launcher"], [data-part="notifications"], [data-part="window"]')) setPop(undefined); }; // the desktop itself puts it away
   // the countdown waits while something is open on the desktop, the bar is being read (pointer or keyboard), or the window
   // is hidden (minimised, or the browser reports it covered), so none of them costs the choice
   const [away, setAway] = useState(() => document.hidden);
@@ -70,7 +70,7 @@ export function TrialLayer() {
 
   // a taskbar at the top of the desktop would sit under the bar, Start and the apps with it: the bar goes 8 px below it, or to
   // the bottom while Start, Quick settings or the launcher is open under the taskbar (the dock can't be pressed then)
-  const stage = useRef<HTMLDivElement>(null), [barTop, setBarTop] = useState<number | "bottom">(), panel = pop === "start" || pop === "tray" || pop === "launcher";
+  const stage = useRef<HTMLDivElement>(null), [barTop, setBarTop] = useState<number | "bottom">(), panel = pop === "start" || pop === "tray" || pop === "launcher" || pop === "notifications";
   useLayoutEffect(() => {
     const el = stage.current;
     if (!el) return setBarTop(undefined);

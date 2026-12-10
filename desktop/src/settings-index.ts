@@ -32,6 +32,7 @@ export const SETTINGS: Setting[] = [
   { name: "Where quick settings open", page: "tray", row: "Opens", gate: "Show quick settings", words: "tray position" },
   { name: "Quick settings width", page: "tray", row: "Width", gate: "Show quick settings", words: "tray size" },
   { name: "Show what's playing in quick settings", page: "tray", row: "Show what's playing", gate: "Show quick settings", words: "media music tray" },
+  { name: "Show the calendar in the notification panel", page: "notifications", row: "Show the calendar", gate: "Show the notification panel", words: "month date clock" },
   { name: "Style the app's windows", page: "windows", row: "Style the app's windows", words: "window border title bar" },
   { name: "Window corners", page: "windows", row: "Corners", gate: "Style the app's windows", words: "rounded square radius" },
   { name: "Show the desktop grid", page: "desktop", row: "Show the desktop grid", words: "icons shortcuts" },

@@ -83,7 +83,7 @@ function Weather({ p, accent, sample }: { p: Extract<WidgetProps, { kind: "weath
   );
 }
 
-function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "calendar" }>; accent: string; now: Date; bg: string }) {
+export function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "calendar" }>; accent: string; now: Date; bg: string }) {
   const month = now.toLocaleDateString([], { month: "long" });
   if (p.look === "small") return (
     <div className="flex h-full flex-col justify-center">
@@ -108,7 +108,7 @@ function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "cal
         {heads.map((h, k) => <span key={`h${k}`} style={{ opacity: 0.6 }}>{h}</span>)}
         {Array.from({ length: shift }, (_, k) => <span key={`s${k}`} />)}
         {Array.from({ length: days }, (_, k) => (
-          <span key={k} className="grid place-items-center" style={{ height: px(16), borderRadius: 99, ...(k + 1 === now.getDate() && { background: accent, color: bg, fontWeight: 600 }) }}>{k + 1}</span>
+          <span key={k} data-today={k + 1 === now.getDate() || undefined} className="grid place-items-center" style={{ height: px(16), borderRadius: 99, ...(k + 1 === now.getDate() && { background: accent, color: bg, fontWeight: 600 }) }}>{k + 1}</span>
         ))}
       </div>
     </div>
