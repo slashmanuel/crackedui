@@ -40,8 +40,8 @@ function KeyPanel() {
       <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Add your Claude key to use the real AI"}</summary>
       <form onSubmit={save} className="mt-3 space-y-3">
         <label className="block text-[12px] text-ink-3">Claude API key
-          <input type="password" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" spellCheck={false} placeholder={key ? "Saved. Paste a new one to replace it" : "sk-ant-..."}
-            className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-accent" />
+          <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" spellCheck={false} placeholder={key ? "Saved. Paste a new one to replace it" : "sk-ant-..."}
+            className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-[13px] text-ink outline-none [-webkit-text-security:disc] placeholder:text-ink-3 focus:border-accent" />{/* dots without a password field, so the browser never offers to save the key */}
         </label>
         <label className="block text-[12px] text-ink-3">Model
           <select value={pick} onChange={(e) => setPick(e.target.value as ModelId)} className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-[13px] text-ink outline-none focus:border-accent">

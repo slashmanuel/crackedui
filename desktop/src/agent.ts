@@ -121,7 +121,7 @@ export function think(raw: string): (() => Reply) | Promise<() => Reply> {
     try {
       const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded on the first Claude message, not with the app
       A = Anthropic;
-      const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 }); // the person's own key, in their own app
+      const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 60_000 }); // a stalled connection frees the chat after a minute // the person's own key, in their own app
       const msg = await client.beta.messages.create({
         model, max_tokens: 16000, output_config: { effort: "low" }, system: SYSTEM, tools: TOOLS, tool_choice: { type: "auto" },
         messages: [...history, { role: "user", content }],
