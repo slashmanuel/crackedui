@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Globe, Search } from "lucide-react";
 import { FONT, place } from "./frame";
@@ -23,11 +23,14 @@ export function matches(names: string[], q: string, n: number): number[] {
 export function LauncherWindow() {
   const [t] = useState(savedParts), l = t && partOf(t, "launcher");
   const [names, setNames] = useState<string[] | null>(null), [q, setQ] = useState(""), [at, setAt] = useState(0), [say, setSay] = useState("");
-  useEffect(() => { invoke<string[]>("find_apps").then(setNames, (e) => { setNames([]); setSay(`The Start menu couldn't be read: ${String(e)}`); }); }, []);
-  useEffect(() => { // clicking anywhere else puts it away, as Windows' own search does
-    const away = () => invoke("hide_launcher").catch(() => {});
-    addEventListener("blur", away);
-    return () => removeEventListener("blur", away);
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const read = () => invoke<string[]>("find_apps").then((n) => { setNames(n); setSay(""); }, (e) => { setNames((was) => was ?? []); setSay(`The Start menu couldn't be read: ${String(e)}`); });
+    read();
+    // the hotkey calls this as it shows the window (src-tauri/src/launcher.rs, toggle): the page stays loaded, so it opens at once
+    // with an empty search; the list is read again behind it, keeping the last one meanwhile (clicking elsewhere hides it in Rust)
+    (window as { launcherReset?: () => void }).launcherReset = () => { setQ(""); setAt(0); setSay(""); box.current?.focus(); read(); };
+    return () => { delete (window as { launcherReset?: () => void }).launcherReset; };
   }, []);
   const found = useMemo(() => (names && l ? matches(names, q, l.props.results) : []), [names, q, l]);
   if (!t || !l) return null;
@@ -44,7 +47,7 @@ export function LauncherWindow() {
       }}>
         <label style={{ display: "flex", alignItems: "center", gap: 10, height: 48, padding: "0 12px", borderRadius: r, background: `${text}0f` }}>
           <Search aria-hidden style={{ width: 18, height: 18, flex: "none", color: accent }} />
-          <input autoFocus value={q} placeholder="Search apps" aria-label="Search apps" role="combobox" aria-expanded={rows > 0} aria-controls="found"
+          <input ref={box} autoFocus value={q} aria-autocomplete="list" placeholder="Search apps" aria-label="Search apps" role="combobox" aria-expanded={rows > 0} aria-controls="found"
             aria-activedescendant={rows ? `found-${sel}` : undefined}
             onChange={(e) => { setQ(e.target.value); setAt(0); }}
             onKeyDown={(e) => {
@@ -69,10 +72,10 @@ export function LauncherWindow() {
               <span style={{ fontSize: 14, opacity: 0.85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Search the web for "{q.trim()}"</span>
             </div>
           )}
-          <p role="status" style={{ margin: "0 10px", fontSize: 13, opacity: 0.75, lineHeight: "28px" }}>
-            {say || (names === null ? "Reading your Start menu…" : q.trim() && !found.length ? `No app called "${q.trim()}"` : "")}
-          </p>
         </div>
+        <p role="status" style={{ margin: "0 10px", fontSize: 13, opacity: 0.75, lineHeight: "28px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={say || undefined}>
+          {say || (names === null ? "Reading your Start menu…" : q.trim() && !found.length ? `No app called "${q.trim()}"` : "")}
+        </p>
       </div>
     </div>
   );

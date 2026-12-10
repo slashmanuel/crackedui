@@ -66,6 +66,10 @@ pub fn run() {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
                 w.app_handle().exit(0);
             }
+            // the launcher goes away when you click anywhere else, as Windows' own search does; done here, it works mid-load too
+            if w.label() == launcher::LABEL && matches!(e, tauri::WindowEvent::Focused(false)) {
+                let _ = w.hide();
+            }
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -182,7 +182,9 @@ function islandWords(t: Theme) {
 function launcherWords(t: Theme) {
   const l = t.components.find((c) => c.type === "launcher");
   if (l?.type !== "launcher") return "This theme has none";
-  return `${HOTKEY[l.props.hotkey]} finds the apps in your Start menu${l.props.webSearch ? " and searches the web with Bing" : ""}`;
+  // the key is taken from every app while CrackedUI is open: say what that costs
+  const loses = { "alt+space": "opening a window's menu", "ctrl+space": "what it does in your other apps", "ctrl+alt+space": "", "win+shift+space": "switching back to your last keyboard language" }[l.props.hotkey];
+  return `${HOTKEY[l.props.hotkey]} finds the apps in your Start menu${l.props.webSearch ? " and searches the web with Bing" : ""}${loses ? `. While CrackedUI is open, it stops ${loses}` : ""}`;
 }
 
 /** What the clock and widgets row says. */

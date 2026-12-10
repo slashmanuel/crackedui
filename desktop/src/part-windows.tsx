@@ -71,7 +71,8 @@ export async function showParts(t: Theme): Promise<string> {
 export function launcherWindow(l: LauncherComponent, area: Area): Rect {
   return anchored(l.frame, l.props.width, launcherHeight(l), area);
 }
-export const launcherHeight = (l: LauncherComponent) => 10 + 48 + 8 + l.props.results * 40 + (l.props.webSearch ? 44 : 0) + 10;
+// padding, the search box, the gap, the rows, the web row (40 + 4 margin + 1 line), one status line, padding
+export const launcherHeight = (l: LauncherComponent) => 10 + 48 + 8 + l.props.results * 40 + (l.props.webSearch ? 45 : 0) + 28 + 10;
 export async function hideParts() {
   localStorage.removeItem(PARTS_KEY);
   localStorage.removeItem(AREA_KEY);

@@ -37,19 +37,20 @@ pub async fn set_launcher(app: AppHandle, hot: State<'_, Hot>, hotkey: Option<St
     // the window is made now, hidden, so the hotkey shows it at once
     dock::put(&app, &hot, LABEL, place, Some(Place { x: 0.0, y: 0.0, w: place.w, h: place.h }), true)?;
     hide_launcher(app.clone())?;
-    keys.register(s).map_err(|e| format!("{key} is taken by another app: {e}"))
+    keys.register(s).map_err(|e| format!("couldn't take {key}: Windows or another app uses it ({e})"))
 }
 
-/// The hotkey was pressed: the launcher shows, ready to type into, or goes away if it was up.
+/// The hotkey was pressed: the launcher shows, empty and ready to type into; pressed again it goes away. One that's up but lost
+/// the keyboard (Windows can refuse the focus) gets it back instead. The page stays loaded, so nothing typed at once is lost.
 pub fn toggle(app: &AppHandle) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
-    if w.is_visible().unwrap_or(false) {
+    if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) {
         let _ = w.hide();
-    } else {
-        let _ = w.eval("location.reload()"); // a fresh, empty search each time
-        let _ = w.show();
-        let _ = w.set_focus();
+        return;
     }
+    let _ = w.eval("window.launcherReset?.()"); // src/launcher-window.tsx: an empty search, the app list read again
+    let _ = w.show();
+    let _ = w.set_focus();
 }
 
 #[tauri::command]
@@ -61,8 +62,9 @@ pub fn hide_launcher(app: AppHandle) -> Result<(), String> {
 }
 
 /// The names of the apps in your Start menu, yours and the ones for everyone on this PC, A to Z.
+// async, so reading a big Start menu never stalls the other windows
 #[tauri::command]
-pub fn find_apps(apps: State<Apps>) -> Result<Vec<String>, String> {
+pub async fn find_apps(apps: State<'_, Apps>) -> Result<Vec<String>, String> {
     let mut found: Vec<(String, PathBuf)> = Vec::new();
     for root in ["ProgramData", "APPDATA"].iter().filter_map(|v| std::env::var_os(v)) {
         walk(&Path::new(&root).join(r"Microsoft\Windows\Start Menu\Programs"), 0, &mut found);
@@ -82,7 +84,8 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
             walk(&p, depth + 1, found);
         } else if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")) {
             let name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            if !name.is_empty() && !name.to_lowercase().contains("uninstall") {
+            // "Uninstall X" shortcuts, not apps such as Revo Uninstaller
+            if !name.is_empty() && !name.to_lowercase().starts_with("uninstall") {
                 found.push((name, p));
             }
         }

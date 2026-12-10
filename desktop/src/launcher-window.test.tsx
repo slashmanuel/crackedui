@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ThemeSchema, type LauncherComponent, type Theme } from "./schema/theme";
 import every from "../resources/theme-fixtures/valid/format-7-every-part.json";
 
@@ -68,6 +68,24 @@ describe("finding an app", () => {
     expect(await screen.findByText("that app isn't in the Start menu any more")).toBeTruthy();
     fireEvent.keyDown(box, { key: "Escape" });
     expect(tauri.calls.map(([c]) => c)).toContain("hide_launcher");
+  });
+});
+
+describe("pressing the hotkey again", () => {
+  it("opens an empty search at once, without reloading, and reads the Start menu again behind it", async () => {
+    const box = await open();
+    fireEvent.change(box, { target: { value: "paint" } });
+    tauri.calls = [];
+    act(() => { (window as { launcherReset?: () => void }).launcherReset!(); }); // what src-tauri/src/launcher.rs runs on the hotkey
+    expect((box as HTMLInputElement).value).toBe("");
+    expect(document.activeElement).toBe(box);
+    expect(tauri.calls.map(([c]) => c)).toEqual(["find_apps"]);
+    expect(screen.queryByText("Reading your Start menu…")).toBeNull(); // the last list stays while the new one is read
+  });
+
+  it("the status line sits outside the list, where screen readers read it", async () => {
+    await open();
+    expect(screen.getByRole("status").closest('[role="listbox"]')).toBeNull();
   });
 });
 

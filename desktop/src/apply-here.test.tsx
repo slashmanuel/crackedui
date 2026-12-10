@@ -154,6 +154,15 @@ describe("Apply to my PC, the dock", () => {
     expect(JSON.stringify(localStorage.getItem("crackedui.dock"))).not.toContain("notepad");
   });
 
+  it("in the app, the launcher row says which key it takes from other apps", async () => {
+    tauri.app = true;
+    const every = (await import("../resources/theme-fixtures/valid/format-7-every-part.json")).default;
+    const { ThemeSchema } = await import("./schema/theme");
+    (await import("./theme-state")).useDraft.getState().edit((d) => { Object.assign(d, ThemeSchema.parse(structuredClone(every))); });
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByText("Alt + Space finds the apps in your Start menu. While CrackedUI is open, it stops opening a window's menu")).toBeTruthy();
+  });
+
   it("on the website, the dock needs the app", async () => {
     await at("/apply", "Apply to my PC");
     expect(screen.getAllByText("Needs the CrackedUI app")).toHaveLength(4); // the dock, island, clock and widgets, launcher
