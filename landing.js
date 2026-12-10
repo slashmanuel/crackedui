@@ -871,7 +871,7 @@ const agentChat = (() => {
 
 /* ---------- cursor: the pointer itself is a small glass cloud ----------
    It sits centred on the pointer (the click lands where the cloud is); it leans and looks the way you move,
-   grows a little and squints over anything clickable, squishes while pressed and puffs on click.
+   grows a little and squints over anything clickable, squishes while pressed and puffs on click, and leaves a soft cloud trail.
    Mouse and trackpad only; touch, pens and reduced motion keep the system cursor. Text fields keep the I-beam. */
 (() => {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches || RM()) return;
@@ -890,6 +890,23 @@ const agentChat = (() => {
     document.body.append(cur);
     Object.assign(r, p); document.documentElement.classList.add('has-cursor');
   }
+  // the trail: soft puffs peel off behind the cloud as it moves, drift on with a little of its speed, rise like cloud in a
+  // slow wind and dissolve. A pool of 16 reused divs, transform and opacity only.
+  const WISPS = 16, wisps = [], cl = (v, m) => Math.max(-m, Math.min(m, v));
+  let wi = 0, lx = 0, ly = 0;
+  function wisp() {
+    const vx = r.vx, vy = r.vy, sp = Math.hypot(vx, vy);
+    if (sp < 120) return; // a slow nudge leaves no trail
+    let d = wisps[wi];
+    if (!d) { d = wisps[wi] = document.createElement('div'); d.className = 'cur-wisp'; d.setAttribute('aria-hidden', 'true'); document.body.append(d); }
+    wi = (wi + 1) % WISPS;
+    d.getAnimations().forEach((a) => a.cancel());
+    const ux = vx / sp, uy = vy / sp, j = (Math.random() - 0.5) * 9, s = Math.min(1.25, 0.65 + sp / 3000), tilt = (Math.random() - 0.5) * 0.6;
+    const x = p.x - ux * 13 - uy * j, y = p.y - uy * 13 + ux * j; // behind the tail, a little to either side
+    d.animate([{ transform: `translate3d(${x}px, ${y}px, 0) rotate(${tilt}rad) scale(${s * 0.5})`, opacity: 0.9 },
+      { transform: `translate3d(${x + cl(vx * 0.05, 36) + 5}px, ${y + cl(vy * 0.05, 36) - 14}px, 0) rotate(${tilt * 1.6}rad) scale(${s * 1.5})`, opacity: 0 }],
+      { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
   const paintVis = () => { cur.style.opacity = on && !text ? '' : '0'; };
   function show(v) { if (on === v) return; on = v; paintVis(); }
   function frame(now) {
@@ -899,7 +916,6 @@ const agentChat = (() => {
     r.vs += (GROW.k * (ts - r.s) - GROW.c * r.vs) * dt;
     r.x += r.vx * dt; r.y += r.vy * dt; r.s += r.vs * dt;
     const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 5000, 0.14), lean = Math.max(-0.22, Math.min(0.22, r.vx / 3200));
-    const cl = (v, m) => Math.max(-m, Math.min(m, v));
     cur.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${lean}rad) scale(${r.s * (1 + st)}, ${r.s * (1 - st * 0.6)})`; // centred on the pointer
     eyes.style.transform = `translate(${cl(r.vx / 300, 3)}px, ${cl(r.vy / 300, 2.4)}px)`; // looking where it is going
     const still = speed < 2 && Math.abs(p.x - r.x) < 0.3 && Math.abs(p.y - r.y) < 0.3 && Math.abs(ts - r.s) < 0.002 && Math.abs(r.vs) < 0.01;
@@ -915,6 +931,7 @@ const agentChat = (() => {
     p.x = e.clientX; p.y = e.clientY;
     if (!cur) build(); else document.documentElement.classList.add('has-cursor');
     show(true); aim(e.target); kick();
+    if (Math.hypot(p.x - lx, p.y - ly) > 18) { if (!text) wisp(); lx = p.x; ly = p.y; }
   }, { passive: true });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && cur) { down = true; kick(); } }, { passive: true });
   addEventListener('pointerup', (e) => {
