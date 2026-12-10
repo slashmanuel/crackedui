@@ -195,11 +195,11 @@ function dockWords(t: Theme, opened: boolean) {
   return `On top of your windows, ${opened && d.props.pinned.length ? "without the file's pinned apps" : n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`}${d.props.magnify ? ", grows under the pointer" : ""}`;
 }
 
-/** What the island row says. It reads the battery; the music and volume aren't read from Windows yet. */
+/** What the island row says. On your PC it shows the battery, what's playing and the volume as Windows reports them. */
 function islandWords(t: Theme) {
   const i = t.components.find((c) => c.type === "island");
   if (i?.type !== "island") return "This theme has none";
-  return `On top of your windows${i.props.shows.some((k) => k !== "battery") ? ", without music or volume for now" : ""}`;
+  return "On top of your windows";
 }
 
 /** What the launcher row says: its hotkey, and where its web search goes. */

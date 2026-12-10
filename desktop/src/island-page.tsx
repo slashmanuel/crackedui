@@ -15,8 +15,8 @@ import { VOLUME_START } from "./desktop-play";
  */
 const link = (t: Theme, name: string, own: string) => (name in t.designTokens.color ? `{color.${name}}` : own);
 const SHOWS: Record<IslandComponent["props"]["shows"][number], { label: string; hint: string; icon: typeof Music2 }> = {
-  media: { label: "Music", hint: "says Nothing playing when pointed at, until the desktop app can read what's playing", icon: Music2 },
-  volume: { label: "Volume", hint: "grows when you scroll the volume icon on the taskbar", icon: Volume2 },
+  media: { label: "Music", hint: "on your PC: shows the song for a moment when it changes, and a click plays or pauses", icon: Music2 },
+  volume: { label: "Volume", hint: "grows when the volume changes", icon: Volume2 },
   battery: { label: "Battery", hint: "grows when charging starts or stops, or the level gets low", icon: BatteryMedium },
 };
 
@@ -106,5 +106,5 @@ export function IslandInspector({ t, edit }: { t: Theme; edit: Edit }) {
 
 export const IslandPage = () => (
   <PartPage id="island" title="Island" Inspector={IslandInspector} about="A small pill at the top of the screen that grows for a moment when the volume or battery changes."
-    notes={["Point at the pill in the preview to see it grow. Scroll the volume icon in View full size to see it show the level.", "Music says Nothing playing for now. The desktop app will read what's really playing."]} />
+    notes={["Point at the pill in the preview to see it grow. Scroll the volume icon in View full size to see it show the level.", "After you apply the theme, the pill shows what Windows says is playing and the speakers' volume. In the preview it only pretends."]} />
 );

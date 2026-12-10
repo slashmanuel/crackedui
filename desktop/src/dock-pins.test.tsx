@@ -61,6 +61,33 @@ describe("pinning apps to the dock", () => {
     expect(pins()).toEqual(["Notepad", "Paint"]);
   });
 
+  it("never holds more than 24 apps, even when one taken off is ticked back", async () => {
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: "Add an app" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Notepad" }));
+    // fill the dock to 24 with made-up apps, past what the search offers
+    const more = Array.from({ length: 23 }, (_, i) => ({ name: `App ${i}`, path: String.raw`C:\Apps\app${i}.lnk` }));
+    cleanup();
+    let full!: Theme;
+    function Full() {
+      const [t, setT] = useState(() => { const d = structuredClone(latest); dockOf(d).props.pinned = [...dockOf(d).props.pinned, ...more]; return d; });
+      full = t;
+      return <DockPins t={t} edit={(fn) => setT((p) => { const d = structuredClone(p); fn(d); return d; })} />;
+    }
+    render(<Full />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Notepad" })); // 23 now
+    fireEvent.click(screen.getByRole("button", { name: "Add an app" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Paint" })); // 24 again
+    expect(document.activeElement).toBe(screen.getByRole("searchbox")); // focus back on the search, not lost
+    expect((screen.getByRole("checkbox", { name: "Notepad" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Spotify" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(dockOf(full).props.pinned).toHaveLength(24);
+    const r = checkTheme(full);
+    expect(r.ok ? "" : JSON.stringify(r)).toBe("");
+  });
+
   it("says when the Start menu can't be read, and lets you try again", async () => {
     fail = true;
     render(<Host />);

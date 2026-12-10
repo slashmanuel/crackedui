@@ -78,7 +78,8 @@ mod imp {
             "next" => s.TrySkipNextAsync()?.get()?,
             _ => s.TrySkipPreviousAsync()?.get()?,
         };
-        if done { Ok(()) } else { Err(windows::Win32::Foundation::E_FAIL.into()) // the app said no }
+        // false: the app said no
+        if done { Ok(()) } else { Err(windows::Win32::Foundation::E_FAIL.into()) }
     }
 
     pub fn volume() -> Result<Loudness> {

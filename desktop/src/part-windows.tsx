@@ -70,8 +70,8 @@ export async function showParts(t: Theme): Promise<string> {
   const said: string[] = [];
   const run = (name: string, p: Promise<unknown>) => p.catch((e) => { said.push(`The ${name} didn't show: ${String(e)}.`); });
   const iw = isle && islandWindow(isle, area);
-  // an island that doesn't grow on hover takes no pointer at all
-  await run("island", iw ? invoke("show_part", { part: "island", place: iw.place, ...(isle.props.expandOnHover && { inside: iw.inside }) }) : invoke("hide_part", { part: "island" }));
+  // an island takes the pointer over its pill when it grows on hover, or when a click there plays or pauses the music
+  await run("island", iw ? invoke("show_part", { part: "island", place: iw.place, ...((isle.props.expandOnHover || isle.props.shows.includes("media")) && { inside: iw.inside }) }) : invoke("hide_part", { part: "island" }));
   await run("clock and widgets", desk ? invoke("show_part", { part: "desk", place: { x: 0, y: 0, w: area.w, h: area.h }, ...deskHot(kept, area) }) : invoke("hide_part", { part: "desk" }));
   const l = partOf(kept, "launcher");
   await run("launcher", invoke("set_launcher", l ? { hotkey: l.props.hotkey, place: launcherWindow(l, area) } : {}));

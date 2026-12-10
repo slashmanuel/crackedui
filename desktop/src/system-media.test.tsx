@@ -5,13 +5,13 @@ const calls: { cmd: string; args?: unknown }[] = [];
 let song: { title: string; artist: string; playing: boolean } | null = null, loud = { level: 40, muted: false };
 vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => true,
-  invoke: async (cmd: string, args?: unknown) => { calls.push({ cmd, args }); return cmd === "media_now" ? song : cmd === "volume_now" ? loud : null; },
+  invoke: async (cmd: string, args?: unknown) => { calls.push({ cmd, args }); return cmd === "media_now" ? song : cmd === "volume_now" ? loud : cmd === "work_area" ? { w: 1920, h: 1032 } : null; },
 }));
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
 const { IslandView } = await import("./island-draw");
 const { WidgetView } = await import("./widgets-draw");
-const { deskHot } = await import("./part-windows");
+const { deskHot, showParts } = await import("./part-windows");
 const { freshIsland } = await import("./island-page");
 const { templateById } = await import("./theme-state");
 const media = await import("./system-media");
@@ -76,6 +76,13 @@ describe("music and volume on the desktop", () => {
     await settle();
     expect(pill.dataset.state).toBe("volume");
     expect(pill.textContent).toContain("75");
+  });
+
+  it("an island that shows music takes clicks on its pill even when it doesn't grow on hover", async () => {
+    const still = (shows: ("media" | "volume" | "battery")[]) => ({ ...t, components: [...t.components.filter((c) => c.type !== "island"), { ...island, props: { ...island.props, expandOnHover: false, shows } }] });
+    const inside = async (shows: ("media" | "volume" | "battery")[]) => { calls.length = 0; await showParts(still(shows) as never); return (calls.find((c) => c.cmd === "show_part" && (c.args as { part: string }).part === "island")!.args as { inside?: unknown }).inside; };
+    expect(await inside(["media", "volume"])).toBeTruthy();
+    expect(await inside(["volume"])).toBeUndefined(); // nothing to click for: every click goes through
   });
 
   it("the desk takes the pointer over the music widget only", () => {

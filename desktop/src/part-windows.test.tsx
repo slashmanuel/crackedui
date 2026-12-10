@@ -93,9 +93,9 @@ describe("the part windows' pages", () => {
     expect(pill.dataset.state).toBe("rest");
   });
 
-  it("an island that doesn't grow on hover takes no pointer, so every click goes through", async () => {
+  it("an island that doesn't grow on hover and shows no music takes no pointer, so every click goes through", async () => {
     const { showParts } = await import("./part-windows");
-    const t = withIsland(); island(t)!.props.expandOnHover = false;
+    const t = withIsland(); island(t)!.props.expandOnHover = false; island(t)!.props.shows = ["volume", "battery"];
     await showParts(t);
     expect(tauri.calls.find(([c, a]) => c === "show_part" && a.part === "island")![1]).not.toHaveProperty("inside");
   });
