@@ -58,7 +58,7 @@ describe("Marketplace and Profile", () => {
     await at("/profile", "Profile");
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
-    expect(screen.getByText("No. The AI in Describe it needs premium.")).toBeTruthy();
+    expect(screen.getByText("No. Cloudy Premium adds AI that makes wallpapers, icons and themes.")).toBeTruthy();
   });
 
   it("a profile link that isn't a real id shows no one, without asking the server", async () => {
@@ -68,16 +68,50 @@ describe("Marketplace and Profile", () => {
   });
 });
 
-describe("Describe it and premium", () => {
-  it("keeps the phrase helper free and says where the account stands for the AI", async () => {
+describe("Cloudy Premium and the account", () => {
+  const send = (text: string) => {
+    fireEvent.change(screen.getByLabelText("Describe your desktop"), { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  };
+  it("the chat works without an account; asking it to make something leads to an account, then a subscription", async () => {
     await ready(null);
-    await at("/ai", "Describe it");
-    expect(screen.getByRole("textbox", { name: "Describe your desktop" })).toBeTruthy(); // free for everyone
-    expect(screen.getByText("Sign in on your Profile to see whether your account has premium.")).toBeTruthy();
+    await at("/ai", "Cloudy Agent");
+    send("dock on the left");
+    expect(screen.getAllByText("The dock is on the left now.")[0]).toBeTruthy(); // free, no account
+    send("generate a forest wallpaper");
+    expect(screen.getAllByText(/isn't open yet\. A free account now gets you ready for it\./)[0]).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Cloudy Premium" })); // the button under that reply
+    expect(screen.getByRole("link", { name: "Create an account or sign in" }).getAttribute("href")).toBe("/profile");
+    expect(screen.getByText("After you have an account. Subscriptions aren't open yet.")).toBeTruthy();
+    cleanup();
+    await ready({ premium: false, name: "Sam" });
+    await at("/ai", "Cloudy Agent");
+    fireEvent.click(screen.getByRole("button", { name: /^Switch to Cloudy Premium/ }));
+    expect(screen.getByText("Signed in as Sam.")).toBeTruthy();
+    expect(screen.getByText("Subscriptions aren't open yet.")).toBeTruthy();
     cleanup();
     await ready({ premium: true, name: "Sam" });
-    await at("/ai", "Describe it");
-    expect(screen.getByText("Your account has premium, so the AI will be yours when it's built.")).toBeTruthy();
+    await at("/ai", "Cloudy Agent");
+    fireEvent.click(screen.getByRole("button", { name: /^Cloudy Premium/ }));
+    expect(screen.getByText("Your subscription is active.")).toBeTruthy();
+    expect(screen.getByText(/opens when the AI server is switched on/)).toBeTruthy();
+  });
+
+  it("without a server, premium says it isn't open and the rest keeps working", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "");
+    await at("/ai", "Cloudy Agent");
+    send("draw me an icon");
+    expect(screen.getAllByText(/will be Cloudy Premium, and it isn't open yet\. Everything else here works without an account\./)[0]).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Cloudy Premium" }));
+    expect(screen.getByText("Accounts open when the CrackedUI server is switched on.")).toBeTruthy();
+  });
+
+  it("posting points to an account; the Marketplace link opens it", async () => {
+    await ready(null);
+    await at("/ai", "Cloudy Agent");
+    send("publish my theme");
+    expect(screen.getAllByText(/Posting a theme or joining the community needs a free account/)[0]).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Marketplace" }).getAttribute("href")).toBe("/market");
   });
 
   it("deleting the account waits until the email is typed out", async () => {

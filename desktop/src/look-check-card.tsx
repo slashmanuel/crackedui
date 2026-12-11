@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, CircleAlert } from "lucide-react";
 import { useDraft } from "./theme-state";
 import { useWallUrl } from "./pictures";
@@ -16,23 +16,33 @@ import { combo } from "./keys";
 type Pixels = ImageData | null | "reading";
 
 /** The wallpaper at a tenth of the size, read again only when the picture, how it fits, or the colour behind it changes. */
+let lastScreen: { key: string; px: ImageData | null } | undefined; // coming back to the Dashboard reuses it instead of reading again
 function useScreen(t: Theme): Pixels {
   const url = useWallUrl(t), key = JSON.stringify([url, t.displays[0].wallpaper.fit, t.designTokens.color.background]);
-  const [out, setOut] = useState<Pixels>("reading");
+  const [out, setOut] = useState<Pixels>(() => (lastScreen?.key === key ? lastScreen.px : "reading"));
   useEffect(() => {
+    if (lastScreen?.key === key) return setOut(lastScreen.px);
     let live = true;
     setOut("reading");
-    screenPixels(t, url).then((s) => live && setOut(s), () => live && setOut(null));
+    const keep = (px: ImageData | null) => { lastScreen = { key, px }; if (live) setOut(px); };
+    screenPixels(t, url).then(keep, () => live && setOut(null));
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key holds everything the pixels depend on
   return out;
+}
+/** Tests fake a different picture for the same theme; the app never needs this. */
+export const forgetLook = () => { lastScreen = undefined; lastLook = undefined; };
+/** The checks and the picture's accents for one theme on one screen; the last answer is kept for the next visit. */
+let lastLook: { draft: Theme; pixels: ImageData | null; found: ReturnType<typeof findings>; accents: ReturnType<typeof wallAccents> } | undefined;
+function look(draft: Theme, pixels: ImageData | null) {
+  if (lastLook?.draft !== draft || lastLook.pixels !== pixels) lastLook = { draft, pixels, found: findings(draft, pixels), accents: pixels ? wallAccents(draft, pixels) : [] };
+  return lastLook;
 }
 
 export function LookCheck() {
   const draft = useDraft((s) => s.draft), edit = useDraft((s) => s.edit);
   const screen = useScreen(draft), pixels = screen === "reading" ? null : screen;
-  const found = useMemo(() => findings(draft, pixels), [draft, pixels]);
-  const accents = useMemo(() => (pixels ? wallAccents(draft, pixels) : []), [draft, pixels]), names = swatchNames(accents);
+  const { found, accents } = look(draft, pixels), names = swatchNames(accents);
   const dock = draft.components.find((c): c is DockComponent => c.type === "dock"), accent = dock ? resolve(draft, dock.style.accent) : draft.designTokens.color.accent;
   const heading = useRef<HTMLHeadingElement>(null);
   // what the last press did, for the status line; it belongs to the theme it was said about, so any other change clears it

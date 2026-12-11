@@ -220,6 +220,71 @@ describe("the cloud on every page", () => {
       fireEvent.scroll(document.querySelector("main")!);
       await act(() => new Promise((r) => setTimeout(r, 50)));
       expect(cloud.hasAttribute("data-duck")).toBe(true);
+      // a page opening waits until it has settled, so the check never slows the frame the new page appears in
+      let calls = 0;
+      doc.elementsFromPoint = () => { calls++; return under; };
+      act(() => { document.querySelector("main")!.append(document.createElement("p")); });
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(calls).toBe(0);
+      await act(() => new Promise((r) => setTimeout(r, 200)));
+      expect(calls).toBeGreaterThan(0);
     } finally { doc.elementsFromPoint = had; vi.unstubAllGlobals(); }
+  });
+});
+
+describe("the rest of the app, from the chat", () => {
+  it("changes the taskbar, corners, font, light or dark and dock magnification, and the theme stays valid", () => {
+    const radius = { ...draft().designTokens.radius };
+    expect(answer("rounder corners").say).toBe("Rounder corners.");
+    for (const k in radius) expect(draft().designTokens.radius[k]).toBe(Math.min(48, radius[k] + 6));
+    expect(answer("square corners").say).toBe("Square corners.");
+    expect(Object.values(draft().designTokens.radius).every((v) => v === 0)).toBe(true);
+    expect(answer("use a serif font").say).toBe("The font is serif now.");
+    expect(Object.values(draft().designTokens.typography).every((f) => f === "serif")).toBe(true);
+    expect(answer("dark mode").say).toMatch(/^Dark for Windows and apps/);
+    expect(draft().system?.appearance).toEqual({ windows: "dark", apps: "dark" });
+    expect(answer("dock magnification").say).toBe("Dock icons grow under the pointer.");
+    expect(dock().type === "dock" && dock().props.magnify).toBe(150);
+    expect(answer("no dock magnification").say).toBe("Dock icons stay still under the pointer.");
+    const bar = answer("taskbar on top");
+    if (draft().components.some((c) => c.type === "taskbar")) {
+      expect(bar.say).toBe("The taskbar is at the top now.");
+    } else expect(bar).toMatchObject({ go: "taskbar", changed: false });
+    expect(checkTheme(draft())).toMatchObject({ ok: true });
+  });
+
+  it("offers the page for anything it can't change itself, and premium for making new things", () => {
+    const before = draft();
+    expect(answer("open the cursor page")).toMatchObject({ go: "cursor", changed: false });
+    expect(answer("change my mouse pointer")).toMatchObject({ go: "cursor" });
+    expect(answer("add a weather widget")).toMatchObject({ go: "widgets" });
+    expect(answer("desktop shortcuts")).toMatchObject({ go: "shortcuts" });
+    expect(answer("can I apply it?")).toMatchObject({ go: "apply" });
+    expect(answer("generate a forest wallpaper")).toMatchObject({ premium: true, changed: false });
+    expect(answer("how do I get premium")).toMatchObject({ premium: true });
+    expect(answer("make my wallpaper blue").premium).toBeUndefined(); // an edit, not a request to make one
+    expect(answer("make a wallpaper")).toMatchObject({ premium: true });
+    expect(answer("an ai wallpaper please")).toMatchObject({ premium: true });
+    expect(answer("does this work on windows?").go).toBeUndefined(); // "windows" alone isn't the Window style page
+    expect(answer("where do I start?").go).toBeUndefined();
+    expect(answer("open the start menu")).toMatchObject({ go: "start" });
+    expect(draft()).toBe(before);
+  });
+
+  it("reads edits that sound like requests to make something, and negations, the way they're meant", () => {
+    expect(answer("paint the icons pink")).toMatchObject({ changed: true });
+    expect(draft().designTokens.color.accent).toBe("#ff5fa2");
+    expect(answer("make me a dark theme").say).toMatch(/^Dark for Windows/);
+    expect(answer("make some icons bigger")).toMatchObject({ changed: true });
+    expect(answer("no dark mode").say).toMatch(/^Light for Windows/);
+    expect(answer("don't use dark mode").say).toMatch(/^Light for Windows/);
+    const before = { ...draft().designTokens.radius };
+    expect(answer("less round corners").say).toBe("Sharper corners.");
+    for (const k in before) expect(draft().designTokens.radius[k]).toBe(Math.max(0, before[k] - 6));
+    answer("square corners");
+    expect(answer("sharper corners").say).toBe("The corners are already as square as they go.");
+    const font = { ...draft().designTokens.typography };
+    expect(answer("don't use a serif font").changed).toBe(false);
+    expect(draft().designTokens.typography).toEqual(font);
   });
 });

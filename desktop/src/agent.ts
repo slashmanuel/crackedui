@@ -139,7 +139,7 @@ const blockOf = (f: Attachment): Block => f.kind === "image" ? { type: "image", 
 /** live: false once the chat that asked has closed or moved on, so a late reply adds nothing to your pictures. */
 export function think(raw: string, files: Attachment[] = [], live: () => boolean = () => true): (() => Reply) | Promise<() => Reply> {
   const q = raw.trim().slice(0, 600), { key, model, history, hits } = useAgent.getState(), pics = files.filter((f) => f.kind === "image");
-  if (!key && files.length && !pics.length) return () => ({ say: "Reading files needs your Claude key. Add it on the Cloudy Agent page.", changed: false, via: "helper" });
+  if (!key && files.length && !pics.length) return () => ({ say: "I can't read files here. Reading them with AI will come with Cloudy Premium.", changed: false, via: "helper", premium: true });
   if (!key && pics.length) return (async () => { // the built-in helper can't see pictures, but it can make one the wallpaper
     const { assets: [a], trouble } = live() ? await keep(pics.slice(0, 1)) : { assets: [], trouble: "" };
     return () => {
@@ -147,7 +147,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
       useDraft.getState().edit((d) => setWallpaperTo(d, a));
       const more = q ? answer(q) : null;
       const unread = files.filter((f) => f.kind !== "image").map((f) => f.name);
-      return { say: `That's your wallpaper now.${more?.changed ? ` ${more.say}` : ""}${pics.length > 1 ? " I used the first picture." : ""}${unread.length ? ` Reading ${unread.join(", ")} needs your Claude key.` : ""}`, changed: true, via: "helper" };
+      return { say: `That's your wallpaper now.${more?.changed ? ` ${more.say}` : ""}${pics.length > 1 ? " I used the first picture." : ""}${unread.length ? ` I can't read ${unread.join(", ")} here; reading files with AI will come with Cloudy Premium.` : ""}`, changed: true, via: "helper" };
     };
   })();
   if (!key) return () => ({ ...answer(q), via: "helper" });

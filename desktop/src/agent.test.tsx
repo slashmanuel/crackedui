@@ -23,6 +23,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 });
 
 import { forgetKey, runCalls, saveKey, useAgent } from "./agent";
+import { KeyPanel } from "./ai";
 
 const KEY = "sk-ant-test-0000000000000000000000000000"; // made up
 const reply = (content: unknown[], stop = "tool_use") => ({ content, stop_reason: stop, usage: { input_tokens: 2000, output_tokens: 300 }, model: "claude-sonnet-5-5" });
@@ -59,6 +60,7 @@ describe("Cloudy Agent with your own Claude key", () => {
   it("asks Claude, applies its tool calls as one undo step, and shows what the reply cost", async () => {
     sdk.create = async () => reply([use("apply_template", { template: "arena" }), use("move_dock", { side: "left" }), use("set_accent", { color: "#FF5FA2" }), use("say", { message: "Arena with the dock on the left, in pink." })]);
     await openPage();
+    render(<KeyPanel />); // in Developer tools, for testing; the chat is the Cloudy Agent page's
     fireEvent.change(screen.getByLabelText("Claude API key"), { target: { value: KEY } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((screen.getByLabelText("Claude API key") as HTMLInputElement).value).toBe(""); // not left on screen

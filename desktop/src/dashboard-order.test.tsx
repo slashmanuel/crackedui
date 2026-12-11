@@ -17,6 +17,19 @@ const open = async (path: string) => {
 };
 
 describe("the Dashboard's order", () => {
+  it("opens without waiting for the template previews: the first draw holds same-size frames, the previews follow", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const { MemoryRouter } = await import("react-router");
+    const { Dashboard } = await import("./dashboard");
+    const first = new DOMParser().parseFromString(renderToString(<MemoryRouter><Dashboard /></MemoryRouter>), "text/html"); // the first draw only
+    const tiles = first.querySelectorAll("[data-tile]");
+    expect(tiles.length).toBeGreaterThan(0);
+    tiles.forEach((tile) => expect(tile.querySelector("[data-preview-later].aspect-video")).not.toBeNull());
+    await open("/dashboard");
+    await vi.waitFor(() => expect(document.querySelectorAll("[data-tile] figure").length).toBe(document.querySelectorAll("[data-tile]").length));
+    expect(document.querySelector("[data-preview-later]")).toBeNull();
+  });
+
   it("your theme, then the templates, then the details; What's inside folds on a narrow page and This computer is a line at the foot", async () => {
     await open("/dashboard");
     const theme = screen.getByRole("region", { name: "Midnight City" }), templates = screen.getByRole("region", { name: "Start from a template" });

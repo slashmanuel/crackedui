@@ -10,25 +10,29 @@ import { MOOD_HINT, MoodButtons } from "./moods-row";
 import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
 import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
+import { PremiumEntry, PremiumSheet, ReplyActions } from "./cloudy-premium";
 
 /*
  * The Cloudy Agent page: the cloud's own page, a chat like the website's agent (localhost:4433/app).
- * Without a key it's the built-in phrase helper; with the person's Claude key, Claude reads whole descriptions and
- * changes the theme through tools (agent.ts). Each message is one undo step, so the bar's Undo takes back everything it did.
+ * The built-in helper runs on this computer, free and with no account. Making new things with AI is Cloudy Premium
+ * (premium.ts). A Claude key, for testing only, lives in Developer tools (KeyPanel). Each message is one undo step.
  */
 const PHRASES: { part: string; items: string[] }[] = [
   { part: "Templates", items: ["Arena", "Cloud Nine", "Ink", "Lo-fi", "Midnight", "Study", "Surprise me"] },
   { part: "Dock", items: ["Dock on the left", "Dock on the bottom", "Bigger icons", "Smaller icons", "Hide the dock", "Keep the dock visible"] },
   { part: "Clock", items: ["Clock top right", "Clock in the middle", "12-hour clock", "24-hour clock", "No clock", "Show the clock"] },
   { part: "Colour", items: ["Make it pink", "Mint", "Amber", "Lavender", "#5fc8ff"] },
+  { part: "Look", items: ["Rounder corners", "Square corners", "Serif font", "Rounded font", "Dark mode", "Taskbar on top"] },
+  { part: "Pages", items: ["Open the cursor page", "Sounds", "Widgets", "Publish my theme"] },
 ];
-type Line = { id: number; who: "me" | "cloud"; text: string; cost?: string; files?: Sent[] };
+type Line = { id: number; who: "me" | "cloud"; text: string; cost?: string; files?: Sent[]; go?: string; premium?: boolean };
 let nextId = 1;
 
-function KeyPanel() {
+/** For testing the Claude mode with your own key; it sits in Developer tools, out of everyone else's way. */
+export function KeyPanel() {
   const key = useAgent((s) => s.key), model = useAgent((s) => s.model);
   const [draft, setDraft] = useState(""), [pick, setPick] = useState<ModelId>(model), [error, setError] = useState(""), [note, setNote] = useState("");
-  const [open, setOpen] = useState(!key); // opens itself only when there's no key; never snaps shut under your focus
+  const [open, setOpen] = useState(false);
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (key && !draft.trim()) { useAgent.setState({ model: pick }); setNote(`Now using ${modelName(pick)}.`); return; } // only the model changed
@@ -38,7 +42,7 @@ function KeyPanel() {
   };
   return (
     <details className="group rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Add your Claude key to use the real AI"}</summary>
+      <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Test Cloudy Agent with your own Claude key"}</summary>
       <form onSubmit={save} className="mt-3 space-y-3">
         <label className="block text-[12px] text-ink-3">Claude API key
           <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" spellCheck={false} placeholder={key ? "Saved. Paste a new one to replace it" : "sk-ant-..."}
@@ -63,7 +67,7 @@ function KeyPanel() {
 
 export function AiPage() {
   const m = byId("ai")!, t = useDraft((s) => s.draft), key = useAgent((s) => s.key), model = useAgent((s) => s.model);
-  const [log, setLog] = useState<Line[]>([]), [busy, setBusy] = useState(false);
+  const [log, setLog] = useState<Line[]>([]), [busy, setBusy] = useState(false), [premium, setPremium] = useState(false), [back, setBack] = useState(false);
   const input = useRef<HTMLInputElement>(null), list = useRef<HTMLOListElement>(null), alive = useRef(0);
   useEffect(() => () => { alive.current++; }, []); // leaving the page drops a reply still on its way
   useEffect(() => { list.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); }, [log, busy]);
@@ -79,7 +83,7 @@ export function AiPage() {
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       useDraft.getState().squash(from); // a message that did three things is one undo step
-      setLog((l) => [...l, { id: nextId++, who: "cloud" as const, text: r.say, cost: r.cost }].slice(-30));
+      setLog((l) => [...l, { id: nextId++, who: "cloud" as const, text: r.say, cost: r.cost, go: r.go, premium: r.premium }].slice(-30));
       setBusy(false);
     };
     const next = think(q, files, () => trip === alive.current);
@@ -92,7 +96,7 @@ export function AiPage() {
   return (
     <>
       <Header m={m}>
-        <p className="mt-0.5 max-w-[68ch] text-ink-2">Tell the cloud how you want your desktop. With your Claude key it reads whole descriptions; without one it knows short phrases.</p>
+        <p className="mt-0.5 max-w-[68ch] text-ink-2">Tell the cloud how you want your desktop. It runs on this computer and needs no account. Cloudy Premium adds AI that makes new wallpapers, icons and themes.</p>
       </Header>
       <div data-ai-stage className="@container space-y-4 px-8 py-6">
         <EditBar />
@@ -109,7 +113,7 @@ export function AiPage() {
                 <span data-cloud-seat className="size-11 shrink-0"><Cloud className="size-full drop-shadow-[0_4px_8px_rgba(0,0,0,.25)]" /></span>
                 <div className="min-w-0">
                   <h2 id="ai-chat" className="text-[13px] font-semibold text-ink-2">Chat with the cloud</h2>
-                  <p className="mt-0.5 text-[12px] text-ink-3">{key ? `Claude ${modelName(model)} on your key. Try “make it look like macOS with a dark theme”.` : "The built-in helper: short phrases, no account, no key."}</p>
+                  <p className="mt-0.5 text-[12px] text-ink-3">{key ? `Testing on your Claude key (${modelName(model)}).` : "Short phrases, on this computer. Nothing you type leaves it."}</p>
                 </div>
               </div>
               <ol ref={list} aria-label="Chat with the cloud" className="mt-3 flex max-h-[340px] flex-col gap-2 overflow-y-auto empty:hidden">
@@ -117,6 +121,7 @@ export function AiPage() {
                   <li key={l.id} className={`max-w-[88%] rounded-[16px] px-3 py-2 text-[13px] leading-snug ${l.who === "me" ? "self-end rounded-br-[6px] bg-accent-fill text-on-accent" : "self-start rounded-bl-[6px] bg-surface-2 text-ink"}`}>
                     {l.who === "me" && <><span className="sr-only">You: </span><SentFiles files={l.files} /></>}{l.text}
                     {l.cost && <span className="mt-1 block text-[12px] text-ink-3">Cost {l.cost}</span>}
+                    <ReplyActions go={l.go} premium={l.premium} onPremium={() => setPremium(true)} />
                   </li>
                 ))}
                 {busy && <li aria-label="Thinking" className="msg flex gap-1 self-start rounded-[16px] rounded-bl-[6px] bg-surface-2 p-3"><i className="dot" /><i className="dot" /><i className="dot" /></li>}
@@ -126,7 +131,10 @@ export function AiPage() {
               <p aria-live="polite" className="sr-only"><span key={last?.id}>{busy ? "" : last?.text ?? ""}</span></p>
             </section>
 
-            <KeyPanel />
+            <div className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
+              {premium ? <PremiumSheet onBack={() => { setPremium(false); setBack(true); }} />
+                : <PremiumEntry onOpen={() => { setPremium(true); setBack(false); }} autoFocus={back} className="-m-2 w-[calc(100%+16px)]" />}
+            </div>
 
             <section aria-labelledby="ai-moods" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               <h2 id="ai-moods" className="text-[13px] font-semibold text-ink-2">Or pick a mood</h2>
@@ -136,7 +144,7 @@ export function AiPage() {
 
             <section aria-labelledby="ai-phrases" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               <h2 id="ai-phrases" className="text-[13px] font-semibold text-ink-2">Phrases to try</h2>
-              <p className="mt-1 text-[12px] text-ink-3">Click one to send it. The built-in helper knows all of these; Claude understands far more.</p>
+              <p className="mt-1 text-[12px] text-ink-3">Click one to send it. Each one also works typed in your own words.</p>
               <div className="mt-3 space-y-3">
                 {PHRASES.map((g) => (
                   <div key={g.part} role="group" aria-label={g.part}>

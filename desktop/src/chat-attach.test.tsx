@@ -129,11 +129,11 @@ describe("files in a Cloudy Agent message", () => {
     const picker = await openPage();
     await attach(picker, pdf());
     send();
-    expect((await screen.findAllByText(/Reading files needs your Claude key/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/I can't read files here\. Reading them with AI will come with Cloudy Premium\./)).length).toBeGreaterThan(0);
 
     await attach(picker, png(4, "beach.png"), pdf());
     send("dock on the left");
-    expect((await screen.findAllByText(/That's your wallpaper now\..*Reading brief\.pdf needs your Claude key\./)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/That's your wallpaper now\..*I can't read brief\.pdf here/)).length).toBeGreaterThan(0);
     await waitFor(() => expect(wallOf(useDraft.getState().draft)?.sha256).toBe(usePictures.getState().items[0]?.sha256));
     expect(sdk.calls).toHaveLength(0);
   });
