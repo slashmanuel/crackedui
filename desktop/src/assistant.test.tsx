@@ -116,10 +116,10 @@ describe("the cloud on the Dashboard", () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
     await screen.findByRole("heading", { level: 1, name: "Dashboard" });
 
-    const cloud = screen.getByRole("button", { name: "CrackedUI cloud chat" });
+    const cloud = screen.getByRole("button", { name: "Cloudy Agent chat" });
     fireEvent.click(cloud);
     expect(cloud.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.change(screen.getByLabelText("Message the cloud"), { target: { value: "lofi" } });
+    fireEvent.change(screen.getByLabelText("Message Cloudy Agent"), { target: { value: "lofi" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(screen.getAllByText("Switched to Lo-fi Room.").length).toBe(2); // the bubble, and the line read out to screen readers
@@ -130,14 +130,14 @@ describe("the cloud on the Dashboard", () => {
     expect(screen.getByText("Undone.")).toBeTruthy();
 
     // a change made elsewhere retires the chat's Undo, so it can't throw that change away
-    fireEvent.change(screen.getByLabelText("Message the cloud"), { target: { value: "pink" } });
+    fireEvent.change(screen.getByLabelText("Message Cloudy Agent"), { target: { value: "pink" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(screen.getByRole("button", { name: "Undo this change" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Arena" }));
     expect(screen.queryByRole("button", { name: "Undo this change" })).toBeNull();
 
-    fireEvent.keyDown(screen.getByLabelText("Message the cloud"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("Message Cloudy Agent"), { key: "Escape" });
     expect(cloud.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(cloud);
     vi.useRealTimers();
@@ -145,23 +145,23 @@ describe("the cloud on the Dashboard", () => {
 });
 
 describe("the cloud on every page", () => {
-  it("waits in its corner on other pages, moves into Describe it, and comes back when you leave", async () => {
+  it("waits in its corner on other pages, moves into Cloudy Agent, and comes back when you leave", async () => {
     const { routes } = await import("./App");
     const router = createMemoryRouter(routes, { initialEntries: ["/studio"] });
     render(<RouterProvider router={router} />);
     await screen.findByRole("heading", { level: 1, name: "Studio" });
-    expect(screen.getByRole("button", { name: "CrackedUI cloud chat" })).toBeTruthy(); // not only on the Dashboard
+    expect(screen.getByRole("button", { name: "Cloudy Agent chat" })).toBeTruthy(); // not only on the Dashboard
     await act(() => router.navigate("/ai"));
-    await screen.findByRole("heading", { level: 1, name: "Describe it" });
-    expect(screen.queryByRole("button", { name: "CrackedUI cloud chat" })).toBeNull(); // it lives in the page now
+    await screen.findByRole("heading", { level: 1, name: "Cloudy Agent" });
+    expect(screen.queryByRole("button", { name: "Cloudy Agent chat" })).toBeNull(); // it lives in the page now
     expect(document.querySelector("[data-cloud-seat]")).toBeTruthy();
     expect(document.documentElement.hasAttribute("data-cloud-entering")).toBe(false); // no animation here, so the page is never left closed
     await act(() => router.navigate("/settings"));
     await screen.findByRole("heading", { level: 1, name: "Settings" });
-    expect(screen.getByRole("button", { name: "CrackedUI cloud chat" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cloudy Agent chat" })).toBeTruthy();
   });
 
-  it("never leaves Describe it closed when the trip can't be made, and drops a reply that would land unseen", async () => {
+  it("never leaves Cloudy Agent closed when the trip can't be made, and drops a reply that would land unseen", async () => {
     const fake = () => ({ finished: new Promise(() => {}), cancel() {} }) as unknown as Animation;
     HTMLElement.prototype.animate = vi.fn(fake); // animations "work", but jsdom lays nothing out, so the seat has no size
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(f, 16));
@@ -171,17 +171,17 @@ describe("the cloud on every page", () => {
       const router = createMemoryRouter(routes, { initialEntries: ["/studio"] });
       render(<RouterProvider router={router} />);
       await screen.findByRole("heading", { level: 1, name: "Studio" });
-      fireEvent.click(screen.getByRole("button", { name: "CrackedUI cloud chat" }));
-      const box = screen.getByRole("textbox", { name: "Message the cloud" });
+      fireEvent.click(screen.getByRole("button", { name: "Cloudy Agent chat" }));
+      const box = screen.getByRole("textbox", { name: "Message Cloudy Agent" });
       fireEvent.change(box, { target: { value: "make it pink" } });
       fireEvent.submit(box.closest("form")!);
       const accent = draft().designTokens.color.accent;
       await act(() => router.navigate("/ai"));
-      await screen.findByRole("heading", { level: 1, name: "Describe it" });
+      await screen.findByRole("heading", { level: 1, name: "Cloudy Agent" });
       await act(() => new Promise((r) => setTimeout(r, 700))); // longer than the reply's 480 ms
       expect(draft().designTokens.color.accent).toBe(accent); // the chat closed, so the reply never came
       expect(document.documentElement.hasAttribute("data-cloud-entering")).toBe(false);
-      expect(screen.queryByRole("button", { name: "CrackedUI cloud chat" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Cloudy Agent chat" })).toBeNull();
     } finally { delete (HTMLElement.prototype as { animate?: unknown }).animate; vi.unstubAllGlobals(); hidden.mockRestore(); }
   });
 
@@ -195,7 +195,7 @@ describe("the cloud on every page", () => {
       const { routes } = await import("./App");
       render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />);
       await screen.findByRole("heading", { level: 1, name: "Settings" });
-      const cloud = screen.getByRole("button", { name: "CrackedUI cloud chat" });
+      const cloud = screen.getByRole("button", { name: "Cloudy Agent chat" });
       await act(() => new Promise((r) => setTimeout(r, 50)));
       expect(cloud.hasAttribute("data-duck")).toBe(false); // nothing under it
       under.push(screen.getAllByRole("radio", { name: "Light" })[0]);
@@ -220,6 +220,71 @@ describe("the cloud on every page", () => {
       fireEvent.scroll(document.querySelector("main")!);
       await act(() => new Promise((r) => setTimeout(r, 50)));
       expect(cloud.hasAttribute("data-duck")).toBe(true);
+      // a page opening waits until it has settled, so the check never slows the frame the new page appears in
+      let calls = 0;
+      doc.elementsFromPoint = () => { calls++; return under; };
+      act(() => { document.querySelector("main")!.append(document.createElement("p")); });
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(calls).toBe(0);
+      await act(() => new Promise((r) => setTimeout(r, 200)));
+      expect(calls).toBeGreaterThan(0);
     } finally { doc.elementsFromPoint = had; vi.unstubAllGlobals(); }
+  });
+});
+
+describe("the rest of the app, from the chat", () => {
+  it("changes the taskbar, corners, font, light or dark and dock magnification, and the theme stays valid", () => {
+    const radius = { ...draft().designTokens.radius };
+    expect(answer("rounder corners").say).toBe("Rounder corners.");
+    for (const k in radius) expect(draft().designTokens.radius[k]).toBe(Math.min(48, radius[k] + 6));
+    expect(answer("square corners").say).toBe("Square corners.");
+    expect(Object.values(draft().designTokens.radius).every((v) => v === 0)).toBe(true);
+    expect(answer("use a serif font").say).toBe("The font is serif now.");
+    expect(Object.values(draft().designTokens.typography).every((f) => f === "serif")).toBe(true);
+    expect(answer("dark mode").say).toMatch(/^Dark for Windows and apps/);
+    expect(draft().system?.appearance).toEqual({ windows: "dark", apps: "dark" });
+    expect(answer("dock magnification").say).toBe("Dock icons grow under the pointer.");
+    expect(dock().type === "dock" && dock().props.magnify).toBe(150);
+    expect(answer("no dock magnification").say).toBe("Dock icons stay still under the pointer.");
+    const bar = answer("taskbar on top");
+    if (draft().components.some((c) => c.type === "taskbar")) {
+      expect(bar.say).toBe("The taskbar is at the top now.");
+    } else expect(bar).toMatchObject({ go: "taskbar", changed: false });
+    expect(checkTheme(draft())).toMatchObject({ ok: true });
+  });
+
+  it("offers the page for anything it can't change itself, and premium for making new things", () => {
+    const before = draft();
+    expect(answer("open the cursor page")).toMatchObject({ go: "cursor", changed: false });
+    expect(answer("change my mouse pointer")).toMatchObject({ go: "cursor" });
+    expect(answer("add a weather widget")).toMatchObject({ go: "widgets" });
+    expect(answer("desktop shortcuts")).toMatchObject({ go: "shortcuts" });
+    expect(answer("can I apply it?")).toMatchObject({ go: "apply" });
+    expect(answer("generate a forest wallpaper")).toMatchObject({ premium: true, changed: false });
+    expect(answer("how do I get premium")).toMatchObject({ premium: true });
+    expect(answer("make my wallpaper blue").premium).toBeUndefined(); // an edit, not a request to make one
+    expect(answer("make a wallpaper")).toMatchObject({ premium: true });
+    expect(answer("an ai wallpaper please")).toMatchObject({ premium: true });
+    expect(answer("does this work on windows?").go).toBeUndefined(); // "windows" alone isn't the Window style page
+    expect(answer("where do I start?").go).toBeUndefined();
+    expect(answer("open the start menu")).toMatchObject({ go: "start" });
+    expect(draft()).toBe(before);
+  });
+
+  it("reads edits that sound like requests to make something, and negations, the way they're meant", () => {
+    expect(answer("paint the icons pink")).toMatchObject({ changed: true });
+    expect(draft().designTokens.color.accent).toBe("#ff5fa2");
+    expect(answer("make me a dark theme").say).toMatch(/^Dark for Windows/);
+    expect(answer("make some icons bigger")).toMatchObject({ changed: true });
+    expect(answer("no dark mode").say).toMatch(/^Light for Windows/);
+    expect(answer("don't use dark mode").say).toMatch(/^Light for Windows/);
+    const before = { ...draft().designTokens.radius };
+    expect(answer("less round corners").say).toBe("Sharper corners.");
+    for (const k in before) expect(draft().designTokens.radius[k]).toBe(Math.max(0, before[k] - 6));
+    answer("square corners");
+    expect(answer("sharper corners").say).toBe("The corners are already as square as they go.");
+    const font = { ...draft().designTokens.typography };
+    expect(answer("don't use a serif font").changed).toBe(false);
+    expect(draft().designTokens.typography).toEqual(font);
   });
 });

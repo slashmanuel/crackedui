@@ -168,20 +168,54 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1)
  * Export a theme. With pictures, cursors or sounds of your own it's a `.crackedui` file that carries them;
  * with only the app's own pictures it stays the plain theme file any version of the app reads. Returns what to say.
  */
-export async function exportTheme(theme: Theme): Promise<string> {
-  const t = settleVersion(structuredClone(theme)), own = ownAssets(t), packed: { name: string; data: Bytes }[] = [], lost: string[] = [];
+const USER_DIR = /^[a-z]:\\users\\/i;
+const sha = async (b: Bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
+/** A picture drawn again, which leaves behind what the file carried besides the picture, such as where a phone took it. */
+async function redrawn(b: Bytes): Promise<Bytes | null> {
+  const type = b[0] === 0xff && b[1] === 0xd8 ? "image/jpeg" : b[0] === 0x89 && b[1] === 0x50 ? "image/png" : b[8] === 0x57 && b[9] === 0x45 ? "image/webp" : null;
+  if (!type) return null; // cursors, sounds and .ico icons carry no location
+  const img = await createImageBitmap(new Blob([b], { type })), c = new OffscreenCanvas(img.width, img.height);
+  c.getContext("2d")!.drawImage(img, 0, 0);
+  return new Uint8Array(await (await c.convertToBlob({ type, quality: 0.92 })).arrayBuffer());
+}
+
+export type Packed = { t: Theme; files: { name: string; data: Bytes }[]; total: number; mine: number; lost: string[]; bad: string[] };
+/**
+ * A theme and its own files, ready to share. Exporting leaves out pins in the user's folder; publishing leaves out every pin
+ * (a stranger's file shouldn't start programs) and draws each picture again, so no location travels with it.
+ */
+export async function packTheme(theme: Theme, publish = false): Promise<Packed> {
+  const t = settleVersion(structuredClone(theme)), own = ownAssets(t), got: { a: Asset; data: Bytes }[] = [], lost: string[] = [], bad: string[] = [];
+  let mine = 0; // a pin under C:\Users\<name> shows that name to whoever gets the file
+  for (const c of t.components) if (c.type === "dock" || c.type === "start") { const n = c.props.pinned.length; c.props.pinned = c.props.pinned.filter((p) => !publish && !USER_DIR.test(p.path)); mine += n - c.props.pinned.length; }
   await Promise.all([settled(usePictures), settled(useFiles)]);
-  plainNames(own);
   for (const a of own) {
     const url = urlOf(a);
-    try { if (url) { packed.push({ name: a.file, data: new Uint8Array(await (await fetch(url)).arrayBuffer()) }); continue; } } catch { /* counted as not here */ }
+    try {
+      if (url) {
+        let data = new Uint8Array(await (await fetch(url)).arrayBuffer());
+        // shortcut: an animated WebP keeps only its first frame; refuse animated pictures here if people publish them
+        const clean = publish ? await redrawn(data).catch(() => undefined) : null;
+        if (clean === undefined || (clean && clean.length > capFor(a))) { bad.push(a.file); continue; } // won't open, or grew past what an install accepts
+        if (clean) { data = clean; a.sha256 = await sha(data); a.bytes = data.length; a.file = `${prefix[a.kind]}-${a.sha256.slice(0, 12)}${a.file.slice(a.file.lastIndexOf(".")).toLowerCase()}`; }
+        got.push({ a, data }); continue;
+      }
+    } catch { /* counted as not here */ }
     lost.push(a.file);
   }
-  const left = lost.length ? ` ${list(lost)} ${lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme was exported without ${lost.length === 1 ? "it" : "them"}.` : "";
+  plainNames(own);
+  const files = got.map(({ a, data }) => ({ name: a.file, data }));
+  return { t, files, total: files.reduce((n, p) => n + p.data.length, JSON.stringify(t, null, 2).length + 1), mine, lost, bad };
+}
+export const zipOf = ({ t, files }: Packed) => writeZip([{ name: "theme.json", data: new TextEncoder().encode(JSON.stringify(t, null, 2) + "\n") }, ...files]);
+
+export async function exportTheme(theme: Theme): Promise<string> {
+  const p = await packTheme(theme), { t, files: packed, mine, lost } = p;
+  const left = (mine ? ` ${mine} pinned app${mine === 1 ? "" : "s"} in your user folder ${mine === 1 ? "was" : "were"} left out, because ${mine === 1 ? "its path shows" : "their paths show"} your Windows user name.` : "")
+    + (lost.length ? ` ${list(lost)} ${lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme was exported without ${lost.length === 1 ? "it" : "them"}.` : "");
   if (!packed.length) { exportFile(t); return `Exported ${t.metadata.id}.crackedui.json. Send it to anyone with CrackedUI.${left}`; }
-  const json = new TextEncoder().encode(JSON.stringify(t, null, 2) + "\n"), total = packed.reduce((n, p) => n + p.data.length, json.length);
-  if (total > MAX_BUNDLE) return `${t.metadata.name} with its files comes to ${mb(total)}. A theme file can carry up to ${mb(MAX_BUNDLE)}, so use smaller pictures and export again.`;
-  const zip = writeZip([{ name: "theme.json", data: json }, ...packed]);
+  if (p.total > MAX_BUNDLE) return `${t.metadata.name} with its files comes to ${mb(p.total)}. A theme file can carry up to ${mb(MAX_BUNDLE)}, so use smaller pictures and export again.`;
+  const zip = zipOf(p);
   download(new Blob([zip], { type: "application/octet-stream" }), `${t.metadata.id}.crackedui`);
   return `Exported ${t.metadata.id}.crackedui with its ${packed.length === 1 ? "file" : `${packed.length} files`}. Send it to anyone with CrackedUI.${left}`;
 }

@@ -730,6 +730,15 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 .has-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
 /* the pointer is a glass cloud centred on the click point; scale and lean pivot on that centre */
 .cur-cloud, .cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; will-change: transform; }
+/* the cloud's trail (cur-wisp): a soft mini cloud, three feathered puffs over a faint blue haze, so it shows on the light sky and on
+   dark pages alike */
+.cur-wisp { position: fixed; left: 0; top: 0; z-index: 9998; width: 32px; height: 22px; margin: -11px 0 0 -16px; pointer-events: none; opacity: 0; will-change: transform, opacity;
+  background:
+    radial-gradient(7px 7px at 9px 14px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(9px 9px at 16px 9px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(7px 7px at 23px 13px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(16px 10px at 16px 13px, rgba(110, 160, 255, 0.4), rgba(110, 160, 255, 0) 100%); }
+@media (forced-colors: active) { .cur-wisp { display: none; } }
 .cur-cloud { width: 38px; height: 28px; margin: -16px 0 0 -19px; transform-origin: 19px 16px; transition: opacity 160ms ease-out; filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.25)); }
 .cur-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; fill: initial; stroke: none; transition: opacity 180ms ease-out; }
 .cur-cloud.is-hot svg { opacity: 0.45; }   /* over a button the glass clears so the label reads through it; the eyes stay */

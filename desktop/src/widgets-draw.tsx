@@ -1,9 +1,10 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Music2, Pause, SkipBack, SkipForward, StickyNote, Sun } from "lucide-react";
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Music2, Pause, Play, SkipBack, SkipForward, StickyNote, Sun } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
 import type { WidgetProps } from "./schema/widgets";
 import { sky, toF, useWeather, type Sky } from "./weather";
+import { isLive, press, useNowPlaying, type MediaAction } from "./system-media";
 
 /*
  * How each widget looks on the desktop, in its three looks. Drawn by the app; nothing here runs code from a theme.
@@ -16,7 +17,7 @@ const SKY: Record<Sky, typeof Sun> = { clear: Sun, partly: CloudSun, cloudy: Clo
 const i = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
 const dayName = (iso: string, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: long ? "long" : "short" });
 
-function useBattery() {
+export function useBattery() { // the island reads it too
   const [b, setB] = useState<{ level: number; charging: boolean } | null>(null);
   useEffect(() => {
     type Bat = EventTarget & { level: number; charging: boolean };
@@ -83,7 +84,7 @@ function Weather({ p, accent, sample }: { p: Extract<WidgetProps, { kind: "weath
   );
 }
 
-function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "calendar" }>; accent: string; now: Date; bg: string }) {
+export function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "calendar" }>; accent: string; now: Date; bg: string }) {
   const month = now.toLocaleDateString([], { month: "long" });
   if (p.look === "small") return (
     <div className="flex h-full flex-col justify-center">
@@ -108,7 +109,7 @@ function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "cal
         {heads.map((h, k) => <span key={`h${k}`} style={{ opacity: 0.6 }}>{h}</span>)}
         {Array.from({ length: shift }, (_, k) => <span key={`s${k}`} />)}
         {Array.from({ length: days }, (_, k) => (
-          <span key={k} className="grid place-items-center" style={{ height: px(16), borderRadius: 99, ...(k + 1 === now.getDate() && { background: accent, color: bg, fontWeight: 600 }) }}>{k + 1}</span>
+          <span key={k} data-today={k + 1 === now.getDate() || undefined} className="grid place-items-center" style={{ height: px(16), borderRadius: 99, ...(k + 1 === now.getDate() && { background: accent, color: bg, fontWeight: 600 }) }}>{k + 1}</span>
         ))}
       </div>
     </div>
@@ -165,12 +166,21 @@ function Battery({ p, accent }: { p: Extract<WidgetProps, { kind: "battery" }>; 
 }
 
 function Media({ p, accent }: { p: Extract<WidgetProps, { kind: "media" }>; accent: string }) {
-  const controls = <span className="flex items-center" style={{ gap: px(12), opacity: 0.55 }}><SkipBack aria-hidden style={i(14)} /><Pause aria-hidden style={i(18)} /><SkipForward aria-hidden style={i(14)} /></span>;
-  if (p.look === "small") return <div className="flex h-full items-center justify-between" style={{ gap: px(10) }}><span className="flex items-center" style={{ gap: px(8), fontSize: px(13) }}><Music2 aria-hidden style={i(18, accent)} />Nothing playing</span>{controls}</div>;
+  // on the desktop: what Windows says is playing, and buttons that work (the desk takes the pointer over this widget only);
+  // in the preview: "Nothing playing" and buttons drawn faint, as nothing can be pressed there
+  const song = useNowPlaying(), live = isLive();
+  const btn = (a: MediaAction, I: typeof Pause, size: number, label: string) => live
+    ? <button type="button" aria-label={label} onClick={() => press(a)} className="grid place-items-center" style={{ background: "none", border: 0, padding: px(4), color: "inherit", cursor: "pointer" }}><I aria-hidden style={i(size)} /></button>
+    : <I aria-hidden style={i(size)} />;
+  const controls = <span className="flex items-center" style={{ gap: px(live ? 4 : 12), opacity: live ? 0.9 : 0.55 }}>
+    {btn("previous", SkipBack, 14, "Previous")}{btn("toggle", song?.playing ? Pause : Play, 18, song?.playing ? "Pause" : "Play")}{btn("next", SkipForward, 14, "Next")}</span>;
+  const title = song?.title ?? "Nothing playing";
+  const sub = song ? (song.artist || (song.playing ? "Playing" : "Paused")) : live ? "Play music in any app and it shows here" : "Music shows here once the desktop app can read it";
+  if (p.look === "small") return <div className="flex h-full items-center justify-between" style={{ gap: px(10) }}><span className="flex min-w-0 items-center" style={{ gap: px(8), fontSize: px(13) }}><Music2 aria-hidden style={i(18, accent)} /><span className="truncate">{title}</span></span>{controls}</div>;
   return (
     <div className={`flex h-full ${p.look === "bold" ? "flex-col justify-between" : "items-center"}`} style={{ gap: px(12) }}>
       <span className="grid place-items-center" style={{ width: px(p.look === "bold" ? 64 : 52), height: px(p.look === "bold" ? 64 : 52), borderRadius: px(10), background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 30%, transparent))`, flex: "none" }}><Music2 aria-hidden style={i(22)} /></span>
-      <span className="flex flex-1 flex-col" style={{ gap: px(6) }}><span style={{ fontSize: px(14), fontWeight: 600 }}>Nothing playing</span><span style={{ fontSize: px(11), opacity: 0.7 }}>Music shows here once the desktop app can read it</span>{controls}</span>
+      <span className="flex min-w-0 flex-1 flex-col" style={{ gap: px(6) }}><span className="truncate" style={{ fontSize: px(14), fontWeight: 600 }}>{title}</span><span className="truncate" style={{ fontSize: px(11), opacity: 0.7 }}>{sub}</span>{controls}</span>
     </div>
   );
 }

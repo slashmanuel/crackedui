@@ -8,7 +8,7 @@ import { edgeInsets } from "./edge-draw";
 /*
  * Layouts: ways to arrange windows side by side, named by what you do with them, for people who keep several things open.
  * Each zone is a share of the work area: the screen less the taskbar and the dock, which windows don't cover.
- * The choice is an app setting for now, not part of the theme file (see "Waiting on Shimul" in docs/progress.md).
+ * The pick is a local app setting; a theme can also carry it (format 6 `layout`). While a theme carries one, it wins over the local pick, which stays as it was.
  */
 export type Body = "video" | "lines" | "code" | "browser" | "terminal" | "chat";
 /** x, y, width and height as shares of the work area, then what the sample window in it shows. */
@@ -73,4 +73,6 @@ export const useLayout = create<{ id: string; gap: number; set: (p: Partial<{ id
   ...saved(),
   set: (p) => { set(p); try { localStorage.setItem(KEY, JSON.stringify({ id: get().id, gap: get().gap })); } catch { /* blocked storage: it still applies now */ } },
 }));
+/** The pick shown now: the theme's own layout if it has one, else the local pick. */
+export const pickOf = (t: Theme, local: { id: string; gap: number }) => t.layout ?? local;
 export const layoutById = (id: string) => LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];

@@ -1,12 +1,33 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Milestone 1: core window basics and the settings store, nothing else",
+  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, and keeping the sign-in in the Windows keychain)",
   "windows": [
     "main"
   ],
+  "local": true,
   "permissions": [
     "core:default",
-    "store:default"
+    "store:default",
+    "allow-system-check",
+    "allow-opened-theme",
+    "allow-opened-theme-bytes",
+    "allow-apply-look",
+    "allow-apply-lock",
+    "allow-has-old-look",
+    "allow-restore-look",
+    "allow-look-drift",
+    "allow-look-fix",
+    "allow-look-accept",
+    "allow-work-area",
+    "allow-show-dock",
+    "allow-hide-dock",
+    "allow-show-part",
+    "allow-hide-part",
+    "allow-set-launcher",
+    "allow-start-apps",
+    "allow-session-get",
+    "allow-session-set",
+    "allow-session-remove"
   ]
 }

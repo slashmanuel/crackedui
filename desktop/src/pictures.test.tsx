@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { checkTheme } from "./schema/theme";
+import { checkTheme, settleVersion } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";
-import { assetOf, headerSize, setWallpaperTo, usePictures } from "./pictures";
+import { assetOf, headerSize, setLockTo, setWallpaperTo, usePictures } from "./pictures";
 import { useLibrary } from "./library";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
@@ -24,6 +24,44 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("your pictures", () => {
+  it("a lock screen that shares the wallpaper's id \"wall\" keeps it when the wallpaper changes, by every path that changes it", async () => {
+    const pic = (id: string) => structuredClone(templateById(id).assets[0]);
+    const d = settleVersion(structuredClone(templateById("midnight-city")));
+    setLockTo(d, pic("midnight-city")); settleVersion(d); // the page's switch: the lock starts as the wallpaper, so it takes its id
+    expect(d.system?.lockScreen).toBe("wall");
+    const ids = (t: typeof d) => t.assets.map((a) => a.id), lockSha = (t: typeof d) => t.assets.find((a) => a.id === t.system?.lockScreen)!.sha256;
+    const { withPicture } = await import("./wall-schedule"); // the time-of-day wallpaper's copy
+    for (const t of [withPicture(d, pic("lofi-room")), (setWallpaperTo(d, pic("lofi-room")), d)]) {
+      expect(new Set(ids(t)).size).toBe(ids(t).length); // the new "wall" doesn't clash with the lock's
+      expect(lockSha(t)).toBe(pic("midnight-city").sha256);
+      expect(t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!.sha256).toBe(pic("lofi-room").sha256);
+      expect(checkTheme(t).ok).toBe(true);
+    }
+  });
+
+  it("the wallpaper and the lock screen keep their own pictures through every swap, listed once when they're the same", () => {
+    const pic = (id: string) => structuredClone(templateById(id).assets[0]); // every template calls its picture "wall"
+    const d = settleVersion(structuredClone(templateById("midnight-city"))), shas = () => d.assets.filter((a) => a.kind === "image").map((a) => a.sha256).sort();
+    const wallSha = () => d.assets.find((a) => a.id === d.displays[0].wallpaper.asset)!.sha256, lockSha = () => d.assets.find((a) => a.id === d.system?.lockScreen)!.sha256;
+    setLockTo(d, pic("cloud-nine")); settleVersion(d);
+    expect([wallSha(), lockSha()]).toEqual([pic("midnight-city").sha256, pic("cloud-nine").sha256]);
+    expect(checkTheme(d).ok).toBe(true);
+    setWallpaperTo(d, pic("lofi-room")); // same id "wall" as the others, a different picture
+    expect([wallSha(), lockSha()]).toEqual([pic("lofi-room").sha256, pic("cloud-nine").sha256]);
+    expect(shas()).toEqual([pic("lofi-room").sha256, pic("cloud-nine").sha256].sort());
+    expect(checkTheme(d).ok).toBe(true);
+    setWallpaperTo(d, pic("cloud-nine")); // both the same picture: listed once
+    expect(shas()).toEqual([pic("cloud-nine").sha256]);
+    expect(d.system?.lockScreen).toBe(d.displays[0].wallpaper.asset);
+    setWallpaperTo(d, pic("midnight-city")); // and apart again, the lock screen keeps its own
+    expect([wallSha(), lockSha()]).toEqual([pic("midnight-city").sha256, pic("cloud-nine").sha256]);
+    expect(checkTheme(d).ok).toBe(true);
+    setLockTo(d, null); settleVersion(d); // taken out: its picture goes, and so does the empty block
+    expect(shas()).toEqual([pic("midnight-city").sha256]);
+    expect(d.system).toBeUndefined();
+    expect(checkTheme(d)).toMatchObject({ ok: true, theme: { schemaVersion: templateById("midnight-city").schemaVersion } });
+  });
+
   it("keeps a real picture once, by its hash, and refuses anything else", async () => {
     const r = await P().add([png(1, "My Holiday!!.PNG"), png(1, "again.png"), new File(["hello"], "fake.png"), new File([], "empty.jpg")]);
     expect(r.added).toHaveLength(1);
@@ -81,5 +119,20 @@ describe("the Files page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Bring back Lake" }));
     await waitFor(() => expect(P().items.map((p) => p.sha256)).toContain(sha));
     expect(await screen.findByText("Lake is back.")).toBeTruthy();
+  });
+
+  it("deleting the lock screen's picture says so, and Windows look then says it's missing", async () => {
+    const { createMemoryRouter, RouterProvider } = await import("react-router");
+    const { routes } = await import("./App");
+    const r = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/assets"] })} />);
+    await screen.findByRole("heading", { level: 1, name: "Files" });
+    fireEvent.change(screen.getByLabelText("Pictures to add"), { target: { files: [png(3, "Lake.png")] } });
+    await screen.findByRole("button", { name: "Use Lake as wallpaper" });
+    useDraft.getState().edit((d) => setLockTo(d, assetOf(P().items[0])));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Lake" }));
+    expect(await screen.findByText(/The theme you're working on used it as its lock screen picture. Pick another on Windows look./)).toBeTruthy();
+    r.unmount();
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/system"] })} />);
+    expect(await screen.findByText(/lock screen picture, .+\.png, isn't on this computer/)).toBeTruthy();
   });
 });

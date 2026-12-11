@@ -53,7 +53,7 @@ const store = {
 };
 
 /* ---------- checking a file ---------- */
-function sniff(b: Uint8Array): Kind | null {
+export function sniff(b: Uint8Array): Kind | null {
   const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
   if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
@@ -170,12 +170,27 @@ export const usePictures = create<{
 
 /** The theme asset for a picture, ready to put in a theme. */
 export const assetOf = (p: Picture): Asset => ({ id: `pic-${p.sha256.slice(0, 12)}`, kind: "image", file: p.file, sha256: p.sha256, bytes: p.bytes });
-/** Make a picture the wallpaper. The theme keeps only the picture it uses, and its cursor and sound files. */
-export function setWallpaperTo(d: Theme, a: Asset) { d.assets = [...d.assets.filter((x) => x.kind !== "image"), { ...a }]; d.displays[0].wallpaper.asset = a.id; }
+const lockOf = (d: Theme) => d.assets.find((x) => x.kind === "image" && x.id === d.system?.lockScreen);
+/** Make a picture the wallpaper. The theme keeps only the pictures it uses (this one and the lock screen's), and its cursor and sound files. */
+export function setWallpaperTo(d: Theme, a: Asset) {
+  const lock = lockOf(d), w = lock?.sha256 === a.sha256 ? lock : { ...a, id: lock?.id === a.id ? `pic-${a.sha256.slice(0, 12)}` : a.id }; // every shipped picture is called "wall"
+  d.assets = [...d.assets.filter((x) => x.kind !== "image" || x === lock), ...(w === lock ? [] : [w])];
+  d.displays[0].wallpaper.asset = w.id;
+}
+/** Make a picture the lock screen (format 7), or take the lock screen out with null. The same picture as the wallpaper is listed once. */
+export function setLockTo(d: Theme, a: Asset | null) {
+  const wall = d.assets.find((x) => x.id === d.displays[0].wallpaper.asset), lock = lockOf(d);
+  if (lock && lock !== wall) d.assets = d.assets.filter((x) => x !== lock);
+  const sys = { ...d.system };
+  if (!a) delete sys.lockScreen;
+  else if (wall?.sha256 === a.sha256) sys.lockScreen = wall.id;
+  else { const id = `lock-${a.sha256.slice(0, 12)}`; d.assets.push({ ...a, id }); sys.lockScreen = id; }
+  if (Object.values(sys).some((v) => v !== undefined)) d.system = sys; else delete d.system;
+}
 
 /** A wallpaper that ships with the app, at full size (1280 px) or as its 480 px copy for anything drawn small.
  *  The copies are made from the originals with: ffmpeg -i x.jpg -vf scale=480:-2:flags=lanczos -c:v libwebp -quality 78 small/x.webp */
-export const shippedWall = (file: string, small = false) => small ? `/wallpapers/small/${file.replace(/\.jpe?g$/i, ".webp")}` : `/wallpapers/${file}`;
+export const shippedWall = (file: string, small = false) => small ? `${import.meta.env.BASE_URL}wallpapers/small/${file.replace(/\.jpe?g$/i, ".webp")}` : `${import.meta.env.BASE_URL}wallpapers/${file}`; // BASE_URL: "/" in the app, "/app/" on the website
 /** For an <img> whose width changes with the window: the browser picks the copy that's big enough. */
 export const shippedSrcSet = (file: string) => `${shippedWall(file, true)} 480w, ${shippedWall(file)} 1280w`;
 

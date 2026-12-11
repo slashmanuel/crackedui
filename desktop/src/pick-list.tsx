@@ -18,9 +18,11 @@ export type PickListProps<K extends string> = {
   empty?: string;
   /** Under the list, such as a way back to the default. */
   children?: ReactNode;
+  /** The most rows that may be ticked: at that many, the unticked ones wait. */
+  max?: number;
 };
 
-export function PickList<K extends string>({ id, title, hint, all, names, on: saved, set, end, gone, empty, children }: PickListProps<K>) {
+export function PickList<K extends string>({ id, title, hint, all, names, on: saved, set, end, gone, empty, children, max }: PickListProps<K>) {
   const [said, setSaid] = useState({ text: "", n: 0 }), [held, setHeld] = useState<K | null>(null), [live, setLive] = useState<K[] | null>(null);
   const say = (text: string) => setSaid((s) => ({ text, n: s.n + 1 })); // a new node each time, so the same words are read out again
   const busy = useRef(false);
@@ -84,9 +86,9 @@ export function PickList<K extends string>({ id, title, hint, all, names, on: sa
               {i >= 0
                 ? <span aria-hidden onPointerDown={(e) => grab(k, e)} className="flex h-6 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-ink-3 hover:text-ink active:cursor-grabbing"><GripVertical size={14} /></span>
                 : <span aria-hidden className="w-6 shrink-0" />}
-              <label className="flex flex-1 cursor-pointer items-center gap-2">
-                <input id={`${id}-${k}`} type="checkbox" checked={i >= 0} onChange={(e) => flip(k, e.target.checked)} className="size-4 accent-accent" />
-                <Icon size={14} aria-hidden className={i >= 0 ? "text-ink" : "text-ink-3"} />{label}
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                <input id={`${id}-${k}`} type="checkbox" checked={i >= 0} disabled={i < 0 && max !== undefined && on.length >= max} onChange={(e) => flip(k, e.target.checked)} className="size-4 shrink-0 accent-accent" />
+                <Icon size={14} aria-hidden className={`shrink-0 ${i >= 0 ? "text-ink" : "text-ink-3"}`} /><span className="truncate">{label}</span>
               </label>
               {i >= 0 && (
                 <span className="flex">

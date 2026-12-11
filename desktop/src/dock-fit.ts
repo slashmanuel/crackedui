@@ -28,7 +28,11 @@ export function dockIcons(t: Theme, s: Screen = SCREEN) {
 /** The dock's box on the screen, as the preview draws it. */
 export function dockRect(t: Theme, s: Screen = SCREEN): Rect {
   const f = dockOf(t).frame, { side, slots, icon, shift } = dockIcons(t, s), long = slots * icon + (slots - 1) * 10 + 22;
-  if (!side) { const h = f.height === "auto" ? icon + 24 : f.height; return { x: s.w / 2 + f.x - long / 2, y: s.h + f.y - taskbarLift(t) - h, w: long, h }; }
+  if (!side) {
+    const h = f.height === "auto" ? icon + 24 : f.height;
+    const y = f.anchor.startsWith("top") ? f.y : f.anchor === "center" ? s.h / 2 + f.y - h / 2 : s.h + f.y - taskbarLift(t) - h;
+    return { x: s.w / 2 + f.x - long / 2, y, w: long, h };
+  }
   const w = icon + 24;
   return { x: f.anchor.endsWith("left") ? f.x : s.w + f.x - w, y: s.h / 2 + f.y + shift - long / 2, w, h: long };
 }

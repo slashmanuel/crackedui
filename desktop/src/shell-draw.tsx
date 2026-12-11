@@ -1,17 +1,29 @@
 import { WidgetView, type WidgetPart } from "./widgets-draw";
-import { Fragment, type CSSProperties } from "react";
-import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, Wifi, X } from "lucide-react";
+import { IslandView } from "./island-draw";
+import { createContext, Fragment, useContext, type CSSProperties, type ReactNode } from "react";
+import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { MENU_H, TrafficLights } from "./mac-draw";
-import { resolve, type Component, type LauncherComponent, type StartComponent, type TaskbarComponent, type TaskbarItem, type Theme, type TrayComponent, type UiFont } from "./schema/theme";
+import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
+import { Notifications } from "./notifications-draw";
+import { resolve, type Component, type LauncherComponent, type NotificationsComponent, type StartComponent, type TaskbarComponent, type TaskbarItem, type Theme, type TrayComponent, type UiFont } from "./schema/theme";
 
 /*
  * How the format 2 parts look in a preview. All of them are drawn by the app itself; none of this touches the real
  * Windows taskbar or Start menu. Placeholder apps are plain shapes, never invented app names or icons.
  */
-export type Popup = "launcher" | "start" | "tray" | "windows";
+export type Popup = "launcher" | "start" | "tray" | "notifications" | "windows" | "overflow";
 type Of<T extends Component["type"]> = Extract<Component, { type: T }>;
 export const partOf = <T extends Component["type"]>(t: Theme, type: T) => t.components.find((c): c is Of<T> => c.type === type);
+/** Whether the theme reads as dark or light, from its background colour's brightness; null when that isn't a plain colour. */
+export const themeMode = (t: Theme): "dark" | "light" | null => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(resolve(t, t.designTokens.color.background ?? "")));
+  if (!m) return null;
+  const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? "dark" : "light";
+};
+/** The theme's own accent, for the Windows accent: a link to the accent token when there is one, so later changes carry over. */
+export const themeAccent = (t: Theme) => ("accent" in t.designTokens.color ? "{color.accent}" : String(resolve(t, partOf(t, "dock")?.style.accent ?? "#5cd2ff")));
 
 /** How far a bottom dock is lifted to sit above a bottom taskbar, in screen pixels. A hidden taskbar takes no room. */
 export function taskbarLift(t: Theme) {
@@ -29,6 +41,16 @@ export const TOGGLE: Record<TrayComponent["props"]["toggles"][number], { label: 
   battery: { label: "Battery", icon: BatteryMedium }, notifications: { label: "Notifications", icon: Bell }, language: { label: "Language", icon: Languages },
   power: { label: "Power", icon: Power },
 };
+
+export type Toggle = TrayComponent["props"]["toggles"][number];
+/** Language and Power open menus on Windows, not switches: they're drawn, never turned on or off. */
+export const isSwitch = (k: Toggle) => k !== "language" && k !== "power";
+/** What's on when Quick settings first opens, as on a fresh Windows: connected, sound and notifications on, the rest off. */
+export const TOGGLES_ON: ReadonlySet<Toggle> = new Set<Toggle>(["wifi", "bluetooth", "volume", "brightness", "notifications"]);
+/** Which switches are on. The full-size view gives its own, so a press shows in the drawing; everywhere else it's TOGGLES_ON. */
+export const TogglesCtx = createContext<ReadonlySet<Toggle>>(TOGGLES_ON);
+/** A switch's icon, the speaker crossed out when the sound is off. */
+const iconOf = (k: Toggle, on: ReadonlySet<Toggle>) => (k === "volume" && !on.has("volume") ? VolumeX : TOGGLE[k].icon);
 
 /** What a taskbar can hold, as the Taskbar page lists them. */
 export const TASKBAR_ITEM: Record<TaskbarItem, { label: string; icon: typeof Wifi }> = {
@@ -61,18 +83,48 @@ export const CORNER: Record<NonNullable<Theme["windows"]>["corners"], { px: numb
   default: { px: 8, label: "Windows decides" }, round: { px: 8, label: "Round" }, small: { px: 4, label: "Slightly round" }, square: { px: 0, label: "Square" },
 };
 
-const icon = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
-const bar = (w: string, n: number, color: string): CSSProperties => ({ width: w, height: px(n), borderRadius: 99, background: color, flex: "none" });
+export const icon = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
+export const bar = (w: string, n: number, color: string): CSSProperties => ({ width: w, height: px(n), borderRadius: 99, background: color, flex: "none" });
 
 /** Your language as a short tag, as a custom top bar shows it: "EN", "IT". */
 const lang = () => (typeof navigator === "object" && navigator.language ? navigator.language.slice(0, 2).toUpperCase() : "EN");
+
+/** Other apps' tray icons, as plain shapes (never real apps' icons): the pinned ones sit beside Quick settings, the rest wait in a flyout
+ *  behind the chevron. Hidden ones aren't drawn. The flyout hangs off the chevron so it opens where the chevron is, in the bar's colours. */
+const SHAPE: Record<Shape, CSSProperties> = {
+  circle: { borderRadius: "50%" }, square: { borderRadius: "22%" },
+  triangle: { clipPath: "polygon(50% 8%, 96% 92%, 4% 92%)" }, diamond: { clipPath: "polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%)" },
+};
+function TrayApps({ b, bg, accent, text, size, open, style, className }: { b: TaskbarComponent; bg: string; accent: string; text: string; size: number; open?: Popup; style?: CSSProperties; className?: string }) {
+  const place = useTrayApps((s) => s.place), pinned = trayAppsAt(place, "taskbar"), rest = trayAppsAt(place, "overflow"), top = b.props.position === "top";
+  if (!pinned.length && !rest.length) return null;
+  const shape = (a: { id: string; shape: Shape }, i: number) => <span key={a.id} data-tray-app={a.id} style={{ ...icon(size), ...SHAPE[a.shape], background: i % 2 ? `${text}b0` : accent }} />;
+  const Chevron = top ? ChevronDown : ChevronUp;
+  return (
+    <span data-tray-apps className={`flex items-center ${className ?? ""}`} style={{ gap: px(8), ...style }}>
+      {pinned.map(shape)}
+      {rest.length > 0 && (
+        <span data-tray-chevron className="relative flex">
+          <Chevron aria-hidden style={icon(size)} />
+          {open === "overflow" && (
+            <span data-part="overflow" className="absolute flex items-center" style={{
+              [top ? "top" : "bottom"]: `calc(100% + ${px((b.props.height - size) / 2 + 10)})`, left: "50%", transform: "translateX(-50%)", gap: px(10), padding: px(10), borderRadius: px(10),
+              background: `${bg}f2`, color: text, boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(12)} ${px(32)} rgba(0,0,0,.4)`, backdropFilter: "blur(18px)",
+            }}>{rest.map(shape)}</span>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /*
  * The pills look (format 3): no bar, just floating capsules, the way many custom top bars look. The date and time sit on the
  * left, the apps in the middle, and each quick settings button in its own pill on the right, ending with the pill that opens
  * Quick settings. Shapes only, no invented numbers: the battery shows its icon, not a made-up charge.
  */
-function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
+function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
+  const ons = useContext(TogglesCtx);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
   const pill = (pad = tall * 0.42): CSSProperties => ({
@@ -87,7 +139,8 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
     : k === "start" ? <span key={k} data-item={k} style={pill(tall * 0.32)}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
-        {keys.map((x) => { const I = TOGGLE[x].icon; return <span key={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
+        <TrayApps b={b} bg={bg} accent={accent} text={text} size={size} open={open} style={pill(tall * 0.32)} />
+        {keys.map((x) => { const I = iconOf(x, ons); return <span key={x} data-toggle={x} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
         <span data-item="tray" style={{ ...pill(tall * 0.32), background: `${accent}e6`, color: bg }}><SlidersHorizontal aria-hidden style={icon(size)} /></span>
       </Fragment>
     : null;
@@ -112,15 +165,17 @@ function Pills({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
   );
 }
 
-function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
-  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} />;
+function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
+  const ons = useContext(TogglesCtx);
+  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} />;
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap" };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
-    : k === "tray" ? <span key={k} data-item={k} className="flex items-center" style={{ gap: px(8) }}>{(trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => TOGGLE[x].icon) : [SlidersHorizontal]).map((I, n) => <I key={n} aria-hidden style={icon(h * 0.3)} />)/* none picked: still something that opens Quick settings */}</span>
+    : k === "tray" ? <Fragment key={k}><TrayApps b={b} bg={bg} accent={accent} text={text} size={h * 0.3} open={open} />{/* beside Quick settings, not inside it, so its button doesn't cover them */}
+        <span data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons); return <I key={x} data-toggle={x} aria-hidden style={icon(h * 0.3)} />; }) : <SlidersHorizontal aria-hidden style={icon(h * 0.3)} />/* none picked: still something that opens Quick settings */}</span></Fragment>
     : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
     : null;
   return (
@@ -144,7 +199,11 @@ function Taskbar({ t, b, now }: { t: Theme; b: TaskbarComponent; now: Date }) {
   );
 }
 
+/** The full-size view gives the launcher a working search to draw inside its frame; everywhere else it's null and the launcher is a drawing. */
+export const LauncherPlayCtx = createContext<((t: Theme, l: LauncherComponent) => ReactNode) | null>(null);
+
 function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
+  const play = useContext(LauncherPlayCtx);
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
   const text = t.designTokens.color.text ?? "#ffffff";
   return (
@@ -152,6 +211,7 @@ function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
       background: `${bg}f2`, borderRadius: px(r + 6), padding: px(10), boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(24)} ${px(64)} rgba(0,0,0,.45)`, backdropFilter: "blur(18px)",
     }}>
+      {play ? play(t, l) : <>
       <div className="flex items-center" style={{ gap: px(10), height: px(48), padding: `0 ${px(12)}`, borderRadius: px(r), background: `${text}0f` }}>
         <Search aria-hidden style={icon(18, accent)} />
         <span className="flex-1 truncate" style={{ fontSize: px(17), opacity: 0.55 }}>Search apps and files</span>
@@ -171,12 +231,13 @@ function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
           </div>
         )}
       </div>
+      </>}
     </div>
   );
 }
 
-/** A floating panel's look, shared by Start and Tray. */
-function panel(t: Theme, p: StartComponent | TrayComponent): CSSProperties {
+/** A floating panel's look, shared by Start, Tray and the notification panel. */
+export function panel(t: Theme, p: StartComponent | TrayComponent | NotificationsComponent): CSSProperties {
   const text = t.designTokens.color.text ?? "#ffffff";
   return {
     ...place(p.frame), textAlign: "left", color: text, padding: px(18), background: `${resolve(t, p.style.background)}f2`, borderRadius: px(Number(resolve(t, p.style.radius)) + 4),
@@ -220,16 +281,16 @@ function Start({ t, s }: { t: Theme; s: StartComponent }) {
 }
 
 function Tray({ t, r }: { t: Theme; r: TrayComponent }) {
-  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, r.style.accent), rad = Number(resolve(t, r.style.radius));
+  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, r.style.accent), rad = Number(resolve(t, r.style.radius)), ons = useContext(TogglesCtx);
   return (
     <div data-part="tray" className="flex flex-col" style={{ ...panel(t, r), gap: px(14) }}>
       {r.props.toggles.length > 0 && (
         <div className="grid" style={{ gap: px(10), gridTemplateColumns: `repeat(${trayColumns(r)}, 1fr)` }}>
-          {r.props.toggles.map((k, i) => {
-            const { label, icon: Icon } = TOGGLE[k], on = i % 2 === 0;
+          {r.props.toggles.map((k) => {
+            const { label } = TOGGLE[k], Icon = iconOf(k, ons), on = isSwitch(k) && ons.has(k);
             return (
               <div key={k} className="flex flex-col items-center" style={{ gap: px(6), fontSize: px(11) }}>
-                <span className="flex w-full items-center justify-center" style={{ height: px(44), borderRadius: px(Math.max(4, rad - 6)), background: on ? accent : `${text}14`, color: on ? resolve(t, r.style.background) : text }}>
+                <span data-switch={isSwitch(k) ? k : undefined} data-on={on || undefined} className="flex w-full items-center justify-center" style={{ height: px(44), borderRadius: px(Math.max(4, rad - 6)), background: on ? accent : `${text}14`, color: on ? resolve(t, r.style.background) : text }}>
                   <Icon aria-hidden style={icon(18)} />
                 </span>
                 <span className="whitespace-nowrap" style={{ opacity: 0.8 }}>{label}</span>
@@ -275,10 +336,11 @@ export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) =>
 /** Every format 2 part in the theme, plus the pop-up the page asked to show open. Drawn as on a Mac, the preview draws the widgets
  *  itself, in the area under the menu bar, and the bar sits under the menu bar where it can't be dragged to another edge. */
 export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now: Date; mac?: boolean }) {
-  const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray");
+  const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray"), isle = partOf(t, "island"), n = partOf(t, "notifications");
   const pop = open === "launcher" && l ? <Launcher t={t} l={l} />
     : open === "start" && s ? <Start t={t} s={s} />
     : open === "tray" && r ? <Tray t={t} r={r} />
+    : open === "notifications" && n ? <Notifications t={t} n={n} now={now} />
     : open === "windows" && t.windows ? <AppWindow t={t} w={t.windows} mac={mac} /> : null;
   // on a Mac, CrackedUI's bar sits under Apple's menu bar, and there's no Start button: the Start panel is Windows only
   const bar = b && mac ? { ...b, props: { ...b.props, position: "top" as const, items: taskbarItems(b).filter((k) => k !== "start") } } : b;
@@ -286,7 +348,9 @@ export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now:
     <>
       {/* widgets sit on the wallpaper, under the taskbar and any pop-up */}
       {!mac && <WidgetsLayer t={t} now={now} />}
-      {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} /></div> : <Taskbar t={t} b={bar} now={now} />)}
+      {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} open={open} /></div> : <Taskbar t={t} b={bar} now={now} open={open} />)}
+      {/* on a Mac it sits under the menu bar, like the taskbar; the strip lets the pointer through to everything but the pill */}
+      {isle && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><IslandView t={t} p={isle} /></div> : <IslandView t={t} p={isle} />)}
       {pop && open !== "windows" && <div aria-hidden className="absolute inset-0 bg-black/25" />}
       {pop}
     </>

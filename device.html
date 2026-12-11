@@ -43,7 +43,7 @@
     const phone = document.getElementById('phone'), frame = document.getElementById('screen');
     function paint() {
       const o = os();
-      if (!SAY[o] || innerWidth < 700) { location.replace('/app' + location.hash); return false; } // not a phone any more, or the screen is phone-sized already
+      if (!SAY[o] || innerWidth < 700) { location.replace('/prototype' + location.hash); return false; } // not a phone any more, or the screen is phone-sized already
       phone.className = `phone ${o}`;
       frame.title = `QloudUI at ${NAME[o]} size`;
       document.getElementById('say').textContent = SAY[o];
@@ -55,7 +55,7 @@
     addEventListener('resize', () => { if (paint()) fit(); });
     if (paint()) {
       fit();
-      frame.src = '/app?embed' + (new URLSearchParams(location.search).has('welcome') ? '&welcome' : '') + location.hash;
+      frame.src = '/prototype?embed' + (new URLSearchParams(location.search).has('welcome') ? '&welcome' : '') + location.hash;
     }
     addEventListener('storage', (e) => { if (e.key === KEY && paint()) fit(); }); // the picker inside the phone saved another device
     const change = document.getElementById('change');

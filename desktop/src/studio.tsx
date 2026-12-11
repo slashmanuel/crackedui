@@ -1,20 +1,24 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
-import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft } from "lucide-react";
+import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill } from "lucide-react";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { Link } from "react-router";
 import { EditBar } from "./edit-bar";
 import { useDraft } from "./theme-state";
+import { FaceSelect, setFace } from "./clock-faces";
 import { useNow, clockOf, dockAt, dockGap, dockOf, FONT, Preview, Row, Segmented, moveDock, setDock, Stage, Switch, WallpaperPicker, type Canvas, type DockAt } from "./preview";
 import { setWallpaperTo } from "./pictures";
 import { MotionRow } from "./live-wall-row";
 import { resolve, TOKEN_LINK, UiFont, type Anchor, type Theme, type WidgetComponent } from "./schema/theme";
 import { Slider } from "./scrub";
+import { MAGNIFY_ON, setMagnify } from "./dock-magnify";
 import { Swatches } from "./swatches";
 import { dragHint, useDragParts } from "./drag-parts";
 import { nameChange } from "./change-words";
 import { nudgeShortcut } from "./desktop-draw";
 import { TaskbarInspector } from "./shell-parts";
+import { IslandInspector } from "./island-page";
+import { DockPins } from "./dock-pins";
 import { KIND, WidgetSettings } from "./widgets";
 import { DesktopInspector, ShortcutsInspector } from "./desktop";
 import { EdgeShellCard } from "./edge-shell-card";
@@ -30,12 +34,13 @@ import { useOs } from "./computer";
  * Studio: every part of the theme on one screen. Pick a part (in the list or on the canvas), change it in the inspector.
  * It edits the same draft as the Dashboard and Quick edit, and every change can be undone (Ctrl+Z) and redone (Ctrl+Y).
  */
-export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "widgets" | "shortcuts" | "edge" | "shared";
+export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "island" | "widgets" | "shortcuts" | "edge" | "shared";
 const PARTS: { id: Part; label: string; icon: typeof Image }[] = [
   { id: "wallpaper", label: "Wallpaper", icon: Image },
   { id: "dock", label: "Dock", icon: Dock },
   { id: "clock", label: "Clock", icon: Clock3 },
   { id: "taskbar", label: "Taskbar", icon: PanelBottom },
+  { id: "island", label: "Island", icon: Pill },
   { id: "widgets", label: "Widgets", icon: LayoutDashboard },
   { id: "shortcuts", label: "Desktop shortcuts", icon: Grid3x3 },
   { id: "edge", label: "Edge shell", icon: PanelLeft },
@@ -141,6 +146,10 @@ function DockInspector({ t, edit }: { t: Theme; edit: Edit }) {
       </Row>
       <Row label="Gap from the edge" hint="In pixels" scrub={{ value: dockGap(k.frame), min: 0, max: 200, onChange: (v) => edit((d) => setDock(dockOf(d), undefined, undefined, v), "dock-gap") }}><Num label="Gap from the edge, dock" value={dockGap(k.frame)} min={0} max={200} onChange={(v) => edit((d) => setDock(dockOf(d), undefined, undefined, v), "dock-gap")} /></Row>
       <Row label="Hide until pointed at"><Switch label="Hide until pointed at (dock)" checked={k.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
+      <Row label="Grow icons under the pointer" hint="Try it in View full size"><Switch label="Grow icons under the pointer (dock)" checked={k.props.magnify !== undefined} onChange={(v) => edit((d) => setMagnify(dockOf(d), v ? MAGNIFY_ON : undefined))} /></Row>
+      {k.props.magnify !== undefined && <Row label="Grow to" hint={`${k.props.magnify}% of the icon size`}>
+        <Slider label="Grow icons to" min={110} max={200} step={10} value={k.props.magnify} onChange={(v, m) => edit((d) => setMagnify(dockOf(d), v), m)} />
+      </Row>}
       <LayerRow of="Dock" value={k.layer} onChange={(v) => edit((d) => { dockOf(d).layer = v; })} />
       <Linkable of="Dock" label="Background" group="color" t={t} value={st.background} own={resolve(t, st.background)} onChange={(v) => style("background", v)}>
         <ColourInput label="Dock background colour" value={resolve(t, st.background)} onChange={(v) => style("background", v)} />
@@ -151,7 +160,7 @@ function DockInspector({ t, edit }: { t: Theme; edit: Edit }) {
       <Linkable of="Dock" label="Corners" group="radius" t={t} value={st.radius} own={Number(resolve(t, st.radius))} onChange={(v) => style("radius", v)}>
         <Num label="Corners, dock, px" value={Number(resolve(t, st.radius))} min={0} max={48} onChange={(v) => style("radius", v)} />
       </Linkable>
-      <p className="pt-3 text-[12px] text-ink-3">Pinning apps needs the desktop app to open a file picker, so the slots stay empty here.</p>
+      <DockPins t={t} edit={edit} />
     </>
   );
 }
@@ -186,6 +195,7 @@ function ClockInspector({ t, edit }: { t: Theme; edit: Edit }) {
         <Slider label="Clock size" min={64} max={240} step={8} value={h} onChange={(v, m) => set((x) => { x.frame.height = v; x.frame.width = Math.round(v * 2.5); }, m)} />
       </Row>
       <LayerRow of="Clock" value={c.layer} onChange={(v) => set((x) => { x.layer = v; })} />
+      <Row label="Clock face"><FaceSelect face={c.props.face} onChange={(f) => set((x) => setFace(x, f))} /></Row>
       <Row label="Time format"><Segmented name="Time format" value={c.props.hour12 ? "12" : "24"} options={[{ v: "24", label: "24-hour" }, { v: "12", label: "12-hour" }]} onChange={(v) => set((x) => { x.props.hour12 = v === "12"; })} /></Row>
       <Row label="Show the date"><Switch label="Show the date" checked={c.props.showDate} onChange={(v) => set((x) => { x.props.showDate = v; })} /></Row>
       <Linkable of="Clock" label="Colour" group="color" t={t} value={c.style.color} own={resolve(t, c.style.color)} onChange={(v) => set((x) => { x.style.color = String(v); }, "clock-color")}>
@@ -265,7 +275,7 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
 /** The frame round the screen, the side bar and the dashboard: the Quick edit card's settings. */
 const EdgePart = (p: { t: Theme; edit: Edit }) => <EdgeShellCard {...p} bare />;
 
-export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, shared: SharedInspector };
+export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, island: IslandInspector, shared: SharedInspector };
 
 /* ---------- the page ---------- */
 export function Studio() {
@@ -324,12 +334,12 @@ export function Studio() {
   const grab: Canvas["grab"] = (p, e: PointerEvent<HTMLElement>) => {
     if (parts.busy.current) return; // one drag at a time: another finger changes nothing
     // the taskbar, widgets and shortcuts are drawn over the wallpaper, so their presses arrive as the wallpaper's
-    const hit = p === "wallpaper" ? (e.target as HTMLElement).closest<HTMLElement>('[data-part="taskbar"], [data-part="widget"], [data-part="shortcut"][data-id], [data-part="rail"]') : null;
+    const hit = p === "wallpaper" ? (e.target as HTMLElement).closest<HTMLElement>('[data-part="taskbar"], [data-part="widget"], [data-part="shortcut"][data-id], [data-part="rail"], [data-part="island"]') : null;
     const kind = hit?.dataset.part ?? p;
-    setPart(kind === "widget" ? "widgets" : kind === "shortcut" ? "shortcuts" : kind === "rail" ? "edge" : kind === "taskbar" ? "taskbar" : p);
+    setPart(kind === "widget" ? "widgets" : kind === "shortcut" ? "shortcuts" : kind === "rail" ? "edge" : kind === "island" ? "island" : kind === "taskbar" ? "taskbar" : p);
     if (kind === "widget") setWidgetId(hit!.dataset.id!);
     if (kind === "shortcut") setCutId(hit!.dataset.id!);
-    if (kind === "wallpaper" || kind === "rail") return;
+    if (kind === "wallpaper" || kind === "rail" || kind === "island") return;
     // every part drags as on the part pages; the drag's preventDefault keeps focus where it was, so put it on the canvas for the arrow keys
     if (parts.grab(e, [kind])) canvasRef.current?.focus({ preventScroll: true });
   };
@@ -390,7 +400,7 @@ export function Studio() {
               <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
                 className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
                 <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
-                {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t))) && <span className="text-[12px] text-ink-3">off</span>}
+                {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t)) || (p.id === "island" && !partOf(t, "island"))) && <span className="text-[12px] text-ink-3">off</span>}
                 {p.id === "widgets" && !widget && <span className="text-[12px] text-ink-3">none</span>}
               </button>
             ))}

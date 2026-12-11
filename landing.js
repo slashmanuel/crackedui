@@ -102,7 +102,7 @@ const IT = {
   'Hi. Ask me about the templates, the agent, or where your data lives.': "Ciao. Chiedimi dei modelli, dell'agente o di dove stanno i tuoi dati.",
   'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "Rispondo in base alle FAQ di questa pagina. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
   'There are {n}: {names}. {a}': 'Sono {n}: {names}. {a}',
-  'Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.': 'Apri l\'app su <a href="/app">/app</a>. Premi Ctrl+Spazio (Opzione+Spazio su Mac) e descrivi il desktop che vuoi.',
+  'Open the app at <a href="/app/">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.': 'Apri l\'app su <a href="/app/">/app</a>. Premi Ctrl+Spazio (Opzione+Spazio su Mac) e descrivi il desktop che vuoi.',
   "I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.": 'Questa ancora non la so. Prova a chiedere dei modelli, dell\'agente, dei tuoi dati o del prezzo. Per tutto il resto risponde il team nel Discord.',
   "Hi, I'm the {brand} cloud. Ask me anything about the app.": "Ciao, sono la nuvola di {brand}. Chiedimi pure qualsiasi cosa sull'app.",
   'Hi! Ask me anything': 'Ciao! Chiedimi pure',
@@ -633,7 +633,7 @@ const agentChat = (() => {
     [/\b(price|prices|cost|costs|pay|paid|money|subscription|free|prezzo|prezzi|costo|costa|gratis|gratuito|gratuiti|pagare|abbonamento)\b/i, () => faqA(0)],
     [/(which|what|list|show|how many|quali|elenco|mostra|quanti).*(template|theme|modell|tem[ai]\b)/i, () => T('There are {n}: {names}. {a}', { n: names.length, names: esc(names.join(', ')), a: faqA(0) })],
     [/\b(download|install|windows|mac|macos|linux|replace|scarica|scaricare|installa|installare|sostituisce|sostituire)\b/i, () => faqA(1)],
-    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.')],
+    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app/">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.')],
   ];
   function answer(text) {
     for (const [re, fn] of INTENTS) if (re.test(text)) return fn();
@@ -871,7 +871,7 @@ const agentChat = (() => {
 
 /* ---------- cursor: the pointer itself is a small glass cloud ----------
    It sits centred on the pointer (the click lands where the cloud is); it leans and looks the way you move,
-   grows a little and squints over anything clickable, squishes while pressed and puffs on click.
+   grows a little and squints over anything clickable, squishes while pressed and puffs on click, and leaves a soft cloud trail.
    Mouse and trackpad only; touch, pens and reduced motion keep the system cursor. Text fields keep the I-beam. */
 (() => {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches || RM()) return;
@@ -890,6 +890,24 @@ const agentChat = (() => {
     document.body.append(cur);
     Object.assign(r, p); document.documentElement.classList.add('has-cursor');
   }
+  // the trail: soft puffs peel off behind the cloud as it moves, drift on with a little of its speed, rise like cloud in a
+  // slow wind and dissolve. A pool of 24 reused divs, at most one every 45 ms, so each fades out fully before it is used again.
+  const WISPS = 24, wisps = [], cl = (v, m) => Math.max(-m, Math.min(m, v));
+  let wi = 0, lx = NaN, ly = 0, lt = 0, qx = 0, qy = 0, qt = 0; // l: the last puff; q: the pointer's previous move
+  function wisp(now) {
+    // the pointer's own speed over its last move (the cloud's spring lags, and would point puffs the wrong way on a turn)
+    const dt = Math.max(1, now - qt) / 1000, vx = (p.x - qx) / dt, vy = (p.y - qy) / dt, sp = Math.hypot(vx, vy);
+    if (sp < 120) return; // a slow nudge leaves no trail
+    let d = wisps[wi];
+    if (!d) { d = wisps[wi] = document.createElement('div'); d.className = 'cur-wisp'; d.setAttribute('aria-hidden', 'true'); document.body.append(d); }
+    wi = (wi + 1) % WISPS;
+    d.getAnimations().forEach((a) => a.cancel());
+    const ux = vx / sp, uy = vy / sp, j = (Math.random() - 0.5) * 9, s = Math.min(1.25, 0.65 + sp / 3000), tilt = (Math.random() - 0.5) * 0.6;
+    const x = p.x - ux * 13 - uy * j, y = p.y - uy * 13 + ux * j; // behind the tail, a little to either side
+    d.animate([{ transform: `translate3d(${x}px, ${y}px, 0) rotate(${tilt}rad) scale(${s * 0.5})`, opacity: 0.9 },
+      { transform: `translate3d(${x + cl(vx * 0.05, 36) + 5}px, ${y + cl(vy * 0.05, 36) - 14}px, 0) rotate(${tilt * 1.6}rad) scale(${s * 1.5})`, opacity: 0 }],
+      { duration: 850 + Math.random() * 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
   const paintVis = () => { cur.style.opacity = on && !text ? '' : '0'; };
   function show(v) { if (on === v) return; on = v; paintVis(); }
   function frame(now) {
@@ -899,7 +917,6 @@ const agentChat = (() => {
     r.vs += (GROW.k * (ts - r.s) - GROW.c * r.vs) * dt;
     r.x += r.vx * dt; r.y += r.vy * dt; r.s += r.vs * dt;
     const speed = Math.hypot(r.vx, r.vy), st = Math.min(speed / 5000, 0.14), lean = Math.max(-0.22, Math.min(0.22, r.vx / 3200));
-    const cl = (v, m) => Math.max(-m, Math.min(m, v));
     cur.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${lean}rad) scale(${r.s * (1 + st)}, ${r.s * (1 - st * 0.6)})`; // centred on the pointer
     eyes.style.transform = `translate(${cl(r.vx / 300, 3)}px, ${cl(r.vy / 300, 2.4)}px)`; // looking where it is going
     const still = speed < 2 && Math.abs(p.x - r.x) < 0.3 && Math.abs(p.y - r.y) < 0.3 && Math.abs(ts - r.s) < 0.002 && Math.abs(r.vs) < 0.01;
@@ -915,6 +932,9 @@ const agentChat = (() => {
     p.x = e.clientX; p.y = e.clientY;
     if (!cur) build(); else document.documentElement.classList.add('has-cursor');
     show(true); aim(e.target); kick();
+    if (Number.isNaN(lx)) { lx = qx = p.x; ly = qy = p.y; lt = qt = e.timeStamp; }
+    else if (Math.hypot(p.x - lx, p.y - ly) > 18 && e.timeStamp - lt > 45) { if (!text && !RM()) wisp(e.timeStamp); lx = p.x; ly = p.y; lt = e.timeStamp; }
+    qx = p.x; qy = p.y; qt = e.timeStamp;
   }, { passive: true });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && cur) { down = true; kick(); } }, { passive: true });
   addEventListener('pointerup', (e) => {
@@ -929,7 +949,7 @@ const agentChat = (() => {
         { duration: 560, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => d.remove();
     }
   }, { passive: true });
-  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget && cur) show(false); });
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) { lx = NaN; if (cur) show(false); } }); // back in, the trail starts afresh
   addEventListener('pointercancel', () => { down = false; if (cur) kick(); });
   addEventListener('blur', () => { down = false; if (cur) show(false); });
 })();

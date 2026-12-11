@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Check, CircleAlert, CircleCheck, Maximize2, SlidersHorizontal, Timer, Undo2, Brush } from "lucide-react";
 import { useTrial } from "./trial";
@@ -70,6 +70,7 @@ function Inside({ t }: { t: Theme }) {
 /* ---------- the templates, drawn the same way as the theme above ---------- */
 const CHOSE = "crackedui.template-chosen"; // picking the template you already start on changes no draft, so the choice is kept here
 function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
+  const drawn = useDeferredValue(true, false); // the template previews draw just after the page appears, so opening it never waits for them
   const lone = loneTile(TEMPLATES.length);
   const { baseId, undo, pick, restore } = useDraft();
   // a first visit starts on a plain copy of a template, but nothing is chosen yet: no tile shows as picked until you pick one
@@ -127,7 +128,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           <label className="cursor-pointer">
             <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={current === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
             <div aria-hidden className="rounded-[12px] border-2 border-transparent p-0.5 transition-colors group-hover:border-control peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-              <Preview t={t} />
+              {drawn ? <Preview t={t} /> : <div data-preview-later className="aspect-video w-full rounded-[10px] border border-line bg-surface-2" />}
             </div>
             <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-[13px] hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
             {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-[12px] leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
@@ -217,10 +218,11 @@ export function Dashboard() {
     <>
       <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div ref={page} className="@container space-y-4 px-8 pt-6">
+        {/* the computer first (Shimul, 9 Dec 2026): the quiz's previews are then drawn for the right system from the start */}
+        <ComputerPicker t={t} />
         {Welcome && <Welcome />}
-        {/* the usual home-screen order: the theme you're working on and what to do with it, then templates to start from,
-            then the details for anyone who wants them */}
-        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:items-center">
+        {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
+        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
           <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>
           <div className="flex min-w-0 flex-col gap-4">
             <div>
@@ -236,7 +238,6 @@ export function Dashboard() {
               <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
             </div>
             </>}
-            <div className="border-t border-line pt-4"><ComputerPicker /></div>
           </div>
         </section>
 

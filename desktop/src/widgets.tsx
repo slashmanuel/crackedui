@@ -151,7 +151,7 @@ function CityPicker() {
         ))}</ul>
         : <p className="text-[12px] text-ink-3">No city by that name. Try its English name.</p>)}
       {(why || error) && <p role="status" className="text-[12px] text-warn">{why || error}</p>}
-      <p className="text-[12px] text-ink-3">The city stays on this computer and is never saved into the theme. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent underline-offset-2 hover:underline">Weather data by Open-Meteo.com</a></p>
+      <p className="text-[12px] text-ink-3">The city's name goes to Open-Meteo to find it and fetch the forecast. It's never saved into the theme. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent underline-offset-2 hover:underline">Weather data by Open-Meteo.com</a></p>
     </div>
   );
 }

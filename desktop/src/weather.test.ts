@@ -61,3 +61,14 @@ describe("weather", () => {
     expect(useWeather.getState().weather?.now.temp).toBe(15);
   });
 });
+
+describe("two windows of the app", () => {
+  it("a city changed in the main window reaches the desk window's weather, so it never fetches the old one", () => {
+    const venice = { name: "Venice", country: "Italy", latitude: 45.44, longitude: 12.33 };
+    localStorage.setItem("weather-place", JSON.stringify(venice));
+    localStorage.removeItem("weather-last");
+    window.dispatchEvent(new StorageEvent("storage", { key: "weather-place" })); // what another window's write fires here
+    expect(useWeather.getState().place).toEqual(venice);
+    expect(useWeather.getState().weather).toBeNull();
+  });
+});

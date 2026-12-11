@@ -65,7 +65,9 @@ export function AssetsPage() {
     const users = [...(cur === p.sha256 ? ["the theme you're working on"] : []), ...lib.filter((s) => wallSha(s.theme) === p.sha256 && s.id !== draft.metadata.id).map((s) => s.theme.metadata.name)];
     const gone = await usePictures.getState().remove(p.sha256);
     if (!gone) return say([`${p.name} couldn't be deleted.`]);
-    const also = users.length ? ` ${users.join(" and ")} used it, so ${users.length === 1 ? "it shows its" : "they show their"} background colour instead.` : "";
+    const now = useDraft.getState().draft, lockUser = now.assets.find((a) => a.id === now.system?.lockScreen)?.sha256 === p.sha256;
+    const also = (users.length ? ` ${users.join(" and ")} used it, so ${users.length === 1 ? "it shows its" : "they show their"} background colour instead.` : "")
+      + (lockUser ? " The theme you're working on used it as its lock screen picture. Pick another on Windows look." : "");
     say([`Removed ${p.name}.${also} You can undo this until you leave this page.`], { name: p.name, run: async () => {
       const ok = await usePictures.getState().putBack(gone);
       setMsg((x) => ({ lines: [ok ? `${p.name} is back.` : `${p.name} couldn't be put back. This computer's storage for the app may be full.`], n: x.n + 1 }));

@@ -1,6 +1,6 @@
 /* The pointer is a small glass cloud, the same one as the landing page's. It sits centred on the pointer (a click lands where
    the cloud is), stretches the way it moves, looks where it is going, grows and squints over anything you can press, squishes
-   while pressed and puffs on click. Still for a moment, it floats and blinks.
+   while pressed and puffs on click, and leaves a soft cloud trail as it moves. Still for a moment, it floats and blinks.
    Mouse and trackpad only: touch, pens, reduced motion and the Light effects setting keep the system cursor. So does every
    place where the exact cursor is the point: text fields, the Studio canvas, scrub labels, and the squares that try a cursor. */
 
@@ -14,6 +14,7 @@ const spring = (response: number, damping: number) => ({ k: (2 * Math.PI / respo
 const MOVE = spring(0.22, 0.72), GROW = spring(0.3, 0.62);
 const SHAPES = '<rect x="4" y="13" width="30" height="13" rx="6.5"/><circle cx="11.5" cy="14" r="7.5"/><circle cx="19.5" cy="9" r="8.5"/><circle cx="27" cy="14.5" r="7"/>';
 const cl = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+const WISPS = 24;
 
 export function startCloudCursor() {
   const fine = matchMedia("(hover: hover) and (pointer: fine)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -36,6 +37,24 @@ export function startCloudCursor() {
     eyes = cur.lastElementChild as HTMLElement;
     document.body.append(cur);
     Object.assign(r, p);
+  }
+  // the trail: soft puffs peel off behind the cloud as it moves, drift on with a little of its speed, rise like cloud in a
+  // slow wind and dissolve. A pool of 24 reused divs, at most one every 45 ms, so each fades out fully before it is used again.
+  const wisps: HTMLDivElement[] = [];
+  let wi = 0, lx = NaN, ly = 0, lt = 0, qx = 0, qy = 0, qt = 0; // l: the last puff; q: the pointer's previous move
+  function wisp(now: number) {
+    // the pointer's own speed over its last move (the cloud's spring lags, and would point puffs the wrong way on a turn)
+    const dt = Math.max(1, now - qt) / 1000, vx = (p.x - qx) / dt, vy = (p.y - qy) / dt, sp = Math.hypot(vx, vy);
+    if (sp < 120) return; // a slow nudge leaves no trail
+    let d = wisps[wi];
+    if (!d) { d = wisps[wi] = document.createElement("div"); d.className = "cur-wisp"; d.setAttribute("aria-hidden", "true"); document.body.append(d); }
+    wi = (wi + 1) % WISPS;
+    d.getAnimations().forEach((a) => a.cancel());
+    const ux = vx / sp, uy = vy / sp, j = (Math.random() - 0.5) * 9, s = Math.min(1.25, 0.65 + sp / 3000), tilt = (Math.random() - 0.5) * 0.6;
+    const x = p.x - ux * 13 - uy * j, y = p.y - uy * 13 + ux * j; // behind the tail, a little to either side
+    d.animate([{ transform: `translate3d(${x}px, ${y}px, 0) rotate(${tilt}rad) scale(${s * 0.5})`, opacity: 0.9 },
+      { transform: `translate3d(${x + cl(vx * 0.05, 36) + 5}px, ${y + cl(vy * 0.05, 36) - 14}px, 0) rotate(${tilt * 1.6}rad) scale(${s * 1.5})`, opacity: 0 }],
+      { duration: 850 + Math.random() * 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   }
   // the system cursor comes back wherever the cloud steps aside, so nothing is ever without a pointer
   const paint = () => {
@@ -79,6 +98,9 @@ export function startCloudCursor() {
     if (off()) { on = false; paint(); return; }
     if (!cur) build();
     on = true; aim(e.target); paint(); kick();
+    if (Number.isNaN(lx)) { lx = qx = p.x; ly = qy = p.y; lt = qt = e.timeStamp; }
+    else if (Math.hypot(p.x - lx, p.y - ly) > 18 && e.timeStamp - lt > 45) { if (!native) wisp(e.timeStamp); lx = p.x; ly = p.y; lt = e.timeStamp; }
+    qx = p.x; qy = p.y; qt = e.timeStamp;
   }, { passive: true });
   addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && cur) { down = true; kick(); } }, { passive: true });
   addEventListener("pointerup", (e) => {
@@ -96,7 +118,7 @@ export function startCloudCursor() {
         { duration: 560, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }).onfinish = () => d.remove();
     }
   }, { passive: true });
-  document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) { on = false; paint(); } });
+  document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) { on = false; lx = NaN; paint(); } }); // back in, the trail starts afresh
   addEventListener("pointercancel", () => { down = false; if (cur) kick(); });
   addEventListener("blur", () => { down = false; on = false; paint(); });
   calm.addEventListener("change", paint);

@@ -1,12 +1,14 @@
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
 import { ImagePlus, Maximize2, Monitor } from "lucide-react";
 import { useTrial } from "./trial-state";
+import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
 import { assetOf, BUILT_IN, knownPicture, shippedWall, usePictures, useWallUrl } from "./pictures";
 import { resolve, TEMPLATES, type UiFont, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
 import { FONT, place, px, ScreenCtx, type Frame } from "./frame";
 import { partOf, ShellLayer, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
 import { EdgeLayer } from "./edge-draw";
 import { DashboardLayer } from "./dashboard-draw";
+import { ClockFace } from "./clock-faces";
 import { DesktopLayer } from "./desktop-draw";
 import { usePreviewMotion } from "./preview-motion";
 import { dockIcons } from "./dock-fit";
@@ -91,7 +93,8 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
     const ro = new ResizeObserver(fit); ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const chosen = useWallUrl(t, small ?? true), url = small === null ? null : chosen;
+  const sched = useScheduledWall(t, small ?? true); // the time-of-day picture, while that setting is on (Wallpaper page)
+  const chosen = useWallUrl(t, small ?? true), url = small === null ? null : sched ? sched.url : chosen;
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
   const dock = dockOf(t), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
@@ -104,6 +107,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
   const lift = dock.frame.anchor.startsWith("bottom") && !mac ? taskbarLift(t) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
   const clockPx = clock ? Math.max(1, clock.frame.height === "auto" ? 44 : clock.frame.height * 0.46) : 1; // the time's height in screen px
   const background = `${url ? `url("${url}")` : "none"} center / ${wall.fit === "cover" || wall.fit === "contain" ? wall.fit : "auto"} ${wall.fit === "tile" ? "repeat" : "no-repeat"}, ${color.background ?? "#000000"}`;
+  useSlotFade(fig, background, sched?.sha ?? null);
   usePreviewMotion(fig, t.metadata.id, background, { // what each part's look depends on: when one changes, a ring shows where
     ...Object.fromEntries(t.components.map((c) => [c.type, JSON.stringify(c)])),
     wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text]), clock: JSON.stringify([clock, text]),
@@ -116,9 +120,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
         <div data-part="clock" aria-hidden onPointerDown={canvas && ((e) => { e.stopPropagation(); canvas.grab("clock", e); })}
           className={canvas ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}
           style={{ ...place(clock.frame), color: text, textShadow: "0 1px 6px rgba(0,0,0,.35)", borderRadius: 4, ...ring(canvas?.selected === "clock") }}>
-          <div className="font-semibold leading-none tracking-tight" style={{ fontSize: px(clockPx) }}>
-            {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: clock.props.hour12 })}
-          </div>
+          <ClockFace face={clock.props.face} now={now} hour12={clock.props.hour12} size={clockPx} />
           {/* The date is a third of the time's height but never under 9 px. Under a 15 px time there's no room for that, so its box
               closes to nothing: 100cqw is the preview's width, and the time is 15 px tall at 15 × screen width / clockPx of it. */}
           {clock.props.showDate && <div data-date style={{ overflow: "hidden", maxHeight: `clamp(0px, calc((100cqw - ${Math.round((15 * screen.w) / clockPx)}px) * 999), 100cqw)` }}>
@@ -157,7 +159,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
       className={`relative aspect-video w-full overflow-hidden rounded-[10px] border border-line [container-type:inline-size] ${canvas?.selected === "wallpaper" ? "outline-2 outline-offset-2 outline-accent-fill" : ""}`}
       style={{ background, fontFamily: FONT[clock ? (resolve(t, clock.style.font) as UiFont) : "system"], ...(own && { aspectRatio: `${screen.w} / ${screen.h}`, "--u": `calc(100cqw / ${screen.w})` } as CSSProperties) }}
     >
-      <Suspense fallback={null}><LiveWall t={t} url={url} /></Suspense>
+      <Suspense fallback={null}><LiveWall t={sched?.theme ?? t} url={url} /></Suspense>
       {mac ? <ScreenCtx.Provider value={area}><div data-screen="" data-inset={inset} className="absolute inset-x-0 bottom-0" style={{ top: px(inset) }}>{parts}</div></ScreenCtx.Provider> : parts}
       <ShellLayer t={t} open={open} now={now} mac={mac} />
       {!mac && <DashboardLayer t={t} now={now} start={dashboard} interactive={small === false} />}{/* over the taskbar, as before */}
@@ -240,7 +242,7 @@ export const Switch = ({ label, checked, onChange, describedBy }: { label: strin
 
 export function Pictures({ name, value, onChange, compact }: { name: string; value: string; onChange: (id: string) => void; compact?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={name} className={`grid gap-2 ${compact ? "grid-cols-6" : "grid-cols-3"}`}>
+    <div role="radiogroup" aria-label={name} className={`grid gap-2 ${compact ? "grid-cols-[repeat(auto-fit,minmax(56px,1fr))]" : "grid-cols-3"}`}>
       {TEMPLATES.map((t) => (
         <label key={t.metadata.id} className="group relative cursor-pointer">
           <input type="radio" name={name} value={t.metadata.id} aria-label={compact ? t.metadata.name : undefined} checked={value === t.metadata.id} onChange={() => onChange(t.metadata.id)} className="peer sr-only" />
@@ -248,14 +250,16 @@ export function Pictures({ name, value, onChange, compact }: { name: string; val
           {!compact && <span className="mt-1 block text-[12px] leading-tight hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:text-ink">{t.metadata.name}</span>}
         </label>
       ))}
+      {compact && <p aria-hidden className="col-span-full text-[12px] text-ink-2">{TEMPLATES.find((t) => t.metadata.id === value)?.metadata.name}</p>}{/* the squares carry no names; this shows the picked one (screen readers hear each square's own name) */}
     </div>
   );
 }
 
-/** Pick the wallpaper from the pictures that ship with the app and your own; add one right here. */
-export function WallpaperPicker({ name, t, onPick, compact }: { name: string; t: Theme; onPick: (a: Theme["assets"][number]) => void; compact?: boolean }) {
-  const mine = usePictures((s) => s.items), urls = usePictures((s) => s.urls), ready = usePictures((s) => s.ready), cur = wallOf(t)?.sha256;
-  const lost = ready && cur && !knownPicture(cur) ? wallOf(t)!.file : null; // a theme from someone else can name a picture you don't have
+/** Pick the wallpaper from the pictures that ship with the app and your own; add one right here. `current` picks for another
+ *  picture than the wallpaper (the lock screen's sha256, or null for none), and leaves out the missing-wallpaper note. */
+export function WallpaperPicker({ name, t, onPick, compact, current }: { name: string; t: Theme; onPick: (a: Theme["assets"][number]) => void; compact?: boolean; current?: string | null }) {
+  const mine = usePictures((s) => s.items), urls = usePictures((s) => s.urls), ready = usePictures((s) => s.ready), cur = current === undefined ? wallOf(t)?.sha256 : current;
+  const lost = current === undefined && ready && cur && !knownPicture(cur) ? wallOf(t)!.file : null; // a theme from someone else can name a picture you don't have
   const file = useRef<HTMLInputElement>(null), [said, setSaid] = useState({ text: "", n: 0 });
   const all = [
     ...BUILT_IN.map((p) => ({ key: p.asset.sha256, name: p.name, url: shippedWall(p.asset.file, true), asset: p.asset })),

@@ -9,9 +9,9 @@ beforeAll(() => {
 });
 
 describe("module registry", () => {
-  it("has 26 modules with unique ids in known sections", () => {
-    expect(MODULES).toHaveLength(26);
-    expect(new Set(MODULES.map((m) => m.id)).size).toBe(26);
+  it("has 30 modules with unique ids in known sections", () => {
+    expect(MODULES).toHaveLength(30);
+    expect(new Set(MODULES.map((m) => m.id)).size).toBe(30); // the island, the notification panel, Windows look and Apply to my PC each added one
     for (const m of MODULES) {
       expect(SECTIONS).toContain(m.section);
       expect(m.about.length).toBeGreaterThan(10);

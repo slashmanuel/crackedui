@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "parts",
+  "description": "The island and the desk (clock and widgets): they can read what's playing and the volume from Windows, and press play/pause, next or previous on the current music app",
+  "windows": [
+    "island",
+    "desk"
+  ],
+  "local": true,
+  "permissions": [
+    "allow-media-now",
+    "allow-media-act",
+    "allow-volume-now"
+  ]
+}

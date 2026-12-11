@@ -8,7 +8,7 @@
 :root {
   --bg: #060b1c;
   /* night sky: the wallpaper dimmed under a deep blue, with the cloud's blue glowing in from the top right */
-  --veil: radial-gradient(90% 70% at 88% -12%, rgba(59, 130, 246, 0.28), transparent 62%), radial-gradient(70% 60% at -5% 110%, rgba(37, 99, 235, 0.16), transparent 60%), linear-gradient(180deg, rgba(7, 12, 30, 0.84), rgba(5, 9, 24, 0.92));
+  --veil: radial-gradient(90% 70% at 88% -12%, rgba(30, 107, 255, 0.3), transparent 62%), radial-gradient(70% 60% at -5% 110%, rgba(122, 215, 255, 0.08), transparent 60%), linear-gradient(180deg, rgba(7, 12, 30, 0.84), rgba(5, 9, 24, 0.92));
   --surface: rgba(20, 30, 58, 0.6);
   --surface-2: rgba(170, 192, 235, 0.07);
   --line: rgba(170, 200, 255, 0.12);
@@ -16,8 +16,8 @@
   --text: #eef2fa;
   --text-2: #aab4c8;
   --text-3: #8a95ab;
-  --accent: #8fb5ff; /* accent text, borders and focus: 7.6:1 or more on the panels */
-  --accent-fill: #2563eb; /* the landing's blue, for filled buttons: white text at 5.2:1 */
+  --accent: #7ad7ff; /* the logo's sky blue, for accent text, borders and focus: 10:1 on the panels */
+  --accent-fill: #1e6bff; /* the logo's deep blue, for filled buttons: white text at 4.56:1 */
   --on-accent: #ffffff;
   --ok: #62d69a;
   --warn: #f3c26b;
@@ -37,12 +37,12 @@
   --text: #0b1b3a;
   --text-2: #45506a;
   --text-3: #56617c;
-  --accent: #1d4ed8;
-  --accent-fill: #2563eb; /* the landing's --brand */
+  --accent: #1659e0; /* the logo's blue, darkened for text: 5.4:1 or more on every light surface */
+  --accent-fill: #1e6bff; /* the logo's deep blue: white text at 4.56:1 */
   --on-accent: #ffffff;
   --ok: #18774a;
   --warn: #8a5800;
-  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(37, 99, 235, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(30, 107, 255, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
   --scrim: rgba(13, 21, 38, 0.32);
   --btn-edge: rgba(15, 23, 42, 0.22);
   color-scheme: light;
@@ -268,16 +268,6 @@ label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-v
 /* the part picked in the Studio, as Preview's own ring() marks the dock and clock */
 .drag-parts [data-picked] { outline: 2px solid var(--color-accent-fill); outline-offset: 3px; }
 
-/* the "Preview only" chip's note, under the chip; without anchor positioning it sits at the top right */
-.apply-chip { anchor-name: --apply-chip; }
-.apply-pop { background: color-mix(in srgb, #121826 93%, transparent); backdrop-filter: blur(24px) saturate(1.3); position: fixed; inset: auto; margin: 0; top: 72px; right: 24px; opacity: 1; translate: 0 0; transition: opacity .16s ease-out, translate .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete; }
-@supports (anchor-name: --a) { .apply-pop { position-anchor: --apply-chip; top: calc(anchor(bottom) + 8px); right: anchor(right); position-try-fallbacks: flip-block; } }
-.apply-pop:not(:popover-open) { opacity: 0; translate: 0 -4px; }
-@starting-style { .apply-pop:popover-open { opacity: 0; translate: 0 -4px; } }
-@media (prefers-reduced-motion: reduce) { .apply-pop, .apply-pop:not(:popover-open) { translate: 0 0; } }
-[data-theme="light"] .apply-pop { background: color-mix(in srgb, #ffffff 95%, transparent); }
-@media (prefers-reduced-transparency: reduce) { .apply-pop { background: var(--surface); backdrop-filter: none; } }
-
 /* Segmented (preview.tsx): a recessed track and a raised pill that glides to a new pick. The pill moves on its own soft spring
    (520 ms, about a 3.5% overshoot that eases back), stretches 6% along its path from its middle (data-moving, set for the first
    110 ms of a move, then it relaxes before the overshoot, so the pill stays inside the track's 3 px gap), and the picked label takes full colour as the pill arrives. Transitions, not keyframes,
@@ -389,6 +379,9 @@ label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-v
 /* the part menu in the Studio: the focused item and the disabled one, where High Contrast drops their backgrounds and colours */
 @media (forced-colors: active) { [role="menuitem"]:focus { outline: 2px solid Highlight; outline-offset: -2px; } [role="menuitem"][aria-disabled="true"] { color: GrayText; } }
 
+/* Look Guard's card rises into place; the reduced-motion rule above makes it appear at once */
+.guard-in { animation: guard-in 420ms var(--spring) both; }
+@keyframes guard-in { from { opacity: 0; translate: 0 10px; } }
 /* Drop-down menus wear the same skin as the text fields beside them: the field keeps its border and fill from its classes,
    and loses only the browser's own bevel and arrow for a quiet chevron in the secondary text colour. 30 px tall, so a
    select lines up with the 28-32 px buttons and stays easy to hit. Unlayered on purpose: it must outrank px-2 on the right. */
@@ -433,6 +426,15 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 /* the cloud pointer (cloud-cursor.ts): the system cursor hides only while the cloud is drawn */
 .has-cursor, .has-cursor * { cursor: none !important; }
 .cur-cloud, .cur-puff { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; will-change: transform; }
+/* the cloud's trail (cur-wisp): a soft mini cloud, three feathered puffs over a faint blue haze, so it shows on the light sky and on
+   dark pages alike */
+.cur-wisp { position: fixed; left: 0; top: 0; z-index: 9998; width: 32px; height: 22px; margin: -11px 0 0 -16px; pointer-events: none; opacity: 0; will-change: transform, opacity;
+  background:
+    radial-gradient(7px 7px at 9px 14px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(9px 9px at 16px 9px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(7px 7px at 23px 13px, #fff 30%, rgba(206, 226, 255, 0.95) 62%, rgba(206, 226, 255, 0) 100%),
+    radial-gradient(16px 10px at 16px 13px, rgba(110, 160, 255, 0.4), rgba(110, 160, 255, 0) 100%); }
+@media (forced-colors: active) { .cur-wisp { display: none; } }
 .cur-cloud { width: 38px; height: 28px; margin: -16px 0 0 -19px; transform-origin: 19px 16px; transition: opacity 160ms ease-out; filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.3)); }
 .cur-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; transition: opacity 180ms ease-out; }
 .cur-cloud.is-hot svg { opacity: 0.45; } /* over a button the glass clears so the label reads through it; the eyes stay */
@@ -500,3 +502,9 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 [data-lite][data-theme="light"] .cloud-button > span { filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.35)); }
 /* the muted primary on the welcome screen stays muted in light too: no lit rim, glow or text shadow */
 [data-theme="light"] .welcome ~ section .btn-primary, [data-theme="light"] .welcome ~ section .btn-primary:hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }
+
+/* Cloudy Premium's row: a hint of its coral and gold cloud, quieter than a button */
+.premium-entry { background: linear-gradient(100deg, color-mix(in oklab, #ff8f9c 14%, var(--color-surface-2)), color-mix(in oklab, #ffc75e 12%, var(--color-surface-2)));
+  border: 1px solid var(--color-line); transition: border-color 150ms ease-out; }
+@media (hover: hover) and (pointer: fine) { .premium-entry:hover { border-color: color-mix(in oklab, #ff8f9c 50%, var(--color-line)); } }
+@media (forced-colors: active) { .premium-entry { background: Canvas; border-color: ButtonText; } }

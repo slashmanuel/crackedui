@@ -3,11 +3,11 @@ import { CircleAlert, Minus, Play, Square, X } from "lucide-react";
 import { Header } from "./pages";
 import { byId } from "./modules";
 import { useDraft } from "./theme-state";
-import { Preview, Row, Segmented, Stage } from "./preview";
+import { Preview, Row, Segmented, Stage, Switch } from "./preview";
 import { px, ScreenCtx, type Screen } from "./frame";
 import { CORNER } from "./shell-draw";
 import { resolve, type Theme } from "./schema/theme";
-import { cramped, GAPS, layoutById, LAYOUTS, suitsHere, useLayout, workArea, zoneRects, type Body, type Layout } from "./layouts";
+import { cramped, GAPS, layoutById, LAYOUTS, pickOf, suitsHere, useLayout, workArea, zoneRects, type Body, type Layout } from "./layouts";
 import { screenOf, useScreenFit } from "./screen-fit";
 import { Key } from "./shortcuts";
 import { useOs } from "./computer";
@@ -86,7 +86,13 @@ function Mini({ l, s }: { l: Layout; s: Screen }) {
 
 export function LayoutsPage() {
   const mac = useOs() === "mac"; // the tips follow the computer picked on the Dashboard
-  const t = useDraft((s) => s.draft), { id, gap, set } = useLayout(), l = layoutById(id);
+  const t = useDraft((s) => s.draft), local = useLayout(), { id, gap } = pickOf(t, local), l = layoutById(id), kept = !!t.layout;
+  // the local pick always follows, so it is right once a theme without a layout is picked; the theme's copy changes only while it is kept
+  const set = (p: Partial<{ id: string; gap: number }>) => {
+    local.set(p);
+    if (kept) useDraft.getState().edit((d) => { d.layout = { id, gap, ...p } as NonNullable<Theme["layout"]>; }, "layout");
+  };
+  const keep = (on: boolean) => useDraft.getState().edit((d) => { if (on) d.layout = { id, gap } as NonNullable<Theme["layout"]>; else delete d.layout; });
   const { shape, scale } = useScreenFit(), s = screenOf(shape, scale), area = workArea(t, s), good = suitsHere(s, area, gap);
   const tight = (x: Layout) => {
     const c = cramped(x, area, gap), say = [c.narrow && `its narrowest window is ${c.w} px wide, where many apps start to squeeze`, c.short && `its shortest window is ${c.h} px tall`].filter(Boolean);
@@ -121,7 +127,9 @@ export function LayoutsPage() {
               <Row label="Space between windows">
                 <Segmented name="Space between windows" value={String(gap)} options={GAPS.map((g) => ({ v: String(g.v), label: g.label }))} onChange={(v) => set({ gap: Number(v) })} />
               </Row>
-              <p className="text-[12px] text-ink-3">Your layout is kept on this computer. It isn't part of the theme file, so sharing a theme doesn't share it.</p>
+              <Row label="Save this layout with the theme" hint={kept ? "Anyone you share the theme with gets this layout and space." : "Off: your layout stays on this computer only."} hintId="keep-h">
+                <Switch label="Save this layout with the theme" checked={kept} onChange={keep} describedBy="keep-h" />
+              </Row>
             </section>
             <section aria-labelledby="snap-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               {mac ? <>

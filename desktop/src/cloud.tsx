@@ -56,6 +56,26 @@ export function Cloud({ kind = "plain", className = "" }: { kind?: "plain" | "ti
   );
 }
 
+/** Cloudy Premium's mark: the same cloud in front of two small coloured ones, a coral and a gold, each in close shades of its own. */
+export function PremiumCloud({ className = "" }: { className?: string }) {
+  const u = useId().replace(/:/g, "");
+  const puff = (id: string, a: string, b: string) => (
+    <linearGradient id={`${u}${id}`} x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>
+  );
+  return (
+    <span aria-hidden className={`inline-block ${className}`}>
+      <svg viewBox="0 0 1024 1024" className="block size-full overflow-visible drop-shadow-[0_2px_3px_rgba(30,70,160,.28)]">
+        <defs>{puff("c", "#ffb59e", "#ff6f9c")}{puff("g", "#ffe58f", "#ffb43d")}{puff("w", "#ffffff", "#cfe0ff")}
+          <linearGradient id={`${u}e`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7cc0ff" /><stop offset="1" stopColor="#3a7bff" /></linearGradient></defs>
+        <g fill={`url(#${u}c)`} transform="translate(10 70) scale(.62)">{PUFFS}</g>
+        <g fill={`url(#${u}g)`} transform="translate(450 60) scale(.56)">{PUFFS}</g>
+        <g fill={`url(#${u}w)`} stroke="#fff" strokeWidth="18" transform="translate(70 120) scale(.9)">{PUFFS}</g>
+        <g fill={`url(#${u}e)`} transform="translate(70 120) scale(.9)"><rect x="432" y="510" width="48" height="112" rx="24" /><rect x="546" y="510" width="48" height="112" rx="24" /></g>
+      </svg>
+    </span>
+  );
+}
+
 /** Eyes ease toward the pointer and blink every few seconds. The frame loop runs only while something is moving. */
 function followPointer(g: SVGGElement) {
   const w = { x: -14, y: 6, tx: -14, ty: 6, s: 1, blinkAt: 0 };

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { checkTheme, resolve, type Theme } from "./schema/theme";
 import { clockRect, findings, mostlyReaches, rgb, standOut, swatchNames, takeAccent, wallAccents } from "./look-check";
 import * as fit from "./dock-fit";
-import { LookCheck } from "./look-check-card";
+import { forgetLook, LookCheck } from "./look-check-card";
 import { ratio } from "./dock-fit";
 import { templateById, useDraft } from "./theme-state";
 import { fromHsl } from "./moods";
@@ -140,11 +140,13 @@ describe("look check, edge cases", () => {
 });
 
 describe("look check card", () => {
-  beforeEach(() => { localStorage.clear(); useDraft.setState({ baseId: "cloud-nine", draft: templateById("cloud-nine"), undo: null, parkedClock: null, past: [], future: [] }); });
+  beforeEach(() => { forgetLook(); localStorage.clear(); useDraft.setState({ baseId: "cloud-nine", draft: templateById("cloud-nine"), undo: null, parkedClock: null, past: [], future: [] }); });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
   it("lists problems first with their fix, and one press is one undo step that clears the problem", async () => {
     vi.spyOn(fit, "screenPixels").mockResolvedValue(plain([250, 240, 250]));
+    const d = structuredClone(templateById("cloud-nine")); d.designTokens.color.accent = "#ff6fb5"; // Cloud Nine's old pale pink: dock icons at 2.4:1, a problem to fix
+    useDraft.setState({ draft: d });
     render(<LookCheck />);
     const card = await screen.findByRole("region", { name: "Look check" });
     await within(card).findByText(/could look better/);
@@ -162,6 +164,25 @@ describe("look check card", () => {
     expect(folded.open).toBe(false);
     expect(folded.querySelector("summary")!.textContent).toMatch(/^Show the \d+ checks/);
     expect(folded.querySelectorAll("li[data-ok=true]").length).toBe(card.querySelectorAll("li").length);
+  });
+
+  it("coming back to the Dashboard reuses the last read of the wallpaper, so it opens with its answer and no second read", async () => {
+    const read = vi.spyOn(fit, "screenPixels").mockResolvedValue(plain([250, 240, 250]));
+    const first = render(<LookCheck />);
+    await within(await screen.findByRole("region", { name: "Look check" })).findByText(/Nothing to fix|could look better/);
+    first.unmount();
+    render(<LookCheck />);
+    expect(within(screen.getByRole("region", { name: "Look check" })).queryByText(/Checking/)).toBeNull(); // the answer is there on the first draw
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("Cloud Nine's own dock passes the edit bar's check: its pink reaches 3:1 on the dock as drawn (9 Dec 2026, was 2.4:1)", () => {
+    const t = templateById("cloud-nine"), c = t.designTokens.color;
+    const under = [212, 160, 183]; // its wallpaper under the dock, measured in Chrome with under() on 9 Dec 2026
+    const dock = rgb(c.surface).map((v, i) => v * 0.8 + under[i] * 0.2); // as useDockContrast draws it: the surface at 80%
+    expect(ratio(rgb(c.accent), dock)).toBeGreaterThanOrEqual(3);
+    expect(findings(t, plain([250, 240, 250])).find((f) => f.id === "dock")!.ok).toBe(true);
   });
 
   it("offers the wallpaper's own colours as accents, names them for screen readers, and marks the one in use", async () => {

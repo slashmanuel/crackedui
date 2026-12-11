@@ -8,12 +8,13 @@ import { Anchor, checkTheme, LauncherHotkey, resolve, settleVersion, TaskbarItem
 import { Slider } from "./scrub";
 import { edge, moveTaskbar, onEdge, SIDE_X, sync } from "./taskbar-edge";
 import { useOs } from "./computer";
+import { PLACES, TRAY_APPS, useTrayApps, type Place } from "./tray-apps";
 
 /*
  * Pages for the theme format 2 parts the app draws itself (Taskbar, Launcher, Start, Tray) and the frame of its own windows.
  * Turning one on adds it to the theme, which makes the file say schemaVersion 2; turning it off takes it out again.
  */
-type Shell = "taskbar" | "launcher" | "start" | "tray";
+export type Shell = "taskbar" | "launcher" | "start" | "tray" | "notifications";
 type Of<T extends Shell> = Extract<Component, { type: T }>;
 
 const link = (t: Theme, group: "color" | "typography", name: string, own: string) => (name in t.designTokens[group] ? `{${group}.${name}}` : own);
@@ -30,6 +31,7 @@ function fresh(t: Theme, type: Shell): Component {
   };
   const { v, y } = edge(t), panel = { background: dock.style.background, accent: dock.style.accent, radius: dock.style.radius };
   if (type === "start") return { ...base, type, frame: { anchor: `${v}-center`, x: 0, y, width: 620, height: 540 }, style: panel, props: { columns: 6, showRecent: true, pinned: [] } };
+  if (type === "notifications") return { ...base, type, frame: { anchor: `${v}-right`, x: -12, y, width: 380, height: "auto" }, style: { ...panel, text: link(t, "color", "text", "#ffffff") }, props: { showCalendar: true } };
   if (type === "tray") return { ...base, type, frame: { anchor: `${v}-right`, x: -12, y, width: 360, height: "auto" }, style: panel, props: { toggles: ["wifi", "volume", "night-light", "focus"], showMedia: true } };
   return {
     ...base, type, frame: { anchor: "top-center", x: 0, y: 160, width: 640, height: "auto" },
@@ -60,7 +62,7 @@ function show(edit: Edit, type: Shell, on: boolean) {
 }
 
 /** The on/off switch, always the first row, so it keeps focus when the rest of the inspector appears or goes. */
-function Shown({ type, name, on, edit }: { type: Shell; name: string; on: boolean; edit: Edit }) {
+export function Shown({ type, name, on, edit }: { type: Shell; name: string; on: boolean; edit: Edit }) {
   return (
     <>
       <Row label={name}><Switch label={name} checked={on} onChange={(v) => show(edit, type, v)} /></Row>
@@ -69,7 +71,7 @@ function Shown({ type, name, on, edit }: { type: Shell; name: string; on: boolea
   );
 }
 
-function useStyle<T extends Shell>(t: Theme, edit: Edit, type: T) {
+export function useStyle<T extends Shell>(t: Theme, edit: Edit, type: T) {
   const set = (fn: (x: Of<T>) => void, merge?: string) => edit((d) => fn(partOf(d, type) as Of<T>), merge);
   const style = (k: string, v: string | number) => set((x) => { ((x as Of<Shell>).style as Record<string, string | number>)[k] = v; }, `${type}-${k}`);
   const colour = (k: string, label: string, of: string) => {
@@ -327,8 +329,28 @@ export const StartPage = () => (
     onMac={{ windowsOnly: "A Mac has no Start menu: apps open from the Dock, Launchpad or Spotlight." }} />
 );
 
+/** Where each sample tray icon sits. An app setting on this computer, not part of the theme, so it's the same under every theme. */
+function TrayApps({ t }: { t: Theme }) {
+  const place = useTrayApps((s) => s.place), set = useTrayApps((s) => s.set);
+  return (
+    <div role="group" aria-labelledby="tray-apps-h" className="mt-4 border-t border-line pt-4">
+      <h3 id="tray-apps-h" className="text-[13px] font-semibold text-ink">Other apps' icons</h3>
+      <p className="mt-1 text-[12px] text-ink-3">These are sample icons, to try the layout. The real ones come with the native app. This is kept on this computer and isn't part of the theme.</p>
+      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview. Turn one on in the Taskbar page.</p>}
+      {TRAY_APPS.map((a) => (
+        <Row key={a.id} label={a.label}>
+          <select aria-label={`${a.label}: where it shows`} value={place[a.id]} onChange={(e) => set(a.id, e.target.value as Place)} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+            {PLACES.map((p) => <option key={p.v} value={p.v}>{p.label}</option>)}
+          </select>
+        </Row>
+      ))}
+    </div>
+  );
+}
+
+const TraySettings = (p: { t: Theme; edit: Edit }) => <><TrayInspector {...p} /><TrayApps t={p.t} /></>;
 export const TrayPage = () => (
-  <PartPage id="tray" title="Quick settings" Inspector={TrayInspector} open="tray" about="Quick settings the app draws itself: where it opens, which buttons it shows and in what order, what's playing, and its colours."
+  <PartPage id="tray" title="Quick settings" Inspector={TraySettings} open="tray" about="Quick settings the app draws itself: where it opens, which buttons it shows and in what order, what's playing, and its colours."
     notes={["The preview shows it open. The buttons don't switch anything yet. That comes with the desktop app."]}
     onMac={{ windowsOnly: "On a Mac, Control Center in the menu bar does this job and stays as it is." }} />
 );

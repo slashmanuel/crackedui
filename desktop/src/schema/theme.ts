@@ -6,13 +6,15 @@ import { MAX_WIDGETS, WIDGET_STYLE_GROUP, widgetComponent } from "./widgets";
 import { shown } from "./text";
 
 /*
- * The theme contract, schema version 5 (version 1: docs/architecture-decisions.md, Q2, approved 7 Dec 2026;
+ * The theme contract, schema version 7 (version 1: docs/architecture-decisions.md, Q2, approved 7 Dec 2026;
  * version 2: docs/format-v2-proposal.md, version 3: docs/format-v3-proposal.md and version 4: docs/format-v4-proposal.md,
- * all approved by Shimul 8 Dec 2026; version 5: docs/format-v5-proposal.md, approved 9 Dec 2026).
+ * all approved by Shimul 8 Dec 2026; version 5: docs/format-v5-proposal.md, approved 9 Dec 2026; version 6:
+ * docs/format-v6-proposal.md, approved 9 Dec 2026; version 7:
+ * docs/format-v7-proposal.md, built 10 Dec 2026).
  * An older file is a newer file that uses none of the newer parts, so every file still opens, and a theme says the
  * lowest version it needs.
- * Mirrored rule for rule in crates/theme, which is still at version 1: the Rust build is blocked, so it hasn't been
- * updated or tested yet. Both are tested against resources/default-themes and resources/theme-fixtures.
+ * Mirrored rule for rule in crates/theme. Both are tested against resources/default-themes and resources/theme-fixtures,
+ * and src/schema/parity.test.ts checks they give the same verdict on every one of those files (run on GitHub, see CI).
  * A theme is data only: no field can hold code, CSS or shell commands. The one web address a theme can hold is a desktop
  * shortcut's https:// link, which an imported theme brings in switched off.
  * Order of checks: raw bytes (raw.ts) → header (is it a theme, and new enough for this app?) → strict shape → cross-references.
@@ -70,13 +72,15 @@ export const DockComponent = z.strictObject({
   ...base,
   type: z.literal("dock"),
   style: z.strictObject({ background: colorValue, accent: colorValue, radius: radiusValue }),
-  props: z.strictObject({ iconSize: whole(32, 80), autoHide: z.boolean(), pinned: z.array(PinnedApp).max(24) }),
+  // magnify (format 6): how big the icon under the pointer grows, in percent of iconSize, as on a Mac. Left out, icons stay still
+  props: z.strictObject({ iconSize: whole(32, 80), autoHide: z.boolean(), pinned: z.array(PinnedApp).max(24), magnify: whole(110, 200).optional() }),
 });
 export const ClockComponent = z.strictObject({
   ...base,
   type: z.literal("clock"),
   style: z.strictObject({ color: colorValue, font: fontValue }),
-  props: z.strictObject({ hour12: z.boolean(), showDate: z.boolean() }),
+  // face (format 6): how the time is drawn. Left out, it's "digital", the look every older theme has
+  props: z.strictObject({ hour12: z.boolean(), showDate: z.boolean(), face: z.enum(["digital", "stacked", "analog", "ring"]).optional() }),
 });
 /* ---------- version 2 parts: all drawn by the app itself; none touches the real Windows taskbar, Start menu or Explorer ---------- */
 const panelStyle = z.strictObject({ background: colorValue, accent: colorValue, radius: radiusValue });
@@ -143,7 +147,26 @@ export const DashboardComponent = z.strictObject({
 });
 const V4_TYPES = ["rail", "dashboard"] as const;
 
-export const Component = z.discriminatedUnion("type", [DockComponent, ClockComponent, TaskbarComponent, LauncherComponent, StartComponent, TrayComponent, WidgetComponent, RailComponent, DashboardComponent]);
+/* ---------- version 6 parts (docs/format-v6-proposal.md): drawn by the app in its own layer; Windows' own panels are never touched ---------- */
+/** The notification panel: opened from the taskbar clock, as on Windows 11. Sample notifications are shapes, never invented text. */
+export const NotificationsComponent = z.strictObject({
+  ...base,
+  type: z.literal("notifications"),
+  style: z.strictObject({ background: colorValue, accent: colorValue, text: colorValue, radius: radiusValue }),
+  props: z.strictObject({ showCalendar: z.boolean() }),
+});
+/** What the island can show, in order of what it shows first when several change at once. */
+export const ISLAND_SHOWS = ["media", "volume", "battery"] as const;
+/** The island: a pill near the top that grows for a moment when the music, the volume or the battery changes. */
+export const IslandComponent = z.strictObject({
+  ...base,
+  type: z.literal("island"),
+  style: z.strictObject({ background: colorValue, accent: colorValue, text: colorValue }),
+  props: z.strictObject({ shows: z.array(z.enum(ISLAND_SHOWS)).min(1).max(3).refine((s) => new Set(s).size === s.length, "each one once"), expandOnHover: z.boolean() }),
+});
+const V6_TYPES = ["notifications", "island"] as const;
+
+export const Component = z.discriminatedUnion("type", [DockComponent, ClockComponent, TaskbarComponent, LauncherComponent, StartComponent, TrayComponent, WidgetComponent, RailComponent, DashboardComponent, NotificationsComponent, IslandComponent]);
 export type DockComponent = z.infer<typeof DockComponent>;
 export type ClockComponent = z.infer<typeof ClockComponent>;
 export type TaskbarComponent = z.infer<typeof TaskbarComponent>;
@@ -154,6 +177,8 @@ export type TrayComponent = z.infer<typeof TrayComponent>;
 export type WidgetComponent = z.infer<typeof WidgetComponent>;
 export type RailComponent = z.infer<typeof RailComponent>;
 export type DashboardComponent = z.infer<typeof DashboardComponent>;
+export type NotificationsComponent = z.infer<typeof NotificationsComponent>;
+export type IslandComponent = z.infer<typeof IslandComponent>;
 export type Component = z.infer<typeof Component>;
 
 /** Which token group each style field may link to. */
@@ -168,7 +193,14 @@ const STYLE_GROUP: Record<Component["type"], Record<string, keyof Theme["designT
   widget: { ...WIDGET_STYLE_GROUP },
   rail: { ...panel, text: "color" },
   dashboard: { ...panel, text: "color", font: "typography" },
+  notifications: { ...panel, text: "color" },
+  island: { background: "color", accent: "color", text: "color" },
 };
+
+/** The window layouts the app ships (src/layouts.ts LAYOUTS, kept equal by a test), and the gaps it offers between windows. */
+export const LAYOUT_IDS = ["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"] as const;
+/** A theme's window layout (format 6): one of the app's layouts and its gap. Windows are arranged by the app, never by the file. */
+const ThemeLayout = z.strictObject({ id: z.enum(LAYOUT_IDS), gap: z.union([z.literal(0), z.literal(8), z.literal(16)]) });
 
 /** Border colour and corner style, for the app's own windows only: Windows lets an app set these on its own windows and no others. */
 export const WindowCorners = z.enum(["default", "round", "small", "square"]);
@@ -208,6 +240,12 @@ const EdgeStyle = z.strictObject({ thickness: whole(2, 24), color: colorValue, r
 /** Version 4: how the app's own panels move. Reduced motion in Windows always wins and gives a short fade. */
 export const MotionStyle = z.strictObject({ panels: z.enum(["spring", "glide", "still"]), speed: z.enum(["calm", "normal", "quick"]) });
 
+/** Format 7: settings Windows draws itself, written into a .theme file on Apply. Each part is optional; an empty block says nothing.
+ *  Windows has two modes, one for its own parts (taskbar, Start) and one for apps, so a theme names both. */
+export const Mode = z.enum(["light", "dark"]);
+const SystemLook = z.strictObject({ appearance: z.strictObject({ windows: Mode, apps: Mode }).optional(), accent: colorValue.optional(), lockScreen: id.optional() })
+  .refine((s) => Object.values(s).some((v) => v !== undefined), "set at least one of appearance, accent or lockScreen, or leave system out");
+
 const hash = z.string().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters");
 const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id, kind: z.literal("image"), file: fileName, sha256: hash, bytes: whole(1, 50_000_000) }),
@@ -220,7 +258,7 @@ const tokens = <T extends z.ZodType>(value: T) => z.record(z.string().max(32).re
 
 const Shape = z.strictObject({
   format: z.literal("crackedui.theme"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]),
   metadata: z.strictObject({
     id,
     name: label,
@@ -246,6 +284,8 @@ const Shape = z.strictObject({
   shortcuts: z.array(Shortcut).max(48).optional(),
   edge: EdgeStyle.optional(),
   motion: MotionStyle.optional(),
+  layout: ThemeLayout.optional(),
+  system: SystemLook.optional(),
 });
 export type Theme = z.infer<typeof Shape>;
 /** Every top-level field a theme can have, so summaries of a theme can prove they cover all of them. */
@@ -256,7 +296,7 @@ export type Asset = Theme["assets"][number];
 export const usesV2 = (t: Pick<Theme, "components" | "assets"> & Partial<Pick<Theme, "windows" | "cursor" | "sounds">>) =>
   t.components.some((c) => (V2_TYPES as readonly string[]).includes(c.type)) || t.assets.some((a) => a.kind !== "image") || !!(t.windows || t.cursor || t.sounds);
 /** Set schemaVersion to the lowest version the theme needs, so files stay readable by older builds whenever they can. */
-export function settleVersion(t: Theme) { t.schemaVersion = usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
+export function settleVersion(t: Theme) { t.schemaVersion = usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
 /** True when a theme uses any version 3 part, so it must say schemaVersion 3. */
 export const usesV3 = (t: Pick<Theme, "assets" | "components"> & Partial<Pick<Theme, "desktop" | "shortcuts" | "designTokens">>) => !!(t.desktop || t.shortcuts) || t.assets.some((a) => a.kind === "icon")
   || t.components.some((c) => c.type === "widget" || (c.type === "tray" && c.props.toggles.some((k) => V3_TOGGLES.includes(k))) || (c.type === "taskbar" && c.props.look === "pills")
@@ -267,6 +307,12 @@ export const usesV4 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "edge"
   || t.components.some((c) => (V4_TYPES as readonly string[]).includes(c.type) || (c.type === "taskbar" && (c.props.items !== undefined || c.props.trayIcons !== undefined)));
 /** True when a theme uses anything from version 5, so it must say schemaVersion 5: so far, listing "macos" as a platform. */
 export const usesV5 = (t: Partial<Pick<Theme, "compatibility">>) => !!t.compatibility?.platforms.includes("macos");
+/** True when a theme uses anything from version 6, so it must say schemaVersion 6: a clock face, the notification panel, the
+ *  island, dock magnification or a window layout. */
+export const usesV6 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "layout">>) => !!t.layout
+  || t.components.some((c) => (V6_TYPES as readonly string[]).includes(c.type) || (c.type === "clock" && c.props.face !== undefined) || (c.type === "dock" && c.props.magnify !== undefined));
+/** True when a theme sets Windows' own look (format 7), so it must say schemaVersion 7. */
+export const usesV7 = (t: Partial<Pick<Theme, "system">>) => !!t.system;
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -288,7 +334,9 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   if (t.schemaVersion < 3 && usesV3(t)) say(["schemaVersion"], "this theme uses theme format 3 parts, so schemaVersion must be 3");
   if (t.schemaVersion < 4 && usesV4(t)) say(["schemaVersion"], "this theme uses theme format 4 parts, so schemaVersion must be 4");
   if (t.schemaVersion < 5 && usesV5(t)) say(["schemaVersion"], "this theme lists macos, a theme format 5 platform, so schemaVersion must be 5");
-  for (const type of [...V2_TYPES, ...V4_TYPES]) {
+  if (t.schemaVersion < 6 && usesV6(t)) say(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6");
+  if (t.schemaVersion < 7 && usesV7(t)) say(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7");
+  for (const type of [...V2_TYPES, ...V4_TYPES, ...V6_TYPES]) {
     const n = t.components.filter((c) => c.type === type).length;
     if (n > 1) say(["components"], `a theme has at most one ${type}`);
   }
@@ -309,6 +357,10 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   colour(["windows", "border"], t.windows?.border);
   colour(["desktop", "label"], t.desktop?.label); colour(["desktop", "tint"], t.desktop?.tint);
   colour(["edge", "color"], t.edge?.color);
+  colour(["system", "accent"], t.system?.accent);
+  const lock = t.system?.lockScreen, lk = lock === undefined ? null : kindOf(lock) ?? "missing";
+  if (lk === "missing") say(["system", "lockScreen"], `no asset called "${lock}"`);
+  else if (lk && lk !== "image") say(["system", "lockScreen"], `"${lock}" is a ${lk}, not a picture`);
   const er = typeof t.edge?.radius === "string" ? TOKEN_LINK.exec(t.edge.radius) : null;
   if (er && er[1] !== "radius") say(["edge", "radius"], `links to ${t.edge!.radius}, but radius needs a radius token`);
   else if (er && !own(t.designTokens.radius, er[2])) say(["edge", "radius"], `there's no token called ${t.edge!.radius}`);
@@ -338,7 +390,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   });
 }
 export const ThemeSchema = Shape.superRefine(crossCheck);
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 7;
 
 const newer = (a: string, b: string) => {
   const [x, y] = [a, b].map((v) => v.split(".").map(Number));

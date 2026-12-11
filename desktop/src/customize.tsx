@@ -6,6 +6,7 @@ import { Card, Header } from "./pages";
 import { templateById, useDraft } from "./theme-state";
 import { checkTheme, type Theme } from "./schema/theme";
 import { EditBar } from "./edit-bar";
+import { FaceSelect, setFace } from "./clock-faces";
 import { EdgeShellCard } from "./edge-shell-card";
 import { Slider } from "./scrub";
 import { Swatches } from "./swatches";
@@ -60,7 +61,7 @@ export function QuickCustomize() {
         </div>
 
         <div className="space-y-4">
-          <Card title="Start from"><Pictures name="Template" value={base.metadata.id} onChange={pickTemplate} /></Card>
+          <Card title="Start from"><Pictures compact name="Template" value={base.metadata.id} onChange={pickTemplate} /></Card>{/* small: the theme is usually picked on the Dashboard already, so the colours come first on screen */}
           <Card title="Colour and wallpaper">
             <Row label="Accent" hint="The dock's open-app mark and highlights">
               <div className="flex items-center gap-2">
@@ -93,6 +94,7 @@ export function QuickCustomize() {
                 {(Object.keys(CLOCK) as ClockAt[]).map((v) => <option key={v} value={v}>{CLOCK[v].label}</option>)}
               </select>
             </Row>
+            <Row label="Clock face"><FaceSelect face={(clock ?? parkedClock)?.props.face} disabled={!clock} onChange={(f) => edit((d) => { const c = clockOf(d); if (c) setFace(c, f); })} /></Row>
             <Row label="Time format"><Segmented name="Time format" disabled={!clock} value={(clock ?? parkedClock)?.props.hour12 ? "12" : "24"} options={[{ v: "24", label: "24-hour" }, { v: "12", label: "12-hour" }]} onChange={(v) => edit((d) => { const c = clockOf(d); if (c) c.props.hour12 = v === "12"; })} /></Row>
           </Card>
         </div>

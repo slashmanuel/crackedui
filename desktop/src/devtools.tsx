@@ -8,6 +8,7 @@ import { checkTheme, checkThemeBytes, requiredCapabilities, TOKEN_LINK, type Che
 import { MAX_THEME_BYTES } from "./schema/raw";
 import { pictureSource } from "./pictures";
 import { fileSource } from "./files";
+import { KeyPanel } from "./ai";
 
 /*
  * Developer tools: read-only views for people who make themes. Nothing on this page changes the theme or the library.
@@ -130,6 +131,7 @@ export function DevTools() {
             {pasted ? <Result r={pasted} /> : dropSaid ? <p className="text-[13px] text-warn">{dropSaid}</p> : null}
           </div>
         </Card>
+        <KeyPanel />
       </div>
     </>
   );

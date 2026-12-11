@@ -3,9 +3,211 @@
 ## Waiting on Shimul
 
 - **Marketplace, Plugins and Profile.** They need accounts and a server, which is paid infrastructure. Not started.
-- **Dock magnification.** Icons that grow as the pointer passes, like a Mac dock, is feature-demand item 3 (563.7K installs of the Windhawk mod that does it). It needs a new dock setting in the theme format, so it waits for Shimul's yes.
-- **Which first-run question comes first.** A fresh profile shows the theme quiz, then "Which computer is this for?" below the templates. Asking about the computer first helps Mac users and adds a step for Windows users. Found in first-run walkthrough 3 (crackedui/docs/research/first-run-walkthrough-3.md).
-- **A layout inside a theme.** Layouts are kept on this computer for now. Carrying one in the theme file needs a new field in the format, so it waits for a yes.
+- **Native apply plan, waiting on Manuel.** Shimul approved the three-layer plan on 10 Dec 2026 ([plans/native-apply.md](plans/native-apply.md)). Manuel's yes is still needed before native code. Decisions 2 to 8 in the plan are still open, and signing costs money.
+
+## The island, clock, widgets and launcher go on the real screen, 10 Dec 2026
+
+Apply in the app now also puts these on the Windows screen, each in its own see-through window drawn by the preview's code:
+- The island sits at the top. It takes the pointer only over its resting pill, so title bars under the rest of its strip still work.
+- The clock and widgets sit on the desktop, under every window. They never take the pointer, so desktop icons still work.
+- The launcher opens on the theme's hotkey. It finds the apps in your Start menu as you type, opens the one you pick, and searches the web with Bing when the theme turns that on.
+
+None of these windows can do more than its job. The island and desk windows can call nothing in the app. The launcher can only list Start menu apps, open one from that list and search on one fixed page.
+
+Checked:
+- The Windows build on GitHub compiles the island and desk. It runs the Rust tests for the launcher's hotkeys and for keeping typed words inside the search.
+- 1,058 web tests pass, including the island's window for each anchor and its pointer area. The island shrinks back when the pointer leaves, tested by running the exact script the Rust side sends. Launcher matching, keys, web search and failures are covered, and so is the weather staying in step between two windows.
+- In Brave: the island at the top grew on hover with the real battery level. The clock and widgets drew at full size, and the launcher found and highlighted apps.
+
+Known limits:
+- The island can't read music or volume from Windows yet.
+- A PC with no battery reports 100% and charging, so the island shows that.
+- The clock and widgets use the bottom-most window (decision 3, the safer choice), so Win+D hides them.
+- All of it shows only while CrackedUI is open. The real windows haven't been seen on a screen yet, which needs a signed build.
+
+## The dock goes on the real screen, 10 Dec 2026
+
+Apply in the app now puts the theme's dock on the Windows screen: a see-through window that stays on top, where the theme puts it, with magnification. Clicking a tile opens that app. Put my old look back takes it away, and it comes back when CrackedUI starts again.
+
+- The dock window can do one thing: open an app from the list the main window handed over. A theme file someone else made brings no apps.
+- Clicks go through the window everywhere except over the dock and the room its icons grow into.
+- This is the app's own window, not the native helper the plan describes, so it only shows while CrackedUI is open. docs/plans/native-apply.md lists what's different.
+
+Checked:
+- The Windows build on GitHub compiles it and runs the app's Rust tests, including the check that only full paths to .exe and .lnk files can be pinned.
+- 1,043 web tests pass, including the window's size and place for bottom, top and side docks, the pointer area, opening an app, a failure said out loud, and a lock screen failure that still puts the new dock up.
+- In Brave, the dock page drew over a wallpaper at the size Apply gives its window, and the icons grew under the pointer inside that box.
+- Not seen yet: the real window on a Windows screen. That needs a signed build (decisions 5 and 6).
+
+## The app's own theme checker catches up with the website, 10 Dec 2026
+
+The app has a second copy of the theme rules, written in Rust, for the day it reads theme files without the website. That copy still knew only the first theme format, so it would have refused every template the app ships. It now reads formats 1 to 7 by the same rules: every part the app draws, widgets, desktop shortcuts, the screen edge, motion, window layouts and Windows' own look. 18 test files cover formats 6 and 7. One of them is the date 0000-02-29: the website refuses it because its date check reads year 0 as 1900, so the Rust copy refuses it too.
+
+A fresh review found one real gap: the Rust copy took a list where the website needs an object, like "motion": ["spring", "normal"]. It now refuses those. The comparison test used to replay only the hand-made test files, so it couldn't have caught that. Now it also makes about 5,900 broken copies of the richest themes (every value swapped for a wrong one, every object turned into a list, every key taken out) and both checkers must agree on each. 24 more test files cover the other gaps the review listed.
+
+Checked:
+- On GitHub's Windows machine, 9 Rust tests pass, and both checkers agree on every shared theme file.
+- The comparison fails, instead of skipping quietly, if the Rust tool wasn't built. This was broken on purpose and failed.
+- The web schema tests pass, including a check that each new broken file fails for its own reason.
+
+## Apply to my PC gets its own page; the app sets the accent and lock screen too, 10 Dec 2026
+
+Shimul pressed the old button and nothing changed on screen. The website had saved a file that only the unreleased app could open, and the button was hard to find. Apply to my PC now has its own page. You reach it from the sidebar under Home, from a button in the top corner of every page, and from the Windows look page. The page shows your screen after Apply (the theme's wallpaper, a taskbar sketch in light or dark with the accent, and the lock screen in the app), lists what changes, and has one button. On the website it downloads the Windows theme file and walks through three steps: download it, open it, Windows switches. It suggests saving your current look in Windows first, because that is the only way back. In the app it applies at once and offers Put my old look back. On a Mac it says this comes later.
+
+The app's helper now also sets the Windows accent and the lock screen picture.
+- The accent has no supported API, so the helper writes the same six registry values and eight-shade palette that Settings writes, and turns off picking the accent from the wallpaper first.
+- The lock screen uses Windows' LockScreen call.
+- Undo restores every accent value and takes out any that weren't there before. A setting the app can't read stops the apply before anything changes.
+- A lock screen picture Windows won't hand over or take back becomes a note instead of blocking undo.
+
+Checked:
+- 13 Rust tests pass on GitHub's Windows machine, including a real test that sets the accent, reads all seven values back and restores them.
+- On GitHub the lock screen call works from the app for real: it set a picture, read it back and put the old one back. Windows keeps its own re-saved copy, so the test checks the picture changed back, not the exact bytes.
+- 987 web tests pass. The new tests were broken on purpose and failed.
+- In Brave at 1280 px, the page downloads a theme file and ticks the first step, with no console errors.
+- Three fresh reviews (accent, lock screen, page) failed the work; every finding was fixed.
+
+Not checked:
+- Whether the accent repaints every window without signing out.
+- What Windows returns for the lock screen under Spotlight.
+- The page at phone width: Brave wouldn't shrink to 375 px.
+
+## Apply to my laptop, 10 Dec 2026
+
+Shimul chose this setup: CrackedUI stays a website, and a small app installed once does the applying. On the Windows look page, Apply to my laptop saves a .crackedui file. Windows opens it with the CrackedUI app, which lands on a new Apply to this PC page. That page checks the theme with the website's own rules, shows what will change, and changes nothing until you press Apply. Inside the app, the button applies at once. For now it applies the wallpaper and light or dark. Your look from before the first apply is saved, and Put my old look back returns to it. The rest of the theme follows in the next steps of the plan.
+
+The app's Rust code now builds and runs its tests on GitHub's Windows machines, because Smart App Control blocks the build tools on Shimul's laptop. One test changes that machine's real wallpaper and light or dark, reads them back, and puts the old look back. It never runs on a developer's own PC. The theme reader in Rust still accepts only theme format 1 (decision 7), so its job is marked as a known failure.
+
+Checked: all 6 Rust tests pass on GitHub's Windows machine, including the real apply-and-restore test, and the log confirms it ran. The web side has 982 passing tests. The new ones were broken on purpose and failed. In Chrome at 1280 and 500 px, the button downloads a theme file the app's own rules accept, with no console errors.
+
+Not checked: the installed app on a real laptop. It needs an installer, plus signing or Smart App Control turned off (decisions 5 and 6). A second theme file opened while the app is already running may open a second window.
+
+## Save as Windows theme, 10 Dec 2026
+
+The Windows look page has a Save for Windows button. It downloads a .deskthemepack, the file Windows uses to share themes, holding the wallpaper and a .theme file. When you open it on a Windows PC, Windows should unpack it into its own Themes folder and switch to it, with no native app needed. The file sets light or dark and the accent only if the theme sets them. The lock screen isn't in it, because a .theme file can't set the lock screen.
+
+A fresh reviewer failed the first version, and these fixes came from it. A theme's name now can't make Windows look up a file on another computer, since a name starting with @ or holding %NAME% is shown as plain text. The file is written as UTF-16, so names like Café show correctly. WebP wallpapers go in as JPEG. If the pictures are still loading or the wallpaper can't be read, the page now says so instead of failing quietly. Mac users are told to open the file on a Windows PC.
+
+Checked: 978 tests, with each new guard broken on purpose to make its test fail. Windows' own expand tool unpacks a generated pack, and the wallpaper inside matches the original byte for byte. In Chrome, at 1280 and 500 px, the button downloads a cabinet file holding midnight-city.theme, with no console errors.
+
+Not checked: opening the pack in Windows. That changes the real desktop, so Shimul runs it. Open questions: does the relative wallpaper path resolve, does Windows warn about a downloaded theme pack, and does leaving out light or dark keep the current setting? The desktop app may also need its own download handling.
+
+## Windows look and theme format 7, 10 Dec 2026
+
+A theme can now say what Windows draws itself: light or dark, the accent colour and the lock screen picture. The new Windows look page sets them. Light or dark works like Windows Settings, with Custom for a dark taskbar and light apps. The accent starts linked to the theme's own accent. The lock screen starts as the wallpaper, shows a sketch with the time, and can be any picture you have. Any of these makes the file format 7, and turning all of them off puts it back. The desktop app will set them in Windows once it can apply themes (step 1 of [plans/native-apply.md](plans/native-apply.md)). Details: [format-v7-proposal.md](format-v7-proposal.md).
+
+A fresh reviewer found two problems before this was committed. Both are fixed. A lock screen picture missing from this computer now says so, on the page and when you delete it in Files. The copy no longer promises an Apply that isn't built. Picking a new wallpaper, from any page or from the time-of-day schedule, keeps the lock screen's picture, even though every shipped picture has the same id.
+
+Checked: 968 tests pass and the type check is clean. Each new rule was broken on purpose and its test failed. Chrome at 1280 and 500 px (the app's narrowest) showed no console errors and no sideways scroll.
+
+Not checked: Windows itself. Nothing is applied until the native app builds.
+
+## Fixes from a fresh review of the eight new modules, 10 Dec 2026
+
+A reviewer who hadn't seen the work read all of it. Five things it found are fixed. When the launcher opens Start, Quick settings or a window, focus now lands on that panel's button instead of getting lost. While the hidden-icons flyout is open, the dock under it can't be clicked through. The time-of-day wallpaper no longer fades in from blank when a page opens, and no longer flashes the morning picture when you turn it on late in the day. A slot's time field now lets you type through another slot's time and only goes back when you leave the field.
+
+Checked: each fix has a test that failed before the fix and passes after it.
+
+## Notification panel, 9 Dec 2026
+
+The app can now draw its own notification panel. Click the taskbar clock in the full-size view and a panel opens with three sample notifications and a small month calendar, in your theme's colours. Escape, a second click or a click on the desktop closes it. A new Notification panel page turns it on or off and sets its colours. Turning it off takes the theme back to its older format. A Mac keeps its own Notification Centre.
+
+Checked: 15 new tests, three deliberate breaks caught, type check clean, browser at 1280 and 520 px.
+
+## Island, 9 Dec 2026
+
+The island is a small pill at the top of the screen, in your theme's colours. At rest it only shows icons for what it watches: music, volume and battery. It grows for two seconds when you scroll the volume or when charging starts, stops or runs low, and it grows when you point at it. Turn it on from the Island page or the Studio. Turning it off takes it out of the theme, so the file goes back to its older format.
+
+Checked: 22 island tests and the full suite pass, 8 deliberate breaks caught, looked at in a real browser at 1280 and 500 wide, in both colour schemes and with reduced motion on.
+
+## Dock magnification, 9 Dec 2026
+
+Dock icons can now grow under the pointer, like a Mac dock. In View full size, the icon you point at swells to the size you chose, its neighbours swell a little less, and they settle back when you move away. A switch on the Dock page, Grow icons under the pointer, turns it on, and a slider sets how big, from 110 to 200 percent. Keyboard focus grows an icon too, and with reduced motion nothing grows. Turning it off removes the setting, so the file goes back to its older format.
+
+Checked: unit tests for the size curve, the Dock page control and the full-size view; five deliberate breaks, all caught; mouse sweeps in headless Chrome at 1280 and 760 wide with a bottom dock and a side dock, with no frame over 20 ms.
+
+## The first visit asks about the computer first, and Cloud Nine gets a deeper pink, 9 Dec 2026
+
+Shimul agreed to both. On a first visit, "Which computer is this for?" now sits above the theme quiz, so the quiz's previews are drawn for the right system from the start. Cloud Nine's pink went from #ff6fb5 to #ec2f8a, the same hue a few steps darker. Its dock icons were at 2.4:1 against the dock and now reach 3.26:1, measured the way the app draws the dock: its pale surface at 80% over the clouds behind it. The landing page uses the new pink too.
+
+Checked:
+- A test fails if the computer question comes after the quiz, and Chrome shows it first on a fresh profile.
+- A test works out the dock's contrast the way the edit bar does, with the wallpaper colour measured under the dock. It fails on the old pinks (2.4:1, and 2.9:1 for my first try, #ff2991).
+- In Chrome the edit bar says "Passes the theme check" for Cloud Nine.
+
+## A window layout can travel inside a theme, 9 Dec 2026
+
+The Layouts page has a new switch, Save this layout with the theme. When it is on, the layout you picked and the space between windows are saved inside the theme, so anyone who gets the theme gets them too. When it is off, nothing about the layout is in the theme and your pick stays on this computer. A theme that carries a layout shows it as the current pick when you open it.
+
+Checked: 13 new tests, 6 deliberate breaks each caught, a full run of 822 tests, a type check, and real clicks in the browser at wide and narrow widths with the draft read back.
+
+## Clock faces, 9 Dec 2026
+
+The desktop clock can now look four ways. Digital is the one you already had. Stacked puts the hours above the minutes. Analog is a round dial with an hour hand and a minute hand. Ring puts the time inside a thin circle that fills as the hour goes by. Pick one under Clock face in Quick edit or in the Studio, or press Ctrl+K and type clock face. Each face keeps the clock's colour and font and grows with its size. Choosing Digital again puts the file back the way older versions wrote it.
+
+Checked:
+- Every face on three templates, on Quick edit and the Dashboard, at 1280 and 375 px wide: no overflow, clean console.
+- Picking a face turns the file to format 6 and picking Digital undoes that.
+- Seven deliberate breaks, all caught by the tests.
+
+## The wallpaper changes with the time of day, 9 Dec 2026
+
+The Wallpaper page has a new section called "By time of day". It starts off. When you turn it on, you get four slots (Morning, Day, Evening, Night). Each has a start time and a picture, chosen from the pictures that ship with the app and your own. The preview then shows the picture for the current time, and swaps to the next one on the minute a slot begins, with a soft fade. If your system asks for reduced motion, it just changes. The page says which picture is showing and when the next one starts. For now this changes only the preview. Applying it to Windows comes with the desktop app. The setting stays on this computer and is not part of the theme file, so a shared theme never changes someone else's wallpaper. If a slot's own picture has been removed, the theme's own picture shows instead. A living wallpaper follows the slot: a template's picture keeps its rain, clouds or northern lights, and your own pictures stay still.
+
+Checked:
+- Tests for the slot times, past midnight, damaged saved data and the timer. Each rule was broken once on purpose and a test caught it.
+- Real Chrome at 1280 by 800 and 375 by 812, light and dark: no sideways scroll, every control at least 24 pixels tall, no console errors.
+- Real mouse and keyboard: the switch turns on and off, and the picture changed at the minute without a reload.
+- With reduced motion on, the picture changes with no fade.
+
+## The launcher answers commands, 9 Dec 2026
+
+People want a launcher that runs commands: PowerToys has 113 thumbs-up for it and Flow Launcher has 16k stars (feature demand item 9). In View full size and the 15-second trial, a theme's launcher is now a real search box. It opens with the theme's hotkey or the taskbar Search spot, and the box is ready to type in.
+
+- **Commands.** Open Start, open Quick settings, turn Night light on or off, turn the sound off or on, and open a window. The list narrows as you type. Up and Down move, Enter or a click runs it, and Escape closes the launcher and puts focus back where it was.
+- **Settings, in View full size only.** Type "launcher width" and pick it: the view closes and that page opens with the row selected, the same as Ctrl+K. The trial shows commands only, so nothing in it can leave the trial.
+- **Looks like the theme.** Its colours, corners and font come from the theme. Results are plain shapes, never made-up apps or icons. Nothing is smaller than 24 pixels to press.
+- **Unchanged.** A Mac still has no launcher. Studio, the cards and the Launcher page still show the launcher as a drawing.
+
+Checked:
+- tsc is clean and the 15 new launcher tests pass.
+- I broke each new rule once and a test caught it, apart from one gap that I then closed with two more tests.
+- In Chrome at 1280 and 760 wide, I typed and clicked with a real keyboard and mouse: Night light, the sound, Quick settings and a setting search all worked, and nothing was under 24 pixels.
+
+## Other apps' tray icons, 9 Dec 2026
+
+The taskbar now has a small spot for other apps' icons, next to the Quick settings icons. For each icon you choose whether it sits on the taskbar, waits behind a chevron button, or stays hidden. You set this on the Quick settings page, under Other apps' icons. For now the icons are plain sample shapes, called Sample app 1 to 4, because the real ones need the native app. Your choices are kept on this computer and are not part of the theme file. In the full-size view, the chevron is a real button that opens a small flyout in the theme's colours. A click on the desktop or Escape closes it and puts focus back on the chevron.
+
+Checked: 18 new tests, 11 deliberate breaks all caught; both taskbar looks, top and bottom, at 1280 and 738 px wide with nothing outside the bar; Quick settings and the volume slider still work; Escape returns focus to the chevron.
+
+## Quick settings buttons turn on and off, 9 Dec 2026
+
+Feature demand item 6 also asks for fast quick controls. Seelen wants more quick-settings options (#329), and an Apr 2026 r/windows post wishes for a light/dark switch there.
+
+- **Real switches.** In View full size and the trial, each Quick settings button is now a button that turns on and off, says so to screen readers, and leaves the panel open, as on Windows. Escape closes the panel and puts focus back on the button that opened it. Language and Power open menus on Windows, so they stay drawn only.
+- **A fresh Windows to start.** Five switches start on everywhere a Quick settings panel is drawn (Wi-Fi, Bluetooth, Volume, Brightness, Notifications) and the rest start off. Before, the panel drew every other button as on, a pattern that meant nothing. Each time the view opens, the switches start fresh.
+- **Night light** warms the whole desktop, open panels too, with a half-second fade (none with reduced motion).
+- **Volume** turns the sound off and keeps the level. The speaker is crossed out on the taskbar and in the panel, the volume icon says "Muted", and a scroll on it turns the sound back on, as Windows does.
+
+Checked:
+- tsc is clean, and the play and trial tests pass (32).
+- The new tests cover the defaults, that only the pressed switch changes, the panel staying open, Night light, the mute and its icon, two quick scroll notches not muting again, the fresh start, Escape's focus, and Language and Power.
+- I broke each rule once and a test caught each break. The breaks were: Wi-Fi off at start, Power as a switch, the tile never drawn on, no way to turn off, no fresh start, no tint, scroll keeping the mute, mute not said, a press closing the panel, the speaker not crossed out, and unmute flipping instead of setting.
+- A fresh review found the unmute race and the test gaps, and all are fixed.
+- In Chrome at 1280 and 760, real clicks turned Night light on and muted the sound, and no switch button was covered.
+
+The last full run passed all 806 tests. Two earlier full runs had page tests (page title, welcome trial) hit their 15-second limit while other sessions kept the CPU at 62 to 67%. Each passes alone in 3 to 4 seconds.
+
+## Scroll on the volume icon, and the trial bar moves off a top taskbar, 9 Dec 2026
+
+Feature demand item 6 (crackedui/docs/research/feature-demand.md): Windhawk's "Taskbar Volume Control" mod has 185.7K installs, and Seelen has issue #263, "scroll to change volume".
+
+- **Scroll for volume.** In View full size and the trial, scroll over the volume icon on the taskbar. Each wheel notch moves the level by 2, from 0 to 100. Touchpad scrolls add up to a notch, Firefox's line scrolls count the same, and a turn the other way starts fresh. A small panel near the icon shows the level and fades after 1.5 seconds. The icon also works as a slider from the keyboard: the arrow keys, Page Up and Down, Home and End (with Alt or Ctrl held, the keys stay the browser's). A screen reader reads the level and "Muted" at 0. A click or Enter opens Quick settings, as on Windows, and Escape brings focus back to the icon. The control works in both taskbar looks (bar and pills) and only when the taskbar shows a volume icon. Your computer's volume stays as it is; the control says so to screen readers.
+- **The bar no longer covers a top taskbar.** Catppuccin's taskbar sits at the top, and the trial and View full size bar covered Start and Open an app at every window size, and the volume icon below 1280. The bar now measures the taskbar and sits 8 px under it when the taskbar is in the top half. While Start, Quick settings or the launcher is open under that taskbar, the bar moves to the bottom, over the dock, which can't be pressed then. At 760 px it covers the clock widget instead, which can't be clicked.
+
+Checked: a fresh review found the Firefox and leftover-scroll bugs, the missing Enter, the bar over open panels and test gaps; all fixed. 803 tests pass, tsc clean. New tests cover wheel steps, keys, limits, the panel fading, a click opening Quick settings, the bar look at the top, no control without the icon, and where the bar sits. I broke each rule once (no limits, wrong wheel direction, panel never fading, click doing nothing, missing icon marks in either look, Firefox lines off by one, no fresh start on a turn, keys taken with Alt, no Enter, bar never or always moving, bar left over an open panel) and a test caught each. In Chrome at 1280, 1024 and 760: real wheel events changed the level, and every control in the preview was the top element under its own centre, and the open Start and Quick settings panels didn't touch the bar.
+
+Not checked: the real system volume needs native code (Rust), which Smart App Control still blocks.
 
 ## Widgets keep their own space on the landing page, and a trial waits while you're away, 9 Dec 2026
 

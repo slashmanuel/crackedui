@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent } from "react";
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, X } from "lucide-react";
-import { byId, MODULES, SECTIONS } from "./modules";
+import { byId, forOs, MODULES, SECTIONS } from "./modules";
+import { useOs } from "./computer";
 import { Header, ModulePage } from "./pages";
 import { Dashboard, loadWelcome } from "./dashboard";
 import { TrialLayer, useTrial } from "./trial";
@@ -21,6 +22,7 @@ import "./App.css";
 import { followWallpaper } from "./match-wall";
 import { combo, comboSpoken, isMac } from "./keys";
 import { installClicks } from "./click-sounds";
+import { LookGuard } from "./look-guard";
 
 // under 900 px a full sidebar leaves the page too little room: it starts as icons, and follows the window across that width
 const narrow = () => (typeof matchMedia === "function" ? matchMedia("(width < 900px)") : null);
@@ -35,6 +37,7 @@ const FOLDS = ["Parts", "Community"], FOLD_KEY = "nav-folded";
 const foldedAtStart = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? "null"); if (Array.isArray(v)) return v.filter((x) => FOLDS.includes(x)); } catch { /* unreadable */ } return ["Community"]; };
 
 function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) { // close: it is the phone's drawer, always full width
+  const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const [q, setQ] = useState("");
   const [wide, setOpen] = useState(() => !narrow()?.matches), open = !!close || wide;
   const chosen = useRef(false); // once you open or close it yourself, the window's width stops deciding
@@ -150,13 +153,13 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
                       data-module={m.id}
                       aria-describedby={tipId(m.id)}
                       onClick={close} // in the drawer, the page you're already on closes it too
-                      aria-label={open ? undefined : m.id === "themes" && saved > 0 ? `${m.name}, ${saved} saved` : m.name} // "not built yet" comes from the description, once
+                      aria-label={open ? undefined : m.id === "themes" && saved > 0 ? `${forOs(m, os).name}, ${saved} saved` : forOs(m, os).name} // "not built yet" comes from the description, once
                       className={({ isActive }) =>
                         `relative flex items-center gap-2.5 rounded-md px-2 ${close ? "min-h-11 text-[14px]" : "py-1.5 text-[13px]"} ${isActive ? "font-medium text-ink [&>svg]:text-accent" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`
                       }
                     >
                       <m.icon size={16} aria-hidden className="shrink-0" />
-                      {open && <span className="truncate">{m.name}</span>}
+                      {open && <span className="truncate">{forOs(m, os).name}</span>}
                       {open && !built.has(m.id) && <span className="ml-auto text-[12px] leading-4 text-ink-3"><span className="sr-only">, </span>Coming soon</span>}
                       {m.id === "themes" && saved > 0 && (open
                         ? <span data-count className="ml-auto rounded-full bg-surface-2 px-1.5 text-[12px] leading-4 tabular-nums text-ink-2"><span className="sr-only">, </span>{saved}<span className="sr-only"> saved</span></span>
@@ -183,15 +186,16 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
 // the phone's bar: the four places people go most, and Menu for the rest (the sidebar, as a drawer)
 const TABS = ["dashboard", "customize", "studio", "themes"] as const;
 function PhoneBar({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
+  const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const saved = useLibrary((l) => l.items.length) - useFlight((f) => f.hold);
   return (
     <nav aria-label="Main" className="phone-bar fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface px-1 backdrop-blur-2xl">
       {TABS.map((id) => {
         const m = byId(id)!;
         return (
-          <NavLink key={id} to={`/${id}`} aria-label={id === "themes" && saved > 0 ? `${m.name}, ${saved} saved` : undefined} className="phone-tab">
+          <NavLink key={id} to={`/${id}`} aria-label={id === "themes" && saved > 0 ? `${forOs(m, os).name}, ${saved} saved` : undefined} className="phone-tab">
             <span className="phone-ico"><m.icon size={20} aria-hidden />{id === "themes" && saved > 0 && <span aria-hidden className="phone-count">{saved}</span>}</span>
-            <span>{m.name}</span>
+            <span>{forOs(m, os).name}</span>
           </NavLink>
         );
       })}
@@ -230,6 +234,7 @@ function useUndoKeys() {
 }
 
 function Shell() {
+  const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const said = useUndoKeys();
   useEffect(() => followWallpaper(), []); // "Match the wallpaper": a new wallpaper brings its accent, from any page
   useEffect(() => installClicks(), []); // soft click sounds for every control, from one listener
@@ -242,11 +247,12 @@ function Shell() {
     if (menu && d && !d.open) d.showModal?.();
     if (!menu && d?.open) d.close();
   }, [menu, phone]);
+  useEffect(() => { const m = byId(pathname.slice(1)); if (m) document.title = `${forOs(m, os).name} · CrackedUI`; }, [os]); // eslint-disable-line react-hooks/exhaustive-deps -- picking Mac or Windows renames the tab too
   useEffect(() => {
     if (drawer.current?.open) drawer.current.close(); // a page picked in the drawer: it closes first, so the new page's title can take focus
     setMenu(false);
     const m = byId(pathname.slice(1));
-    document.title = m ? `${m.name} · CrackedUI` : "CrackedUI";
+    document.title = m ? `${forOs(m, os).name} · CrackedUI` : "CrackedUI";
     const was = last.current;
     last.current = pathname;
     if (!was || was === "/" || was === pathname) return; // opening the app (and its jump from / to the Dashboard) isn't a page change
@@ -269,9 +275,10 @@ function Shell() {
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
       <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
         <NotSaving />
+        <LookGuard />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
           <div className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
-        </div>{/* room at the end so the cloud never covers the last line; on Describe it the cloud sits in the page */}
+        </div>{/* room at the end so the cloud never covers the last line; on Cloudy Agent the cloud sits in the page */}
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
       <Assistant />
@@ -338,14 +345,20 @@ export const routes = [
       { path: "typography", ...page(() => import("./typography").then((m) => m.TypographyPage)) },
       { path: "ai", ...page(() => import("./ai").then((m) => m.AiPage)) },
       { path: "assets", ...page(() => import("./assets").then((m) => m.AssetsPage)) },
+      { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
+      { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },
       { path: "wallpaper", ...page(() => import("./parts").then((m) => m.WallpaperPage)) },
+      { path: "system", ...page(() => import("./system-page").then((m) => m.SystemPage)) },
+      { path: "apply", ...page(() => import("./apply-here").then((m) => m.ApplyHerePage)) },
       { path: "widgets", ...page(() => import("./widgets").then((m) => m.WidgetsPage)) },
       { path: "layouts", ...page(() => import("./layouts-page").then((m) => m.LayoutsPage)) },
       { path: "taskbar", ...page(() => import("./shell-parts").then((m) => m.TaskbarPage)) },
       { path: "launcher", ...page(() => import("./shell-parts").then((m) => m.LauncherPage)) },
       { path: "start", ...page(() => import("./shell-parts").then((m) => m.StartPage)) },
       { path: "tray", ...page(() => import("./shell-parts").then((m) => m.TrayPage)) },
+      { path: "island", ...page(() => import("./island-page").then((m) => m.IslandPage)) },
+      { path: "notifications", ...page(() => import("./notifications-page").then((m) => m.NotificationsPage)) },
       { path: "windows", ...page(() => import("./shell-parts").then((m) => m.WindowsPage)) },
       { path: "cursor", ...page(() => import("./cursor-sounds").then((m) => m.CursorPage)) },
       { path: "sounds", ...page(() => import("./cursor-sounds").then((m) => m.SoundsPage)) },
