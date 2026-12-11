@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moodshell · meet the agent</title>
+<style>
+:root{--display:"Segoe UI Variable Display","SF Pro Display",system-ui,sans-serif;--text:"Segoe UI Variable Text","SF Pro Text",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace;
+  --ink:#0b1b3a;--dim:rgba(11,27,58,.72);--faint:rgba(11,27,58,.52);--line:rgba(11,27,58,.12);--blue:#2563eb;--tint:#dbe9ff;--mood:#4d8dff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;color:var(--ink);font:16px/1.45 var(--text);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(60vmax 60vmax at 50% 42%,#fff 0,rgba(255,255,255,0) 60%),linear-gradient(180deg,var(--tint),#cfe2ff);transition:background-color .6s}
+.bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--tint),#d6e7ff);transition:opacity .6s}
+header{position:absolute;left:clamp(20px,4vw,56px);top:clamp(18px,3vw,36px);display:flex;align-items:center;gap:12px}
+header .m{width:44px;height:44px}
+header svg.wm{height:22px;width:auto}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.4vh,24px);padding:96px 20px 120px}
+.bubble{position:relative;max-width:min(360px,86vw);background:#fff;border-radius:20px;padding:12px 20px;font-size:clamp(17px,2.2vw,20px);box-shadow:0 10px 30px rgba(28,70,201,.14);text-align:center;transition:transform .25s}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:18px;height:18px;margin-left:-9px;background:#fff;border-radius:3px;transform:rotate(45deg)}
+.bubble.pop{transform:scale(1.04)}
+.agent{position:relative;width:min(440px,72vw,52vh);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;border-radius:40%;-webkit-tap-highlight-color:transparent}
+.agent:focus-visible{outline:3px solid var(--blue);outline-offset:6px}
+.inner{position:absolute;inset:0;transform-origin:50% 86%;will-change:transform}
+.inner > div{position:absolute;inset:0}
+.eyes{will-change:transform}
+.eyes svg{transition:transform .09s ease-in}
+.eyes.blink svg{transform:scaleY(.08)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:100%}
+.chips button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:var(--ink);font:500 16px var(--text);cursor:pointer;transition:background .2s,box-shadow .2s,transform .15s}
+.chips button:hover{background:#fff}
+.chips button:active{transform:scale(.97)}
+.chips button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chips button[aria-pressed="true"]{background:#fff;box-shadow:0 6px 18px rgba(28,70,201,.16);border-color:transparent}
+.chips i{width:12px;height:12px;border-radius:50%}
+.hint{font-size:15px;color:var(--faint)}
+footer{position:absolute;right:clamp(20px,4vw,56px);bottom:clamp(18px,3vw,32px);display:flex;align-items:center;gap:14px;font:600 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+footer span{display:block}
+@media (max-width:600px){.chips{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:320px}.chips button{justify-content:center}footer{left:0;right:0;justify-content:center}header svg.wm{height:18px}header .m{width:36px;height:36px}}
+@media (prefers-reduced-motion:reduce){.eyes svg,.bubble,.chips button{transition:none}}
+</style>
+<div class="bg" aria-hidden="true"></div>
+<header><div class="m" id="logo"></div>
+  <svg class="wm" viewBox="0 -72.8 429 73.6" role="img" aria-label="moodshell"><path fill="none" stroke="#0b1b3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5"/></svg></header>
+<main>
+  <div class="bubble" id="say" role="status" aria-live="polite">Hi! Pick a mood, or tap me.</div>
+  <button class="agent" id="agent" type="button" aria-label="Moodshell agent. Tap to say hi."><div class="inner" id="inner"><div id="body"></div><div class="eyes" id="eyes"></div></div></button>
+  <div class="chips" role="group" aria-label="Pick a mood">
+    <button type="button" data-mood="study" aria-pressed="true"><i style="background:#4d8dff"></i>Study</button>
+    <button type="button" data-mood="gaming" aria-pressed="false"><i style="background:#2fe0c4"></i>Gaming</button>
+    <button type="button" data-mood="cozy" aria-pressed="false"><i style="background:#ffa935"></i>Cozy</button>
+    <button type="button" data-mood="anime" aria-pressed="false"><i style="background:#ff5c9d"></i>Anime</button>
+  </div>
+</main>
+<footer><span>App icon</span><span id="i64" style="width:56px;height:56px"></span><span id="i32" style="width:32px;height:32px"></span><span id="i16" style="width:16px;height:16px"></span></footer>
+<script src="spiral.js"></script>
+<script>
+const TINT = { study: '#dbe9ff', gaming: '#d3f6ef', cozy: '#ffecd9', anime: '#ffe2ee' };
+const NAME = { study: 'Study', gaming: 'Gaming', cozy: 'Cozy', anime: 'Anime' };
+const $ = (id) => document.getElementById(id);
+const agent = $('agent'), inner = $('inner'), bodyEl = $('body'), eyesEl = $('eyes'), say = $('say');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mood = 'study', face = 'pill', faceTimer = 0, picked = false;
+
+// eye centre in the 1024 box, so blinking squashes the eyes around themselves and the gaze is aimed from there
+const geo = spiralGeo(), EX = (geo.eye[0] + 18) / 1024, EY = (geo.eye[1] - 4) / 1024;
+
+function drawBody() { bodyEl.innerHTML = spiralSVG({ mood, part: 'body' }); }
+function drawEyes() { eyesEl.innerHTML = spiralSVG({ mood, eyes: face, part: 'eyes' }); eyesEl.firstChild.style.transformOrigin = `${EX * 100}% ${EY * 100}%`; }
+function setFace(f, ms) {
+  clearTimeout(faceTimer); face = f; drawEyes();
+  if (ms) faceTimer = setTimeout(() => { face = 'pill'; drawEyes(); }, ms);
+}
+function speak(text) { say.textContent = text; say.classList.add('pop'); setTimeout(() => say.classList.remove('pop'), 180); }
+
+// squash and stretch from the bottom, like something soft landing
+function bounce() {
+  if (still) return;
+  inner.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.08,.9)', offset: .18 }, { transform: 'scale(.95,1.07)', offset: .45 },
+    { transform: 'scale(1.02,.98)', offset: .72 }, { transform: 'scale(1,1)' }], { duration: 680, easing: 'cubic-bezier(.3,.7,.4,1)' });
+}
+// the spiral winds one full turn around its centre (512, 446), easing out
+function spin() {
+  if (still) return;
+  let t0 = null; const D = 950;
+  const step = (now) => {
+    if (t0 === null) t0 = now; // frame timestamps can be earlier than the tap, so the clock starts on the first frame
+    const k = Math.max(0, Math.min(1, (now - t0) / D)), a = 360 * (1 - Math.pow(1 - k, 3));
+    bodyEl.querySelectorAll('.spin').forEach((g) => g.setAttribute('transform', `rotate(${a.toFixed(2)} 512 446)`));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function tap() { bounce(); spin(); setFace('happy', 1200); speak(picked ? `Hey! Still feeling ${mood}?` : 'Hey! What mood are we in?'); }
+function setMood(m, quiet) {
+  mood = m; document.documentElement.style.setProperty('--tint', TINT[m]);
+  document.querySelectorAll('.chips button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === m)));
+  drawBody(); drawEyes();
+  if (!quiet) { picked = true; bounce(); spin(); setFace('happy', 900); speak(`${NAME[m]} it is.`); }
+}
+
+agent.addEventListener('click', tap);
+document.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () => setMood(b.dataset.mood)));
+
+// eyes follow the pointer, eased so they glide instead of snapping
+let tx = 0, ty = 0, cx = 0, cy = 0;
+addEventListener('pointermove', (e) => {
+  const r = agent.getBoundingClientRect(), ex = r.left + EX * r.width, ey = r.top + EY * r.height;
+  const dx = e.clientX - ex, dy = e.clientY - ey, d = Math.hypot(dx, dy) || 1, max = r.width * .028;
+  const k = Math.min(1, d / (r.width * 1.2)) * max;
+  tx = (dx / d) * k; ty = (dy / d) * k;
+});
+addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+(function follow() {
+  cx += (tx - cx) * .14; cy += (ty - cy) * .14;
+  eyesEl.style.transform = `translate(${cx.toFixed(2)}px,${cy.toFixed(2)}px)`;
+  requestAnimationFrame(follow);
+})();
+// blink every few seconds
+(function blink() {
+  setTimeout(() => {
+    if (face === 'pill') { eyesEl.classList.add('blink'); setTimeout(() => eyesEl.classList.remove('blink'), 140); }
+    blink();
+  }, 2600 + Math.random() * 2800);
+})();
+
+$('logo').innerHTML = spiralSVG({ tile: true });
+$('i64').innerHTML = spiralSVG({ tile: true });
+$('i32').innerHTML = spiralSVG({ tile: true, small: true });
+$('i16').innerHTML = spiralSVG({ tile: true, tiny: true });
+
+// #mood=cozy and #tap freeze a state, for screenshots and links
+const h = new URLSearchParams(location.hash.slice(1));
+setMood(TINT[h.get('mood')] ? h.get('mood') : 'study', true);
+if (h.has('tap')) { face = 'happy'; drawEyes(); say.textContent = 'Hey! What mood are we in?'; }
+if (h.get('mood') && !h.has('tap')) say.textContent = `${NAME[mood]} it is.`;
+// #selftest: taps the agent, picks a mood, and reports PASS or what failed in the title
+if (h.has('selftest')) {
+  const fails = []; let raf = 0; requestAnimationFrame(() => { raf = 1; });
+  agent.click();
+  if (face !== 'happy') fails.push('tap face');
+  setTimeout(() => {
+    if (face !== 'pill') fails.push('face back to normal');
+    const g = bodyEl.querySelector('.spin'), a = parseFloat(((g && g.getAttribute('transform')) || 'rotate(0').slice(7));
+    if (a !== 360) fails.push(raf ? 'tap spin ended at ' + a : 'tap spin (no animation frames in this browser)');
+    document.querySelector('[data-mood="cozy"]').click();
+    setTimeout(() => {
+      if (mood !== 'cozy' || say.textContent !== 'Cozy it is.' || document.querySelector('[data-mood="cozy"]').getAttribute('aria-pressed') !== 'true'
+        || document.documentElement.style.getPropertyValue('--tint') !== TINT.cozy) fails.push('mood switch');
+      document.title = fails.length ? 'SELFTEST FAIL: ' + fails.join(', ') : 'SELFTEST PASS';
+    }, 300);
+  }, 1200);
+}
+</script>
+</html>

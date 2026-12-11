@@ -1,0 +1,97 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 1,
+  "metadata": {
+    "id": "cloud-nine",
+    "name": "Cloud Nine",
+    "description": "Pink clouds at dusk under a crescent moon. Soft and light.",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ec2f8a",
+      "background": "#f6eaf3",
+      "surface": "#fff7fb",
+      "text": "#3a2546"
+    },
+    "typography": {
+      "ui": "rounded"
+    },
+    "radius": {
+      "md": 20
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "cloud-nine.jpg",
+      "sha256": "98dd8b4a3201e5ef7eb8a75c960259292acea0d637f8f4dc306d72b707a4528a",
+      "bytes": 38436
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    }
+  ]
+}

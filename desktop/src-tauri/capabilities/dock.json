@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dock",
+  "description": "The dock window: it can only open a pinned app from the list the main window handed over",
+  "windows": [
+    "dock"
+  ],
+  "local": true,
+  "permissions": [
+    "allow-launch-pin"
+  ]
+}

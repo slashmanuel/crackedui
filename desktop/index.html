@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CrackedUI</title>
+    <!-- fetch the app font with the page, so the first layout uses it instead of laying out twice -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2" />
+    <!-- apply the last theme mode before first paint (prefs.ts keeps this copy in sync) -->
+    <script>try { var m = localStorage.getItem("theme"); document.documentElement.dataset.theme = m === "light" || m === "dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; var fx = localStorage.getItem("effects"); if (fx === "light" || (fx !== "full" && localStorage.getItem("effects-slow"))) document.documentElement.setAttribute("data-lite", ""); } catch (e) {}</script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

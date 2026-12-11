@@ -1,0 +1,378 @@
+@import "tailwindcss";
+
+/* Design tokens. Dark is the default; [data-theme="light"] on <html> switches. Tailwind reads them through @theme.
+   Look A, "Cloud blue" (refs/look/direction.md): neutrals tinted toward the cloud mascot's blue (hue about 222), and the
+   mascot's own blue, #2d6bf3, for filled buttons only. Light blue text and focus come from the same hue. Every text pair
+   is 4.5:1 or more and every control edge 3:1 or more (checked 8 Dec 2026). The theme being edited shows through as the
+   blurred wallpaper behind the panels. */
+:root {
+  --bg: #0a0e17;
+  --veil: rgba(9, 13, 22, 0.82); /* dims the wallpaper so text on the panels stays readable */
+  --surface: rgba(18, 24, 38, 0.74);
+  --surface-2: rgba(170, 192, 235, 0.07);
+  --line: rgba(160, 186, 240, 0.11);
+  --control: #74819a; /* borders that mark a control: 3.5:1 or more against every dark surface (WCAG 1.4.11 asks 3:1) */
+  --text: #eef2fa;
+  --text-2: #aab4c8;
+  --text-3: #8a95ab;
+  --accent: #8fb5ff; /* accent text, borders and focus: 7.6:1 or more on the panels */
+  --accent-fill: #2d6bf3; /* the cloud's blue, for filled buttons: white text at 4.66:1 */
+  --on-accent: #ffffff;
+  --ok: #62d69a;
+  --warn: #f3c26b;
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px -10px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(4, 8, 18, 0.62); /* behind a dialog: the page steps back but stays recognisable */
+  --btn-edge: rgba(255, 255, 255, 0.2); /* a button's edge: lighter than an input's --control, clearly more than a card's --line */ /* light catching the top edge, and depth */
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #f5f7fc;
+  --veil: rgba(245, 247, 252, 0.94); /* the wallpaper only tints the page, so light mode reads crisp, not foggy */
+  --surface: #ffffff;
+  --surface-2: rgba(29, 64, 150, 0.06);
+  --line: rgba(29, 52, 120, 0.11);
+  --control: #717c92; /* 3.7:1 or more on every light surface */
+  --text: #0d1526;
+  --text-2: #45506a;
+  --text-3: #5a6580;
+  --accent: #1f56d6;
+  --accent-fill: #2d6bf3;
+  --on-accent: #ffffff;
+  --ok: #18774a;
+  --warn: #8a5800;
+  --edge: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -16px rgba(29, 52, 120, 0.16); /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
+  --scrim: rgba(13, 21, 38, 0.32);
+  --btn-edge: rgba(15, 23, 42, 0.22);
+  color-scheme: light;
+}
+/* someone who asked Windows for less transparency gets solid panels and no wallpaper behind them */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --surface: #121826; --surface-2: #1b2334; --line: #263044; }
+  [data-theme="light"] { --surface: #ffffff; --surface-2: #edf1fa; --line: #dfe5f1; }
+  .backdrop { display: none; }
+}
+
+/* the theme's wallpaper behind the whole app: blurred and dimmed once, so panels need no blur of their own */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); pointer-events: none; }
+.backdrop > div { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(44px) saturate(1.25); animation: backdrop-in 600ms ease-out; }
+.backdrop::after { content: ""; position: absolute; inset: 0; background: var(--veil); }
+@keyframes backdrop-in { from { opacity: 0; } }
+/* one spring for everything that moves in answer to a click: settles fast with a hint of overshoot (same curve as the website) */
+:root { --spring: cubic-bezier(0.2, 0.8, 0.2, 1); --spring-dur: 560ms; }
+@supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0, 0.0277, 0.0931, 0.1815, 0.2845, 0.3874, 0.4874, 0.5805, 0.6671, 0.7405, 0.8034, 0.856, 0.9002, 0.9343, 0.9608, 0.981, 0.9961, 1.0063, 1.013, 1.017, 1.0189, 1.0193, 1.0187, 1.0173, 1.0155, 1.0135, 1.0116, 1.0096, 1.0078, 1.0062, 1.0048, 1.0036, 1.0026, 1.0018, 1.0012, 1.0007, 1); } }
+
+/* the cloud is flying into Describe it: the page waits closed until it lands, then opens from its seat */
+[data-cloud-entering] [data-ai-stage] { clip-path: circle(0); }
+
+/* the cloud chat grows out of the cloud and shrinks back into it; a transition, so a second click mid-flight reverses it smoothly */
+.cloud-panel { transform-origin: calc(100% - 34px) calc(100% + 50px); /* the cloud button's centre */ opacity: 0; transform: scale(0.35); visibility: hidden;
+  backdrop-filter: blur(28px) saturate(1.4); /* it floats over the page, so it needs its own frost */
+  transition: transform var(--spring-dur) var(--spring), opacity 160ms ease-out, visibility 0s var(--spring-dur); }
+.cloud-panel.is-open { opacity: 1; transform: none; visibility: visible; transition: transform var(--spring-dur) var(--spring), opacity 120ms ease-out, visibility 0s; }
+.cloud-button > span { transition: scale 380ms var(--spring); will-change: transform; }
+/* something you can click passed under the cloud: it ducks to the screen's edge, a peek clear of the page's 32 px margin.
+   Pointing at the peek or tabbing to it brings it back out. */
+.cloud-button { transition: translate 460ms var(--spring); }
+.cloud-button[data-duck]:not(:hover, :focus-visible) { translate: 66px 0; }
+.cloud-button:hover > span { scale: 1.07; }
+.cloud-button:active > span { scale: 0.92; transition-duration: 100ms; }
+.cloud-button:focus-visible { outline-offset: 4px; }
+.msg { animation: msg-in 420ms var(--spring) both; transform-origin: bottom left; }
+.msg.self-end { transform-origin: bottom right; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); animation: dot 1s infinite; }
+.dot:nth-child(2) { animation-delay: 0.15s; } .dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 50% { opacity: 0.25; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-bob { animation: cloud-bob 3.6s ease-in-out infinite; }
+  @keyframes cloud-bob { 50% { translate: 0 -5px; } }
+}
+@media (prefers-reduced-motion: reduce) { .cloud-panel, .cloud-panel.is-open { transform: none; } }
+@media (prefers-reduced-transparency: reduce) { .cloud-panel { backdrop-filter: none; background: var(--surface); } }
+
+.swap-in { animation: backdrop-in 400ms ease-out; }
+
+/* ---------- liquid glass dark/light switch (glass-switch.tsx): a clear lens on a plain pill ---------- */
+.glass-switch { border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.glass-switch:focus-visible { outline-offset: 6px; }
+.glass-track { transition: background-color 400ms ease, box-shadow 400ms ease; }
+.is-dark .glass-track { background: #10141c; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.is-light .glass-track { background: #e4e8ee; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12), inset 0 0 0 1px rgba(15, 23, 42, 0.06); }
+.glass-label { color: var(--text-2); pointer-events: none; }
+.glass-word { animation: glass-word 420ms var(--spring) both; }
+@keyframes glass-word { from { opacity: 0; translate: var(--word-from, 0) 0; filter: blur(3px); } }
+.is-dark .glass-word { --word-from: 10px; } .is-light .glass-word { --word-from: -10px; }
+
+.glass-lens { left: 0; border-radius: 22px / 18px; transition: translate var(--spring-dur) var(--spring);
+  -webkit-backdrop-filter: blur(0.5px) saturate(1.2); backdrop-filter: blur(0.5px) saturate(1.2); }
+.glass-lens.is-dragging { transition: none; } /* glued to the pointer while dragged */
+.glass-body { border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.45), inset 0 -1px 1px rgba(255, 255, 255, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+    0 3px 8px -2px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3); }
+.is-light .glass-body { background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2));
+  box-shadow: inset 0 1px 0.5px #fff, inset 0 -1px 1px rgba(255, 255, 255, 0.5), inset 0 0 0 0.5px rgba(15, 23, 42, 0.08),
+    0 3px 8px -2px rgba(15, 23, 42, 0.2), 0 1px 2px rgba(15, 23, 42, 0.12); }
+.glass-switch:active .glass-body { scale: 0.96; transition: scale 120ms ease-out; }
+.glass-icon { grid-area: 1 / 1; color: var(--text); transition: opacity 260ms ease, rotate 520ms var(--spring), scale 520ms var(--spring); }
+.glass-icon.is-gone { opacity: 0; rotate: -90deg; scale: 0.4; }
+
+.glass-mini { color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); transition: scale 300ms var(--spring); }
+.glass-mini:active { scale: 0.9; }
+
+/* the new mode spreads in a circle from the switch; the old one stays still underneath */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: theme-reveal 640ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes theme-reveal { from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); } to { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); } }
+@media (prefers-reduced-transparency: reduce) { .glass-lens { backdrop-filter: none !important; } .is-dark .glass-body { background: #3a4252; } .is-light .glass-body { background: #fff; } }
+
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --font-sans: "Figtree Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Figtree Variable", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+.bg-accent-fill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); } /* a lit top edge, nothing more */
+
+/* One button recipe. Primary: the next step, at most one per view. Secondary: everything else. Ghost: toolbar icons and "Skip".
+   32px high, or 28px (btn-sm) in rows inside cards. In the components layer, so a utility on the element still wins. */
+@layer components {
+  /* one radius for every button; colour moves calmly (150 ms), the press is quick (120 ms) and springs back when let go */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
+    font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--text-2);
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out, filter 150ms ease-out, transform 240ms var(--spring); }
+  /* primary: lit from above, a soft glow of its own blue under it */
+  .btn-primary { background: var(--accent-fill) linear-gradient(to bottom, rgba(255, 255, 255, 0.1), transparent); color: var(--on-accent); font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px -4px color-mix(in oklab, var(--accent-fill) 70%, transparent); }
+  /* secondary: a hairline edge and a faint lit top */
+  .btn-secondary { background: var(--surface-2); border-color: var(--btn-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+  [data-theme="light"] .btn-secondary { background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(15, 23, 42, 0.06); }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn-icon { width: 32px; padding: 0; }
+  .btn:is(:disabled, [aria-disabled="true"]) { opacity: 0.4; cursor: not-allowed; box-shadow: none; } /* solid edge, never dashed */
+  /* hover only where there is a real pointer: a tap on a touch screen leaves no stuck hover colour */
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(:disabled, [aria-disabled="true"]):hover { color: var(--text); }
+    .btn-primary:not(:disabled, [aria-disabled="true"]):hover { color: var(--on-accent); filter: brightness(0.92); } /* darker, so white text gains contrast (5.4:1) instead of losing it */
+    .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in oklab, var(--surface-2), var(--text) 6%); }
+    [data-theme="light"] .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: #fff; box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(15, 23, 42, 0.1); }
+    .btn-ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--surface-2); }
+  }
+  .welcome ~ section .btn-primary { background: var(--surface-2); border-color: var(--btn-edge); color: var(--text-2); font-weight: 500; box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) { .welcome ~ section .btn-primary:hover { color: var(--text); filter: none; } }
+}
+
+/* Small answers to a press, felt more than seen. A button dips on pointer-down and springs back when let go. A switch's
+   knob springs across. A sidebar icon lifts a pixel under the pointer. Transform only, and none of it under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, [aria-disabled="true"]):active { transform: scale(0.97); transition-duration: 150ms, 150ms, 150ms, 150ms, 150ms, 120ms; transition-timing-function: ease-out; }
+  input[role="switch"]::before { transition: translate 300ms var(--spring), background-color 150ms; } /* Tailwind 4 moves the knob with translate */
+  aside nav a svg { transition: transform 240ms var(--spring); }
+  aside nav a:hover svg { transform: translateY(-1px) scale(1.06); }
+}
+/* behind the palette and the shortcuts sheet: the page tints toward the app's own blue-black and softens a little */
+.scrim { background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+@media (prefers-reduced-transparency: reduce) { .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; } } /* after .scrim, so it wins */
+
+/* light mode: a solid sidebar, and the sliding pill under the current page tinted lighter on white (accent text stays above 4.5:1) */
+[data-theme="light"] aside { background: #edf1f8; }
+[data-theme="light"] aside [data-pill] { background: color-mix(in oklab, var(--accent-fill) 10%, #ffffff); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent); }
+
+/* Light effects, for slower computers (Settings, Effects). Blur is the costliest thing a page can ask an old graphics chip
+   for, so it goes everywhere, inline styles included; so do the endless bob and the full-screen wipes. Panels that relied on
+   frost get a solid fill instead, so text stays readable. */
+[data-lite] *, [data-lite] *::before, [data-lite] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+[data-lite] .backdrop > div { display: none; }
+[data-lite] .cloud-bob { animation: none; }
+:root[data-lite]:not([data-theme="light"]) { --surface: #121826; --surface-2: #1b2334; --line: #263044; } /* the same solid fills as reduced transparency */
+[data-lite] .bg-bg\/70 { background-color: var(--bg); } /* the "Drop to add" veil sits over pictures */
+[data-lite] .glass-word { animation: none; }
+:root[data-lite]::view-transition-new(root) { animation: none; }
+
+html, body, #root { height: 100%; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: transparent; /* .backdrop paints the page */
+  color: var(--text);
+  font: 14px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(45, 107, 243, 0.3); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* text fields: a ring you can see, not only a border that changes colour. A field drawn inside a box (the sidebar search) rings the box */
+:is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+label:not(.palette label):has(> :is(input:not([type]), input[type="text"], input[type="search"]):focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-visible { outline: none; }
+@media (prefers-reduced-motion: reduce) { :root, *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+
+/* the command palette arrives from slightly above, like a sheet dropping into place */
+@media (prefers-reduced-motion: no-preference) {
+  .palette { animation: palette-dim 140ms ease-out; }
+  .palette-panel { animation: palette-in 220ms cubic-bezier(.2, .9, .3, 1); transform-origin: 50% 0; }
+}
+@keyframes palette-dim { from { opacity: 0; } }
+@keyframes palette-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.palette input:focus-visible { outline: none; } /* the open palette itself shows where typing goes */
+/* the search row shows focus with a line under it instead, so the field stays one clean bar */
+.palette :is(label, div):has(> input:focus-visible) { box-shadow: inset 0 -2px var(--accent); }
+
+/* trying a theme: the desktop fades up, then the bar rises into place; the countdown ring drains smoothly */
+@media (prefers-reduced-motion: no-preference) {
+  .trial { animation: trial-in 260ms ease-out; }
+  .trial-bar { animation: trial-bar-in 360ms cubic-bezier(.2, .9, .3, 1) 120ms both; }
+  .trial-ring { transition: stroke-dasharray 200ms linear; }
+}
+@keyframes trial-in { from { opacity: 0; } }
+@keyframes trial-bar-in { from { opacity: 0; translate: 0 -16px; } }
+
+/* shows only if a page takes longer than a moment to arrive */
+.page-loading { animation: page-loading-in 200ms 150ms both; }
+@keyframes page-loading-in { from { opacity: 0; } }
+
+/* Windows High Contrast drops background colours, which would leave switches as empty pills and hide the chosen option */
+@media (forced-colors: active) {
+  input[role="switch"] { forced-color-adjust: none; background: Canvas; border-color: ButtonText; }
+  input[role="switch"]::before { background: ButtonText; }
+  input[role="switch"]:checked { background: Highlight; border-color: Highlight; }
+  input[role="switch"]:checked::before { background: HighlightText; }
+  input[role="switch"]:focus-visible { outline-color: Highlight; }
+  [role="radiogroup"] label:has(:checked), [role="radio"][aria-checked="true"], a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .palette :is(label, div):has(> input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .btn { border-color: ButtonText; }
+  [data-swatch] { forced-color-adjust: none; border: 2px solid ButtonText; } /* a swatch is its colour: keep it in high contrast */
+  [data-swatch][aria-pressed="true"] { outline: 2px solid Highlight; }
+  .btn:is(:disabled, [aria-disabled="true"]) { border-color: GrayText; color: GrayText; opacity: 1; }
+}
+
+/* ---------- parts you can drag in the preview (screen-fit-card.tsx) ---------- */
+.drag-parts :is([data-part="clock"], [data-part="widget"], [data-part="shortcut"][data-id], [data-part="dock"], [data-part="taskbar"]) { cursor: grab; touch-action: none; user-select: none; }
+.drag-parts :is([data-part="clock"], [data-part="widget"], [data-part="shortcut"][data-id], [data-part="dock"], [data-part="taskbar"]):hover { outline: 2px solid color-mix(in oklab, var(--color-accent-fill) 70%, transparent); outline-offset: 3px; }
+.drag-parts[data-dragging], .drag-parts[data-dragging] * { cursor: grabbing; }
+/* the part picked in the Studio, as Preview's own ring() marks the dock and clock */
+.drag-parts [data-picked] { outline: 2px solid var(--color-accent-fill); outline-offset: 3px; }
+
+/* Segmented (preview.tsx): a recessed track and a raised pill that glides to a new pick. The pill moves on its own soft spring
+   (520 ms, about a 3.5% overshoot that eases back), stretches 6% along its path from its middle (data-moving, set for the first
+   110 ms of a move, then it relaxes before the overshoot, so the pill stays inside the track's 3 px gap), and the picked label takes full colour as the pill arrives. Transitions, not keyframes,
+   so a second pick mid-glide turns it from where it is. The keyboard ring goes round the whole track, never round one option. */
+:root { --seg-spring: linear(0, 0.0276, 0.0975, 0.193, 0.3013, 0.4129, 0.5209, 0.6209, 0.7101, 0.787, 0.8516, 0.9041, 0.9456, 0.9772, 1.0003, 1.0164, 1.0267, 1.0324, 1.0347, 1.0345, 1.0326, 1.0295, 1.0259, 1.022, 1.0181, 1.0145, 1.0113, 1.0084, 1.006, 1.004, 1.0024, 1.0012, 1.0003, 0.9996, 0.9992, 0.9989, 0.9988, 0.9988, 0.9988, 0.9989, 1); } /* a damped spring (damping 0.73), sampled 40 times */
+@supports not (transition-timing-function: linear(0, 1)) { :root { --seg-spring: cubic-bezier(0.34, 1.3, 0.64, 1); } }
+@layer components { /* utilities on a Segmented still win */
+.segmented { border-radius: 10px; background: rgba(0, 0, 0, 0.24); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+[data-theme="light"] .segmented { background: rgba(15, 23, 42, 0.08); box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.14); }
+.segmented:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.segmented-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--w, 0); translate: var(--x, 0) 0; border-radius: 6px; pointer-events: none;
+  background: color-mix(in oklab, var(--text) 19%, var(--bg));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+  transition: scale 120ms ease-out; }
+[data-theme="light"] .segmented-thumb { background: #fff; box-shadow: 0 0 0 0.5px rgba(15, 23, 42, 0.2), 0 1px 2px rgba(15, 23, 42, 0.18), 0 3px 8px rgba(15, 23, 42, 0.1); }
+.segmented[data-ready] > .segmented-thumb { transition: translate 520ms var(--seg-spring), width 520ms var(--seg-spring), scale 420ms var(--seg-spring); }
+/* the picked label takes its colour as the pill lands; the one it leaves fades at once */
+.segmented > label { transition: color 200ms ease-out; }
+.segmented > label[data-on] { transition: color 200ms ease-out 70ms; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segmented[data-ready][data-moving] > .segmented-thumb { scale: 1.06 1; transition: translate 520ms var(--seg-spring), width 520ms var(--seg-spring), scale 110ms ease-out; }
+  /* the pill gives a little while the picked option is pressed (data-on marks it: :has() can't sit inside :has()) */
+  .segmented:not([aria-disabled="true"]):has(> label[data-on]:active) > .segmented-thumb { scale: 0.97; transition: translate 520ms var(--seg-spring), width 520ms var(--seg-spring), scale 120ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .segmented[data-ready] > .segmented-thumb { transition: none; } .segmented > label { transition: none; } }
+
+/* Slider (scrub.tsx and the part pages): the track fills with the accent up to the thumb; the value shows in a pill while dragged or
+   moved with the keyboard. --f is the filled share, 0 to 1, set on the input. */
+.slider { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; --f: .5; } /* 24 px tall to press (WCAG 2.5.8); the track and thumb stay centred and the same size */
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px;
+  background: linear-gradient(to right, var(--accent-fill) calc(var(--f) * 100%), color-mix(in oklab, var(--text) 18%, transparent) 0); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.35); transition: scale .14s cubic-bezier(.23,1,.32,1); }
+.slider:active::-webkit-slider-thumb { scale: 1.15; }
+.slider::-moz-range-track { height: 4px; border-radius: 999px; background: color-mix(in oklab, var(--text) 18%, transparent); }
+.slider::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent-fill); }
+.slider::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.35); }
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.slider:disabled { cursor: not-allowed; opacity: .5; }
+[data-theme="light"] .slider::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent-fill) calc(var(--f) * 100%), rgba(15,23,42,.14) 0); }
+[data-theme="light"] .slider::-moz-range-track { background: rgba(15,23,42,.14); }
+.slider-pill { animation: pill-in .14s cubic-bezier(.23,1,.32,1); }
+@keyframes pill-in { from { opacity: 0; translate: -50% 3px; scale: .9; } }
+@media (prefers-reduced-motion: reduce) { .slider-pill { animation-name: pill-fade; } .slider::-webkit-slider-thumb { transition: none; } .slider:active::-webkit-slider-thumb { scale: 1; } }
+@keyframes pill-fade { from { opacity: 0; } }
+/* High Contrast drops backgrounds and shadows: the native slider with a system focus ring, and an outlined thumb for the picked option */
+@media (forced-colors: active) {
+  .slider { appearance: auto; -webkit-appearance: auto; }
+  .slider:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .segmented-thumb { outline: 2px solid Highlight; outline-offset: -2px; }
+  .segmented:has(:focus-visible) { outline-color: Highlight; }
+  .slider-pill { border: 1px solid CanvasText; }
+}
+
+/* The stage: on pages that show the desktop (Studio, Quick edit, the part pages) the preview grows with the window, and the app frame
+   widens past 1120 px for them (App.tsx). Its width is held to what the window's height can show, so the whole pinned column (preview,
+   its screen row and captions, Quick edit's buttons: about 15rem, plus the 1.5rem it pins below the top) stays on a short, wide screen.
+   1.5 is a 3:2 screen, the tallest common shape. When the height holds it back, the width left over widens the settings column,
+   so there's never a strip between the two and the preview stays lined up with the page title. --side is the settings column's
+   narrowest (360 px, Studio's 320). */
+@container (min-width: 48rem) {
+  .grid:has(> .stage-col) { grid-template-columns: minmax(0, max(22rem, calc((100dvh - 21rem) * 1.5))) minmax(var(--side, 360px), 1fr); }
+}
+
+/* Phone (under 640 px, App.tsx): a bar along the bottom instead of the sidebar, and the sidebar as a drawer from the left */
+.phone-bar { padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -12px 32px -16px rgba(0,0,0,.45); }
+.phone-tab { flex: 1; min-width: 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 11px; line-height: 1.1; color: var(--text-3); border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.phone-tab > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-ico { position: relative; display: grid; place-items: center; width: 52px; height: 28px; border-radius: 999px; transition: background-color .16s cubic-bezier(.23,1,.32,1), scale .12s cubic-bezier(.23,1,.32,1); }
+.phone-tab:active .phone-ico { scale: .92; }
+.phone-tab[aria-current="page"] { color: var(--text); font-weight: 600; }
+.phone-tab[aria-current="page"] .phone-ico { background: color-mix(in oklab, var(--accent-fill) 22%, transparent); color: var(--accent); }
+.phone-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.phone-count { position: absolute; top: -3px; right: 6px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line, rgba(255,255,255,.1));
+  font-size: 10px; line-height: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; color: var(--text); }
+.phone-drawer { margin: 0; padding: 0; border: 0; width: min(18rem, 86vw); height: 100dvh; max-height: none; max-width: none; background: transparent; color: inherit; overflow: hidden;
+  translate: 0 0; transition: translate .22s cubic-bezier(.23,1,.32,1), display .22s allow-discrete, overlay .22s allow-discrete; }
+.phone-drawer:not([open]) { translate: -100% 0; }
+@starting-style { .phone-drawer[open] { translate: -100% 0; } }
+.phone-drawer::backdrop { background: rgb(0 0 0 / .45); transition: opacity .22s ease-out, display .22s allow-discrete, overlay .22s allow-discrete; opacity: 1; }
+.phone-drawer:not([open])::backdrop { opacity: 0; }
+@starting-style { .phone-drawer[open]::backdrop { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .phone-drawer { transition: opacity .15s ease-out, display .15s allow-discrete, overlay .15s allow-discrete; translate: none; opacity: 1; }
+  .phone-drawer:not([open]) { translate: none; opacity: 0; }
+  @starting-style { .phone-drawer[open] { translate: none; opacity: 0; } }
+  .phone-tab:active .phone-ico { scale: 1; }
+}
+[data-theme="light"] .phone-bar { box-shadow: 0 -10px 28px -18px rgba(15,23,42,.25); }
+@media (forced-colors: active) { .phone-tab[aria-current="page"] .phone-ico { outline: 2px solid Highlight; } }
+/* the drawn Start panel's pinned and recent placeholders are only background colour, which High Contrast drops */
+@media (forced-colors: active) { [data-part="start"] span:empty { outline: 1px solid CanvasText; outline-offset: -1px; } }
+/* the cloud sits above the bar on a phone */
+@media (width < 640px) {
+  .cloud-button { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  [data-change-toast] { bottom: calc(76px + env(safe-area-inset-bottom)); } /* above the bar, not under it */
+  .cloud-panel { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+/* a slider wrapped under its label shows its value beside it (scrub.tsx): it fades in, as it doesn't rise from the thumb */
+.slider-pill[data-beside] { animation-name: pill-fade; }
+
+/* the Dashboard tile picture settling in (dashboard-draw.tsx); kept here, not in a <style> tag, so the window's policy needs no inline styles */
+@keyframes dash-in { from { opacity: 0; transform: translateY(var(--dash-y)); } }
+
+/* the part menu in the Studio: the focused item and the disabled one, where High Contrast drops their backgrounds and colours */
+@media (forced-colors: active) { [role="menuitem"]:focus { outline: 2px solid Highlight; outline-offset: -2px; } [role="menuitem"][aria-disabled="true"] { color: GrayText; } }
+
+/* Look Guard's card rises into place; the reduced-motion rule above makes it appear at once */
+.guard-in { animation: guard-in 420ms var(--spring) both; }
+@keyframes guard-in { from { opacity: 0; translate: 0 10px; } }

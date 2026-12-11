@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Moodshell brand concept</title>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --display:ui-rounded,"SF Pro Rounded",-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --ink:#0b1b3a;--ink-2:rgba(11,27,58,.68);--ink-3:rgba(11,27,58,.64);--brand:#2563eb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:1000px;overflow:hidden}
+body{font:16px/1.5 var(--font);color:var(--ink);background:linear-gradient(160deg,#f4faff 0%,#e3eeff 100%)}
+.board{height:100%;padding:48px 56px 28px;display:grid;grid-template-columns:600px 1fr;grid-template-rows:1fr auto auto;gap:24px 40px}
+.card{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:28px;box-shadow:0 18px 50px rgba(37,99,235,.09),0 2px 6px rgba(11,27,58,.04)}
+
+.left{display:flex;flex-direction:column;padding-top:4px}
+.eyebrow{margin:0;font-size:14px;color:var(--ink-3);letter-spacing:.01em}
+.lockup{display:flex;align-items:center;gap:22px;margin-top:22px}
+.lockup .icon{width:104px;height:104px;flex:none;filter:drop-shadow(0 12px 22px rgba(37,99,235,.28))}
+.lockup .word{height:62px;color:var(--ink)}
+.tagline{margin:18px 0 0;font:600 30px/1.2 var(--display);letter-spacing:-.01em}
+.swap{margin-top:30px;display:flex;align-items:center;gap:16px}
+.swap>div{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:18px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 18px rgba(37,99,235,.07);font:600 16px/1.2 var(--display)}
+.swap .was{color:var(--ink-2)}
+.swap .ic{width:44px;height:44px;flex:none}
+.swap small{display:block;font:500 12px var(--font);color:var(--ink-3);margin-bottom:2px}
+.swap .arrow{width:34px;color:var(--ink-3)}
+.notes{margin-top:auto;display:grid;gap:18px}
+.note{display:grid;grid-template-columns:34px 1fr;gap:0 14px}
+.note b{grid-row:span 2;width:34px;height:34px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font:600 15px var(--display)}
+.note h3{margin:0;font:600 18px/1.3 var(--display)}
+.note p{margin:3px 0 0;color:var(--ink-2);font-size:15.5px;line-height:1.5}
+
+.hero{position:relative;overflow:hidden;background:radial-gradient(90% 80% at 58% 42%,#eef6ff 0%,#cfe3ff 58%,#b4d2ff 100%)}
+.hero .crab{position:absolute;width:590px;height:590px;left:50%;top:50%;transform:translate(-50%,-48%)}
+.chip{position:absolute;display:flex;align-items:center;gap:9px;padding:10px 16px 10px 12px;background:#fff;border-radius:999px;font-size:15px;font-weight:500;box-shadow:0 10px 28px rgba(37,99,235,.14),0 1px 3px rgba(11,27,58,.06);white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.hero .tag{position:absolute;left:28px;top:24px;font:600 14px var(--display);color:var(--ink-3)}
+
+.strip{grid-column:1/-1;display:grid;grid-template-columns:250px repeat(4,1fr) 230px;gap:16px;padding:20px;align-items:stretch}
+.strip .intro{padding:0 4px 0 8px;align-self:center}
+.strip h3{margin:0;font:600 20px/1.25 var(--display)}
+.strip .intro p{margin:6px 0 0;color:var(--ink-2);font-size:14.5px;line-height:1.45}
+.mood{border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:6px 10px 12px;position:relative}
+.mood svg{width:150px;height:150px;margin-bottom:-6px}
+.mood span{font:600 15px var(--display)}
+.sizes{border-radius:20px;background:#eef2f9;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.sizes .row{display:flex;align-items:flex-end;gap:18px}
+.sizes small{color:var(--ink-3);font-size:13px;line-height:1.35}
+.sizes .px{image-rendering:pixelated}
+
+footer{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--ink-3);font-size:13px;margin-top:-6px}
+</style>
+
+<main class="board">
+  <section class="left">
+    <p class="eyebrow">Proposed brand · would replace the CrackedUI name and the cloud agent</p>
+    <div class="lockup">
+      <span class="icon" data-crab="tile"></span>
+      <svg class="word" viewBox="0 -72.8 429 73.6" role="img" aria-labelledby="wm"><title id="wm">moodshell</title><path d="M5 -5V-31A14 14 0 0 1 33 -31V-5M33 -31A14 14 0 0 1 61 -31V-5M78 -25A20.75 20.75 0 1 1 119.5 -25A20.75 20.75 0 1 1 78 -25M134.5 -25A20.75 20.75 0 1 1 176 -25A20.75 20.75 0 1 1 134.5 -25M191 -25A20.75 20.75 0 1 1 232.5 -25A20.75 20.75 0 1 1 191 -25M232.5 -67V-5M276.32 -41.76A15 10.38 0 1 0 264.5 -25A15 10.38 0 1 1 252.68 -8.24M296.5 -67V-5M296.5 -28A17 17 0 0 1 330.5 -28V-5M347.5 -25H389A20.75 20.75 0 1 0 384.15 -11.66M406 -67V-5M424 -67V-5" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <p class="tagline">One mood. Every screen.</p>
+    <div class="swap">
+      <div class="was"><span class="ic" data-cloud></span><span><small>Now</small>CrackedUI + cloud</span></div>
+      <svg class="arrow" viewBox="0 0 40 16" aria-hidden="true"><path d="M2 8H36M29 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="new"><span class="ic" data-crab="tile"></span><span><small>Proposed</small>Moodshell + crab</span></div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><b>1</b><h3>The name</h3><p>A shell is everything you see and touch on screen: the bar, the dock, the windows. A mood is a template, like Study or Gaming. Moodshell puts one mood on every screen you own.</p></div>
+      <div class="note"><b>2</b><h3>The logo</h3><p>A hermit crab peeking out of its shell. Hermit crabs move into a new shell when they need one. Moodshell does the same for your screens when your mood changes.</p></div>
+      <div class="note"><b>3</b><h3>The agent</h3><p>The crab is the helper. Tell it a mood, like “rainy night, coding”, and it sets up your screen. It watches your pointer, hides in its shell when idle and opens the chat when tapped.</p></div>
+    </div>
+  </section>
+
+  <section class="hero card">
+    <span class="tag">The agent · proposed behaviour</span>
+    <span class="crab" data-crab="hero"></span>
+    <span class="chip" style="left:28px;top:322px"><i></i>Eyes follow your pointer</span>
+    <span class="chip" style="right:40px;top:110px"><i></i>Hides in its shell when idle</span>
+    <span class="chip" style="left:96px;top:500px"><i></i>Tap to chat</span>
+  </section>
+
+  <section class="strip card">
+    <div class="intro"><h3>Same crab, new shell</h3><p>Each template recolours the shell. The crab stays the same, so you can tell it's Moodshell in any mood.</p></div>
+    <div class="mood" style="background:#dfe8f8;color:#1d4fd0"><span data-crab="study"></span><span>Study</span></div>
+    <div class="mood" style="background:#070b16;color:#5fe3cf"><span data-crab="gaming"></span><span>Gaming</span></div>
+    <div class="mood" style="background:#2a1c14;color:#f2a541"><span data-crab="cozy"></span><span>Cozy</span></div>
+    <div class="mood" style="background:#fff1f6;color:#c42f68"><span data-crab="anime"></span><span>Anime</span></div>
+    <div class="sizes">
+      <small>App icon at 64, 32 and 16 px. The two small ones use a simpler drawing.</small>
+      <div class="row"><span data-crab="tile" style="width:64px;height:64px"></span><span data-crab="tile-s" style="width:32px;height:32px"></span><span data-crab="tile-s" style="width:16px;height:16px"></span></div>
+    </div>
+  </section>
+
+  <footer><span>Moodshell · concept draft · 8 December 2026</span><span>Nothing registered or bought yet</span></footer>
+</main>
+
+<script>
+/* One drawing for every use: frosted shell (same filter as the landing cloud), navy opening, light pill eyes, blue claws. */
+const MOODS = {
+  study:  { s1:'#ffffff', s2:'#cfe0ff', shade:'#1c46c9' },
+  gaming: { s1:'#c9fff5', s2:'#3fc9b3', shade:'#0e6e60' },
+  cozy:   { s1:'#ffe3b8', s2:'#f2a541', shade:'#9a5512' },
+  anime:  { s1:'#ffe0ec', s2:'#ee6d9c', shade:'#a3204f' },
+};
+// shell whorls, back to front: tip, three spire whorls stepping down, then the big body whorl
+const WHORLS = [
+  '<ellipse cx="847" cy="230" rx="30" ry="24" transform="rotate(40 847 230)"/>',
+  '<ellipse cx="818" cy="266" rx="64" ry="44" transform="rotate(40 818 266)"/>',
+  '<ellipse cx="770" cy="324" rx="112" ry="74" transform="rotate(40 770 324)"/>',
+  '<ellipse cx="700" cy="410" rx="178" ry="112" transform="rotate(40 700 410)"/>',
+  '<ellipse cx="540" cy="600" rx="300" ry="258" transform="rotate(-14 540 600)"/>',
+];
+const CLAW = 'M-50 10C-50-30-22-54 2-52L-6-6L46-34C62-16 58 32 20 47C-10 58-50 45-50 10Z';
+const rad = (d) => d * Math.PI / 180;
+function arc(cx, cy, rx, ry, rot, a0, a1) { // an arc of a rotated ellipse, for the spiral cords on the body
+  const p = (a) => { const x = rx * Math.cos(rad(a)), y = ry * Math.sin(rad(a)), r = rad(rot);
+    return `${(cx + x * Math.cos(r) - y * Math.sin(r)).toFixed(1)} ${(cy + x * Math.sin(r) + y * Math.cos(r)).toFixed(1)}`; };
+  return `M${p(a0)}A${rx} ${ry} ${rot} ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)}`;
+}
+const frost = (id, shade) => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%">
+<feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+<feGaussianBlur in="inv" stdDeviation="18" result="invb"/>
+<feOffset in="invb" dx="-14" dy="-20" result="sh"/><feComposite in="sh" in2="SourceAlpha" operator="in" result="shIn"/>
+<feFlood flood-color="${shade}" flood-opacity=".42"/><feComposite in2="shIn" operator="in" result="shade"/>
+<feOffset in="invb" dx="10" dy="14" result="hl"/><feComposite in="hl" in2="SourceAlpha" operator="in" result="hlIn"/>
+<feFlood flood-color="#fff" flood-opacity=".9"/><feComposite in2="hlIn" operator="in" result="hilite"/>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="hilite"/></feMerge></filter>`;
+const TILE_DEFS = (u) => `<linearGradient id="${u}bg" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset="1" stop-color="#7AD7FF"/></linearGradient>
+<radialGradient id="${u}sp" cx=".78" cy=".18" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="${u}t"><rect width="1024" height="1024" rx="230"/></clipPath>`;
+const TILE_BG = (u) => `<rect width="1024" height="1024" fill="url(#${u}bg)"/><rect width="1024" height="1024" fill="url(#${u}sp)"/>`;
+
+let n = 0;
+function crabSVG(kind) {
+  const u = 'k' + (++n), tile = kind.startsWith('tile'), small = kind === 'tile-s', m = MOODS[kind] || MOODS.study;
+  const defs = `<linearGradient id="${u}s" x1=".15" y1=".05" x2=".85" y2="1"><stop offset="0" stop-color="${m.s1}"/><stop offset="1" stop-color="${m.s2}"/></linearGradient>
+<radialGradient id="${u}h" cx=".62" cy=".3" r=".85"><stop offset="0" stop-color="#21408f"/><stop offset=".6" stop-color="#0f2453"/><stop offset="1" stop-color="#0b1b3a"/></radialGradient>
+<linearGradient id="${u}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9d2ff"/></linearGradient>
+<linearGradient id="${u}c" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#5b9bff"/><stop offset="1" stop-color="#1f5fe8"/></linearGradient>
+${frost(u + 'f', m.shade)}${frost(u + 'cf', '#0f3aa8')}
+<filter id="${u}g" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="18"/></filter>${tile ? TILE_DEFS(u) : ''}`;
+
+  // 16-32 px: flat shapes, bigger opening and eyes, no claws, so it stays a shell with eyes
+  const crab = small ? `
+<g fill="url(#${u}s)">${WHORLS[0]}${WHORLS[2]}${WHORLS[3]}${WHORLS[4]}</g>
+<ellipse cx="424" cy="652" rx="190" ry="180" transform="rotate(-12 424 652)" fill="#0b1b3a"/>
+<g fill="#fff"><rect x="330" y="560" width="76" height="150" rx="38"/><rect x="446" y="560" width="76" height="150" rx="38"/></g>
+<g fill="#4d8dff" stroke="#4d8dff" stroke-width="20" stroke-linejoin="round"><path d="${CLAW}" transform="translate(318 806) scale(-1.5 1.5) rotate(-8)"/><path d="${CLAW}" transform="translate(536 812) scale(1.5) rotate(-8)"/></g>` : `
+<ellipse cx="540" cy="900" rx="300" ry="34" fill="#1c46c9" opacity="${tile ? 0 : .14}" filter="url(#${u}g)"/>
+${WHORLS.map((w) => `<g filter="url(#${u}f)" fill="url(#${u}s)">${w}</g>`).join('')}
+<g fill="none" stroke="${m.shade}" stroke-opacity=".12" stroke-width="14" stroke-linecap="round">
+  <path d="${arc(540, 600, 232, 194, -14, -78, 72)}"/>
+</g>
+<ellipse cx="424" cy="652" rx="184" ry="174" transform="rotate(-12 424 652)" fill="${m.s1}" opacity=".9"/>
+<ellipse cx="424" cy="652" rx="166" ry="156" transform="rotate(-12 424 652)" fill="url(#${u}h)"/>
+<g fill="url(#${u}e)"><rect x="350" y="588" width="58" height="120" rx="29"/><rect x="452" y="588" width="58" height="120" rx="29"/></g>
+<g fill="none" stroke="#2f6df0" stroke-width="10" stroke-linecap="round">
+  <path d="M392 524C352 430 290 392 226 404"/><path d="M462 520C486 420 540 372 610 360"/>
+</g>
+<g filter="url(#${u}cf)" fill="none" stroke="url(#${u}c)" stroke-width="30" stroke-linecap="round">
+  <path d="M292 752Q236 796 220 872"/><path d="M322 790Q282 836 278 884"/><path d="M566 776Q618 812 634 874"/>
+</g>
+<g filter="url(#${u}cf)" fill="url(#${u}c)" stroke="url(#${u}c)" stroke-width="14" stroke-linejoin="round">
+  <path d="${CLAW}" transform="translate(326 788) scale(-1.32 1.32) rotate(-8)"/>
+  <path d="${CLAW}" transform="translate(528 794) scale(1.32) rotate(-8)"/>
+</g>`;
+  const body = tile
+    ? `<g clip-path="url(#${u}t)">${TILE_BG(u)}<g transform="translate(512 520) scale(${small ? .9 : .84}) translate(-558 -540)">${crab}</g></g>`
+    : `<g transform="translate(512 512) scale(.96) translate(-558 -556)">${crab}</g>`;
+  return `<svg viewBox="0 0 1024 1024" aria-hidden="true" style="width:100%;height:100%;display:block;overflow:visible"><defs>${defs}</defs>${body}</svg>`;
+}
+
+// today's cloud tile from landing.js, for the "now" chip
+const PUFFS = '<rect x="262" y="520" width="500" height="250" rx="125"/><circle cx="382" cy="530" r="132"/><circle cx="522" cy="452" r="170"/><circle cx="664" cy="530" r="134"/><circle cx="304" cy="640" r="112"/><circle cx="728" cy="644" r="108"/>';
+function cloudSVG() {
+  const u = 'cl' + (++n);
+  return `<svg viewBox="0 0 1024 1024" aria-hidden="true" style="width:100%;height:100%;display:block"><defs>${TILE_DEFS(u)}
+<linearGradient id="${u}b" x1=".2" y1=".1" x2=".85" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe0ff"/></linearGradient>
+<mask id="${u}m"><rect width="1024" height="1024" fill="#fff"/><g fill="#000"><rect x="418" y="500" width="70" height="140" rx="35"/><rect x="536" y="500" width="70" height="140" rx="35"/></g></mask></defs>
+<g clip-path="url(#${u}t)">${TILE_BG(u)}<g mask="url(#${u}m)" fill="url(#${u}b)">${PUFFS}</g></g></svg>`;
+}
+
+document.querySelectorAll('[data-crab]').forEach((el) => {
+  el.innerHTML = crabSVG(el.dataset.crab);
+  if (el.closest('.mood')) el.style.cssText = 'display:block;width:150px;height:150px;margin-bottom:-6px';
+});
+document.querySelectorAll('[data-cloud]').forEach((el) => { el.innerHTML = cloudSVG(); });
+</script>
+</html>

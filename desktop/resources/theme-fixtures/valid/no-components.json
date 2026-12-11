@@ -1,0 +1,51 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 1,
+  "metadata": {
+    "id": "no-components",
+    "name": "Midnight City",
+    "version": "1.0.0",
+    "author": "CrackedUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#5cd2ff",
+      "background": "#070b14",
+      "surface": "#0b111d",
+      "text": "#f2f4f8"
+    },
+    "typography": {
+      "ui": "system"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "midnight-city.jpg",
+      "sha256": "048463237f78a72bf78096d58c0794e2b100234652d43ddf511b9231de806736",
+      "bytes": 219253
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": []
+}

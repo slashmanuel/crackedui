@@ -81,7 +81,7 @@ kbd {
 /* ---------- templates: bar style, glass windows, widgets ---------- */
 [data-bar="full"] .topbar { top: 0; left: 0; right: 0; height: 36px; border-radius: 0; border-width: 0 0 1px; }
 [data-bar="minimal"] .topbar { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.tpl-glass .win { background: color-mix(in srgb, var(--win-bg) 76%, transparent); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
+.tpl-glass .win { background: color-mix(in srgb, var(--win-bg) var(--win-mix, 76%), transparent); -webkit-backdrop-filter: blur(var(--win-blur, 24px)) saturate(150%); backdrop-filter: blur(var(--win-blur, 24px)) saturate(150%); }
 .tpl-glass .win-bar { background: color-mix(in srgb, var(--win-bar) 55%, transparent); }
 .tpl-glass .notes, .tpl-glass .music, .tpl-glass .settings { background: transparent; }
 .tpl-glass .files nav, .tpl-glass .monitor { background: color-mix(in srgb, var(--win-sunk) 45%, transparent); }
@@ -142,7 +142,7 @@ kbd {
 .tb-btn svg { width: 16px; height: 16px; }
 .brand svg { width: 17px; height: 17px; }
 .status .batt { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-2); }
-.clock { font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.clock { white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 .tb-center { font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
 .tb-center span { font-weight: 400; color: var(--text-2); margin-left: 6px; }
 
@@ -580,4 +580,11 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
   .hint, .hint.gone { transform: translateX(-50%) !important; }
   .switch::before, .tile, .music .art { transition: none; }
   .music.playing .art { transform: none; }
+}
+.ctl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+
+/* phone width: the bar keeps workspaces, status and clock; the hint wraps instead of running off both edges */
+@media (max-width: 560px) {
+  #widget.w-sys, .tb-center { display: none; }
+  .hint { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; border-radius: 14px; }
 }

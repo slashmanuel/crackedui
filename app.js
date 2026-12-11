@@ -23,12 +23,12 @@ const ICON = 48;
 
 /* ---------- icons (drawn for this project) ---------- */
 const P = {
-  terminal: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m8 10 2.5 2L8 14M13 14h3"/>',
-  notes: '<path d="M7.5 4h6.5l4 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18.5v-13A1.5 1.5 0 0 1 7.5 4z"/><path d="M14 4v4h4M9 12.5h6M9 16h4"/>',
-  files: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
-  music: '<path d="M9 17.5v-11l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
-  monitor: '<path d="M3 12h4l2.5-6 5 12 2.5-6H21"/>',
-  settings: '<path d="M4.5 7H14M18 7h1.5M4.5 17H6M10 17h9.5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  terminal: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path class="d" d="M3.5 7.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3V9h-17z"/><path d="m7.5 12.5 2.5 2-2.5 2M12.5 16.5h4"/>',
+  notes: '<path d="M6 5.5A1.5 1.5 0 0 1 7.5 4H14l4.5 4.5v10a1.5 1.5 0 0 1-1.5 1.5H7.5A1.5 1.5 0 0 1 6 18.5z"/><path class="d" d="M14 4v3a1.5 1.5 0 0 0 1.5 1.5h3z"/><path d="M9 12.5h6M9 16h3.5"/>',
+  files: '<path class="d" d="M3.5 8a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1h-17z"/><path d="M3.5 8a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 11h17"/>',
+  music: '<circle cx="11" cy="13" r="7.5"/><circle class="d" cx="11" cy="13" r="3.2"/><circle cx="11" cy="13" r=".7" fill="currentColor"/><path d="M16 3.5 19.5 5l-3 7"/>',
+  monitor: '<rect x="3.5" y="4.5" width="17" height="13" rx="2.5"/><path class="d" d="M3.5 13.5H7l2-3.5 3 5 2.5-3 2 1.5h4v1.5a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M3.5 13.5H7l2-3.5 3 5 2.5-3 2 1.5h4M9 20.5h6"/>',
+  settings: '<path d="M4.5 7H13M19 7h.5M4.5 17H5M11 17h8.5"/><circle class="d" cx="16" cy="7" r="2.6"/><circle cx="16" cy="7" r="2.6"/><circle class="d" cx="8" cy="17" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
   mark: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   wifi: '<path d="M4.5 10a11 11 0 0 1 15 0M7.5 13.2a6.5 6.5 0 0 1 9 0"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/>',
@@ -58,6 +58,13 @@ const P = {
   lay_monocle: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect x="6.5" y="7.5" width="11" height="9" rx="1"/>',
   lay_float: '<rect x="3" y="6" width="11" height="9" rx="1.8"/><rect x="10" y="10" width="11" height="9" rx="1.8"/>',
   sparkle: '<path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/><path d="M19 3v3.5M17.25 4.75h3.5"/>',
+  focus: '<circle cx="12" cy="13" r="7.5"/><path class="d" d="M12 13V5.5a7.5 7.5 0 0 1 7.5 7.5z"/><path d="M12 13V9M10 2.75h4"/>',
+  tasks: '<rect class="d" x="4" y="4.5" width="6" height="6" rx="1.8"/><rect x="4" y="13.5" width="6" height="6" rx="1.8"/><path d="m5.6 7.6 1.2 1.2 2-2.3M13 7.5h7M13 16.5h7"/>',
+  studio: '<path d="M4 7h10M18 7h2M4 17h3M11 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  study: '<path d="M12 6.5c-2-1.4-4.6-2-8-2v13c3.4 0 6 .6 8 2 2-1.4 4.6-2 8-2v-13c-3.4 0-6 .6-8 2z"/><path class="d" d="M12 6.5c2-1.4 4.6-2 8-2v13c-3.4 0-6 .6-8 2z"/><path d="M12 6.5v13"/>',
+  reflex: '<circle cx="12" cy="12" r="7"/><circle class="d" cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  check: '<path d="m5.5 12.5 4 4 9-9"/>',
   workspace: '<rect x="3.5" y="5" width="7" height="6" rx="1.5"/><rect x="13.5" y="5" width="7" height="6" rx="1.5"/><rect x="3.5" y="13" width="7" height="6" rx="1.5"/><rect x="13.5" y="13" width="7" height="6" rx="1.5"/>',
 };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,11 +72,16 @@ const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[name]}</s
 
 /* ---------- apps ---------- */
 const APPS = [
+  { id: 'hub', name: 'Studio', size: [880, 600], single: true, float: true, bg: 'linear-gradient(160deg,#5fe3cf,#127a84)', fg: '#03211f' },
   { id: 'terminal', name: 'Terminal', size: [760, 460], bg: 'linear-gradient(160deg,#323947,#0d1015)', fg: '#7ff0d8' },
   { id: 'notes', name: 'Notes', size: [620, 520], bg: 'linear-gradient(160deg,#ffd36e,#f0992b)', fg: '#3b2205' },
+  { id: 'tasks', name: 'Tasks', size: [420, 480], bg: 'linear-gradient(160deg,#f6f2e9,#cbc3b2)', fg: '#23201a' },
+  { id: 'study', name: 'Study', size: [660, 540], bg: 'linear-gradient(160deg,#7d8cff,#3a2f9e)', fg: '#ffffff' },
+  { id: 'focus', name: 'Focus', size: [460, 360], bg: 'linear-gradient(160deg,#ff9a76,#d9443a)', fg: '#ffffff' },
   { id: 'files', name: 'Files', size: [720, 480], bg: 'linear-gradient(160deg,#6eacff,#2e5fe3)', fg: '#ffffff' },
   { id: 'music', name: 'Music', size: [560, 240], bg: 'linear-gradient(160deg,#ff7d9f,#cf2e66)', fg: '#ffffff' },
   { id: 'monitor', name: 'Monitor', size: [560, 420], bg: 'linear-gradient(160deg,#82e8a6,#1c965c)', fg: '#05301a' },
+  { id: 'reflex', name: 'Reflex', size: [560, 440], bg: 'linear-gradient(160deg,#d4ff5c,#3f9b14)', fg: '#0d1a02' },
   { id: 'settings', name: 'Settings', size: [640, 560], bg: 'linear-gradient(160deg,#b4bed0,#596476)', fg: '#0d1117' },
 ];
 const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
@@ -77,25 +89,42 @@ const APP = Object.fromEntries(APPS.map((a) => [a.id, a]));
 // the four free templates, the same ones the landing page shows: a wallpaper, a bar style, a widget, a window layout and a glass theme
 const WALLPAPERS = {
   midnight: {
-    name: 'Midnight City', use: 'For coding', img: '/assets/tpl-midnight-city.svg', base: '#070b14',
+    name: 'Midnight City', use: 'For coding', img: '/assets/tpl-midnight-city.svg', live: 'midnight', base: '#070b14',
     bar: 'pill', widget: 'sys', layout: 'dwindle', ratio: 0.6, only: true, order: ['terminal', 'notes'],
     theme: { scheme: 'dark', accent: '#5cd2ff', glass_tint: '#0b111d', glass_opacity: 0.6, blur: 26, radius: 14, window_bg: '#0b111d', font: 'system' },
   },
   cloud: {
-    name: 'Cloud Nine', use: 'For writing', img: '/assets/tpl-cloud-nine.svg', base: '#f6eaf3',
-    bar: 'pill', widget: 'clock', layout: 'float', only: true, order: ['notes'], free: { notes: [0.22, 0.32, 0.56, 0.64] },
-    theme: { scheme: 'light', accent: '#ff6fb5', ink: '#3a2546', glass_tint: '#fff7fb', glass_opacity: 0.62, blur: 28, radius: 20, window_bg: '#fff7fb', font: 'rounded' },
+    name: 'Cloud Nine', use: 'For writing', img: '/assets/tpl-cloud-nine.svg', live: 'cloud', base: '#f6eaf3',
+    bar: 'pill', widget: 'dial', layout: 'float', only: true, order: ['notes'], free: { notes: [0.22, 0.38, 0.56, 0.58] },
+    theme: { scheme: 'light', accent: '#ec2f8a', ink: '#3a2546', glass_tint: '#fff7fb', glass_opacity: 0.62, blur: 28, radius: 20, window_bg: '#fff7fb', font: 'rounded' },
   },
   lofi: {
-    name: 'Lo-fi Room', use: 'For music and chill', img: '/assets/tpl-lofi-room.svg', base: '#1a100b',
+    name: 'Lo-fi Room', use: 'For music and chill', img: '/assets/tpl-lofi-room.svg', live: 'lofi', base: '#1a100b',
     bar: 'full', widget: 'nowplaying', layout: 'float', order: ['music', 'notes', 'terminal'],
     free: { music: [0.36, 0.26, 0.34, 0.36], notes: [0.66, 0.05, 0.32, 0.5], terminal: [0.03, 0.04, 0.42, 0.5] },
     theme: { scheme: 'dark', accent: '#ffb35c', glass_tint: '#1f140d', glass_opacity: 0.6, blur: 24, radius: 16, window_bg: '#1f140d', font: 'system' },
   },
   ink: {
-    name: 'Ink & Paper', use: 'For deep focus', img: '/assets/tpl-ink-paper.svg', base: '#f3f1ec',
+    name: 'Ink & Paper', use: 'For deep focus', img: '/assets/tpl-ink-paper.svg', live: 'ink', base: '#f3f1ec',
     bar: 'minimal', widget: 'bigclock', layout: 'float', only: true, order: ['notes'], free: { notes: [0, 0, 0.5, 1] },
     theme: { scheme: 'light', accent: '#d9473a', ink: '#1c1c1e', glass_tint: '#fbfaf7', glass_opacity: 0.55, blur: 20, radius: 10, window_bg: '#fbfaf7', font: 'serif' },
+  },
+  study: {
+    name: 'Study OS', use: 'For studying', img: '/assets/tpl-study-dawn.jpg', live: 'dawn', base: '#060a16',
+    bar: 'pill', widget: 'focus', layout: 'dwindle', ratio: 0.58, only: true, order: ['study', 'focus', 'tasks'],
+    theme: { scheme: 'dark', accent: '#ffb38a', glass_tint: '#0a0f1e', glass_opacity: 0.58, blur: 26, radius: 16, window_bg: '#0b1020', font: 'system' },
+    // the parts beyond the look; data only, checked against an allow-list in packs.js
+    pack: {
+      kind: 'Complete desktop setup', version: '1.0', by: 'CrackedUI',
+      display: 'serif', cursor: { fill: '#ffe4d2', line: '#0b1020' }, dim: true, dock: 'focus-ring', cues: 'soft',
+      keys: { KeyP: 'focus.toggle', KeyR: 'sound.rain', KeyK: 'study.cards' },
+      launcher: ['focus.deep', 'study.today', 'study.cards', 'study.exams', 'sound.rain'],
+    },
+  },
+  arena: {
+    name: 'Arena', use: 'For gaming', img: '/assets/tpl-arena.jpg', live: 'arena', base: '#05060a',
+    bar: 'full', widget: 'hud', layout: 'dwindle', ratio: 0.62, only: true, order: ['reflex', 'monitor', 'music'],
+    theme: { scheme: 'dark', accent: '#b4ff39', glass_tint: '#07090d', glass_opacity: 0.72, blur: 18, radius: 6, window_bg: '#080a0e', font: 'tech' },
   },
 };
 for (const w of Object.values(WALLPAPERS)) { w.accent = w.theme.accent; w.sw = `url(${w.img}) center / cover, ${w.base}`; }
@@ -104,8 +133,8 @@ const LAYOUT_NAME = { dwindle: 'Dwindle', columns: 'Columns', monocle: 'Monocle'
 
 /* ---------- state ---------- */
 const store = {
-  get(k) { try { return store.get(k); } catch { return null; } },
-  set(k, v) { try { store.set(k, v); } catch { /* private mode or sandbox */ } },
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode or sandbox */ } },
 };
 const saved = (() => { try { return JSON.parse(store.get('tessera') || '{}'); } catch { return {}; } })();
 const state = {
@@ -164,11 +193,12 @@ const FONTS = {
   rounded: 'ui-rounded, "SF Pro Rounded", Nunito, -apple-system, system-ui, sans-serif',
   mono: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace',
   serif: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif',
+  tech: 'Bahnschrift, "DIN Alternate", "Barlow Semi Condensed", "Segoe UI", system-ui, sans-serif',
 };
 const THEME_VARS = ['--text', '--text-2', '--text-3', '--fill', '--fill-2', '--hair', '--hair-strong', '--win-bg', '--win-bar', '--win-sunk', '--glass', '--glass-strong', '--solid-bg', '--blur', '--r-win', '--font'];
 const customBackground = (t) => t.blobs.map((b) => `radial-gradient(${b.size}% ${Math.round(b.size * 1.15)}% at ${b.x}% ${b.y}%, ${b.color} 0%, transparent 62%)`).join(', ') + `, ${t.wallpaper_base}`;
 const isCustom = () => state.wallpaper === 'custom' && !!state.custom;
-const accentOf = () => (isCustom() ? state.custom.accent : WALLPAPERS[state.wallpaper].accent);
+const accentOf = () => window.CrackedStudio?.tweaks().accent || (isCustom() ? state.custom.accent : WALLPAPERS[state.wallpaper].accent);
 const themeName = () => (isCustom() ? state.custom.name : WALLPAPERS[state.wallpaper].name);
 function applyThemeVars() {
   const st = document.documentElement.style;
@@ -310,6 +340,7 @@ function clampFree(f) {
   return { x: clamp(f.x, a.x, Math.max(a.x, a.x + a.w - w)), y: clamp(f.y, a.y, Math.max(a.y, a.y + a.h - h)), w, h };
 }
 function computeRects(ws) {
+  if (window.CrackedPhone?.on()) return window.CrackedPhone.rects(ws); // Android and iOS: one full-screen app at a time (phone.js)
   const a = area(), g = state.gap, m = new Map();
   const vis = ws.order.filter((w) => !w.minimized && !w.closing);
   const tiled = vis.filter(isTiled);
@@ -332,7 +363,7 @@ function relayout(ws = cur(), velocities = new Map()) {
   applyZ(ws);
 }
 function applyZ(ws) {
-  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) ? 0 : 500); });
+  ws.stack.forEach((w, i) => { w.el.style.zIndex = w.dragging ? 2000 : 10 + i + (isTiled(w) || window.CrackedPhone?.on() ? 0 : 500); });
 }
 
 let uid = 0;
@@ -362,6 +393,7 @@ class Win {
       </header>
       <div class="win-body"></div>`;
     this.body = $('.win-body', this.el);
+    window.CrackedOS?.bars(this.el); // macOS button order (onboard.js)
     $('[data-act="float"]', this.el).disabled = state.layout === 'float';
     this.el.addEventListener('pointerdown', () => focusWin(this), true);
     this.el.addEventListener('focusin', () => { if (workspaces[this.ws].focused !== this) focusWin(this); });
@@ -404,11 +436,23 @@ function iconCenter(appId) {
 
 function openApp(appId, wsIndex = state.ws) {
   const app = APP[appId];
+  if (window.CrackedPhone?.blocked(appId)) return window.CrackedPhone.refuse(appId); // desktop tools have no phone version (phone.js)
+  if (app.single || window.CrackedPhone?.on()) { // one window only (Studio, and every app on a phone): bring the open one forward instead
+    for (const [i, other] of workspaces.entries()) {
+      const w = other.order.find((x) => x.app.id === appId && !x.closing);
+      if (!w) continue;
+      if (i !== state.ws) switchWs(i);
+      if (w.minimized) restoreWin(w); else focusWin(w);
+      return w;
+    }
+  }
   const ws = workspaces[wsIndex];
   const win = new Win(app, wsIndex);
   const a = area(), n = ws.order.length;
-  const w = Math.min(app.size[0], a.w * 0.7), h = Math.min(app.size[1], a.h * 0.75);
+  const k = app.float ? 0.94 : 0.7; // float apps (Studio) open big, above the tiles
+  const w = Math.min(app.size[0], a.w * k), h = Math.min(app.size[1], a.h * (app.float ? 0.92 : 0.75));
   win.free = { x: a.x + (a.w - w) / 2 + ((n % 5) - 2) * 28, y: a.y + (a.h - h) / 2 + ((n % 5) - 2) * 22, w, h };
+  if (app.float && state.layout !== 'float') { win.floating = true; $('[data-act="float"]', win.el).setAttribute('aria-pressed', 'true'); }
   ws.layer.el.append(win.el);
   ws.order.push(win);
   win.cleanup = MOUNT[appId]?.(win, win.body);
@@ -467,6 +511,7 @@ function minimizeWin(win) {
   syncAll();
 }
 function restoreWin(win) {
+  if (window.CrackedPhone?.blocked(win.app.id)) return window.CrackedPhone.refuse(win.app.id);
   win.minimized = false;
   win.el.hidden = false;
   win.el.inert = false;
@@ -634,7 +679,7 @@ function buildDock() {
     const el = document.createElement('div');
     el.className = 'dock-item';
     el.innerHTML = `<button class="dock-btn" ${a.id === 'launcher' ? 'data-act="launcher"' : `data-app="${a.id}"`} aria-label="${a.name}" tabindex="-1">
-        ${a.img ? `<span class="tile tile-img"><img src="${a.img}" alt="" draggable="false"></span>` : `<span class="tile" style="background:${a.bg};color:${a.fg}">${svg(a.icon || a.id)}</span>`}
+        ${a.img ? `<span class="tile tile-img"><img src="${a.img}" alt="" draggable="false"></span>` : `<span class="tile" style="background:${a.bg};color:${a.fg};--cut:${104 + ((dockItemsEl.children.length * 37) % 48)}deg">${svg(a.icon || a.id)}</span>`}
       </button><span class="dock-label" aria-hidden="true">${a.name}</span><span class="dock-dot" aria-hidden="true"></span>`;
     dockItemsEl.append(el);
     const item = { id: a.id, el, btn: $('.dock-btn', el), tile: $('.tile', el), cx: 0 };
@@ -647,9 +692,12 @@ function buildDock() {
   measureDock();
 }
 function measureDock() {
+  // shrink to fit the screen (8px margin each side); keep widths in layout px, hover centres in screen px
+  dockEl.style.setProperty('--dock-k', Math.min(1, (innerWidth - 16) / (dockItemsEl.offsetWidth || 1)).toFixed(3));
   const r = dockItemsEl.getBoundingClientRect();
-  dock.baseW = r.width;
-  for (const it of dock.items) it.cx = r.left + it.el.offsetLeft + ICON / 2;
+  dock.baseW = dockItemsEl.offsetWidth;
+  dock.k = dock.baseW ? r.width / dock.baseW : 1;
+  for (const it of dock.items) it.cx = r.left + (it.el.offsetLeft + ICON / 2) * dock.k;
   plate.style.width = `${dock.baseW}px`;
 }
 dock.render = function () {
@@ -669,15 +717,16 @@ dock.render = function () {
 };
 dockItemsEl.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch' || RM()) return;
-  const R = 150, MAX = 1.34;
+  const R = 150 * (dock.k || 1), MAX = 1.34;
   for (const it of dock.items) {
+    if (it.el.classList.contains('ph-off')) continue; // not in a phone's dock
     const t = Math.max(0, 1 - Math.abs(e.clientX - it.cx) / R);
     it.s.to(1 + (MAX - 1) * t * t * (3 - 2 * t));
   }
 });
 dockItemsEl.addEventListener('pointerleave', () => { for (const it of dock.items) it.s.to(1, { r: 0.3 }); });
 dockItemsEl.addEventListener('keydown', (e) => {
-  const btns = dock.items.map((i) => i.btn);
+  const btns = dock.items.filter((it) => it.el.offsetParent).map((i) => i.btn); // skip icons a phone dock hides
   const i = btns.indexOf(document.activeElement);
   if (i < 0) return;
   let j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
@@ -720,6 +769,7 @@ function syncDock() {
     const name = APP[it.id].name;
     it.btn.setAttribute('aria-label', mine.length ? `${name}, ${mine.length} open${mine.some((w) => w.minimized) ? ', minimized' : ''}` : name);
   }
+  window.CrackedPhone?.sync();
 }
 
 /* =========================================================
@@ -753,7 +803,10 @@ const clockEl = $('#clock');
 function tickClock() {
   const d = new Date();
   clockEl.dateTime = d.toISOString();
-  clockEl.textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  const day = document.createElement('span');
+  day.className = 'ck-day'; // dropped on narrow screens; the time stays
+  day.textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}  `;
+  clockEl.replaceChildren(day, d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
   updateWidgetTime();
   $('#clock-btn').setAttribute('aria-label', `${clockEl.textContent.replace(/\s+/g, ' ')}, open calendar`);
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
@@ -792,7 +845,8 @@ function controlsHTML(prefix) {
     </div>
     <div class="switch-row"><span id="${prefix}-solid-l">Reduce transparency</span>
       <button class="switch" role="switch" data-bind="solid" aria-checked="false" aria-labelledby="${prefix}-solid-l"></button>
-    </div>`;
+    </div>
+    <div class="ctl-row"><button class="ai-btn" data-studio-open>Customize</button><button class="ai-btn" data-os-open>Change device</button></div>`;
 }
 // a template: its wallpaper and accent, its layout, and its apps open in its order (first one in front)
 function applyTemplate(id) {
@@ -802,6 +856,7 @@ function applyTemplate(id) {
   state.ratio = t.ratio || 0.5;
   setState('wallpaper', id);
   setState('layout', t.layout);
+  if (window.CrackedPhone?.on()) { hud(`${t.name} · ${t.use}`); return; } // a phone template changes the look only: apps stay as they are (phone.js)
   const rank = (w) => { const i = t.order.indexOf(w.app.id); return i < 0 ? 99 : i; };
   const arrange = () => {
     const a = area();
@@ -809,7 +864,7 @@ function applyTemplate(id) {
       if (w.closing) continue;
       const inTpl = t.order.includes(w.app.id);
       if (inTpl && w.minimized) restoreWin(w);
-      else if (!inTpl && t.only && !w.minimized) minimizeWin(w); // focus templates keep one or two apps; the rest wait in the dock
+      else if (!inTpl && t.only && !w.minimized && w.app.id !== 'hub') minimizeWin(w); // focus templates keep one or two apps; Studio stays up because the template was picked there
       if (!inTpl) continue;
       w.floating = false;
       $('[data-act="float"]', w.el).setAttribute('aria-pressed', 'false');
@@ -836,18 +891,27 @@ function setWallpaper() {
   layer.className = 'wp-layer';
   if (isCustom()) layer.style.background = customBackground(state.custom);
   else if (tpl) layer.style.background = `url(${tpl.img}) center / cover no-repeat, ${tpl.base}`;
+  if (tpl?.live) window.CrackedLive?.mount(layer, tpl.live, tpl.img.replace(/.svg$/, '.jpg')); // a moving scene drawn over its still frame
   if (!tpl) state.ratio = 0.5;
-  document.documentElement.dataset.bar = tpl?.bar || 'pill';
-  document.documentElement.classList.toggle('tpl-glass', !!tpl);
-  renderWidget(tpl?.widget);
   host.append(layer);
   void layer.offsetWidth;
   layer.classList.add('on');
   setTimeout(() => old.forEach((o) => o.remove()), 800);
+  applyLook();
+}
+// everything but the picture: bar, widget, accent and glass, with the Customize panel's overrides on top
+function applyLook() {
+  const tpl = WALLPAPERS[state.wallpaper], t = window.CrackedStudio?.tweaks() || {};
+  document.documentElement.dataset.bar = t.bar || tpl?.bar || 'pill';
+  document.documentElement.classList.toggle('tpl-glass', !!tpl);
+  const w = t.widget || tpl?.widget;
+  renderWidget(w === 'none' ? undefined : w);
   const accent = accentOf();
   document.documentElement.style.setProperty('--accent', accent);
   document.documentElement.style.setProperty('--on-accent', onAccentFor(accent));
   applyThemeVars();
+  window.CrackedStudio?.apply();
+  window.CrackedPacks?.apply();
 }
 
 /* ---------- desktop widget: each template has one ---------- */
@@ -855,6 +919,7 @@ let sysTimer = 0;
 const np = { t: 'Low Tide', a: 'Harbour Lights', playing: false };
 function renderWidget(kind) {
   const el = $('#widget');
+  if ((kind === 'hud' || kind === 'dial') && el.className === `w-${kind}`) return; // live widgets keep running while Customize sliders move
   clearInterval(sysTimer);
   el.className = kind ? `w-${kind}` : '';
   el.innerHTML = {
@@ -864,6 +929,8 @@ function renderWidget(kind) {
     nowplaying: `<span class="np-art"></span><span class="np-meta"><b data-w="np-t">${esc(np.t)}</b><span data-w="np-a">${esc(np.a)}</span></span><span class="viz"><i></i><i></i><i></i><i></i><i></i></span>`,
   }[kind] || '';
   updateWidgetTime();
+  window.CrackedDesk?.widget(kind, el); // Day dial and Game HUD draw themselves
+  window.CrackedFocus?.paint(); // 'focus' pins the timer in the top bar
   if (kind === 'sys') {
     let cpu = 14, ram = 48;
     sysTimer = setInterval(() => {
@@ -1026,12 +1093,13 @@ $('.ln-icon').innerHTML = svg('search');
 let lnOpen = false, lnItems = [], lnSel = 0, lnReturn = null;
 function commands() {
   const f = cur().focused;
-  const list = APPS.map((a) => ({ group: 'Apps', label: a.name, tile: a, run: () => openApp(a.id) }));
+  const list = [...(window.CrackedPacks?.commands() || []), ...APPS.filter((a) => !window.CrackedPhone?.blocked(a.id)).map((a) => ({ group: 'Apps', label: a.name, tile: a, run: () => openApp(a.id) }))]; // the template's own entries first
   list.push(
     ...LAYOUTS.map((l) => ({ group: 'Actions', label: `Layout: ${LAYOUT_NAME[l]}`, icon: 'lay_' + l, run: () => setState('layout', l) })),
     ...[0, 1, 2, 3].map((i) => ({ group: 'Actions', label: `Go to workspace ${i + 1}`, icon: 'workspace', keys: [ALT, String(i + 1)], run: () => switchWs(i) })),
     ...Object.entries(WALLPAPERS).map(([k, w]) => ({ group: 'Templates', label: `${w.name}: ${w.use.toLowerCase()}`, icon: 'image', run: () => applyTemplate(k) })),
     { group: 'Actions', label: 'Quick settings', icon: 'settings', run: () => openPanel('qs') },
+    ...(window.CrackedStudio?.commands() || []),
     { group: 'Actions', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => openSheet() },
     { group: 'Actions', label: state.solid ? 'Use translucent glass' : 'Reduce transparency', icon: 'layers', run: () => setState('solid', !state.solid) },
   );
@@ -1040,7 +1108,7 @@ function commands() {
     { group: 'Window', label: `Minimize ${f.app.name}`, icon: 'minus', keys: [ALT, 'H'], run: () => minimizeWin(f) },
     { group: 'Window', label: `${f.floating ? 'Tile' : 'Float'} ${f.app.name}`, icon: 'float', keys: [ALT, 'F'], run: () => toggleFloat(f) },
   );
-  for (const w of cur().order.filter((x) => x.minimized)) list.unshift({ group: 'Minimized', label: `Restore ${w.app.name}`, tile: w.app, run: () => restoreWin(w) });
+  for (const w of cur().order.filter((x) => x.minimized && !window.CrackedPhone?.blocked(x.app.id))) list.unshift({ group: 'Minimized', label: `Restore ${w.app.name}`, tile: w.app, run: () => restoreWin(w) });
   return list;
 }
 function fuzzy(q, s) {
@@ -1066,10 +1134,10 @@ function renderLauncher() {
   lnSel = Math.min(lnSel, Math.max(0, lnItems.length - 1));
   let html = '', lastGroup = null;
   lnItems.forEach((c, i) => {
-    if (!q.trim() && c.group !== lastGroup) { html += `<li class="ln-group" role="presentation">${c.group}</li>`; lastGroup = c.group; }
+    if (!q.trim() && c.group !== lastGroup) { html += `<li class="ln-group" role="presentation">${esc(c.group)}</li>`; lastGroup = c.group; }
     const tile = c.tile ? `<span class="tile-s" style="background:${c.tile.bg};color:${c.tile.fg}">${svg(c.tile.id)}</span>` : `<span class="tile-s">${svg(c.icon)}</span>`;
     const keys = c.keys ? `<span class="keys">${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>` : '';
-    html += `<li class="ln-opt" role="option" id="ln-${i}" data-i="${i}" aria-selected="${i === lnSel}">${tile}<span class="lbl">${esc(c.label)}${q.trim() ? `<small>${c.group}</small>` : ''}</span>${keys}</li>`;
+    html += `<li class="ln-opt" role="option" id="ln-${i}" data-i="${i}" aria-selected="${i === lnSel}">${tile}<span class="lbl">${esc(c.label)}${q.trim() ? `<small>${esc(c.group)}</small>` : ''}</span>${keys}</li>`;
   });
   lnList.innerHTML = html;
   $('#ln-empty').hidden = lnItems.length > 0;
@@ -1145,7 +1213,7 @@ const SHORTCUTS = [
   [['?'], 'Show this list'],
   [['Esc'], 'Close panel or search'],
 ];
-const keysHTML = () => SHORTCUTS.map(([k, d]) => `<dt>${k.map((x) => `<kbd>${x}</kbd>`).join('')}</dt><dd>${d}</dd>`).join('');
+const keysHTML = () => SHORTCUTS.concat(window.CrackedPacks?.keys() || []).map(([k, d]) => `<dt>${k.map((x) => `<kbd>${x}</kbd>`).join('')}</dt><dd>${d}</dd>`).join('');
 const sheet = $('#sheet');
 $('#sheet-keys').innerHTML = keysHTML();
 $('#sheet-close').innerHTML = svg('close');
@@ -1181,6 +1249,7 @@ document.addEventListener('keydown', (e) => {
   const f = cur().focused;
   const digit = /^Digit([1-4])$/.exec(e.code);
   if (typing && !digit) return; // keep Option/Alt word-jumps and special characters for text fields
+  // a new Alt letter here must also go into RESERVED in packs.js, or a package could claim it
   let handled = true;
   if (digit) e.shiftKey ? moveToWs(f, +digit[1] - 1) : switchWs(+digit[1] - 1);
   else if (e.code === 'Enter') openApp('terminal');
@@ -1384,7 +1453,7 @@ wsInd.render();
 $('#hint').innerHTML = `<kbd>${LAUNCH}</kbd><kbd>Space</kbd> then describe a desktop, like “cozy rainy night” · <kbd>?</kbd> shortcuts`;
 if (store.get('tessera-hinted')) $('#hint').classList.add('gone');
 if (WALLPAPERS[state.wallpaper]) setTimeout(() => applyTemplate(state.wallpaper), 250);
-else { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); }
+else if (!window.CrackedPhone?.on()) { setTimeout(() => openApp('terminal'), 250); setTimeout(() => openApp('notes'), 420); } // a phone starts on its home screen
 }
 document.addEventListener('DOMContentLoaded', boot);
 document.title = BRAND || 'Desktop';

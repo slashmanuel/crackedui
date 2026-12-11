@@ -1,0 +1,91 @@
+# Builds and tests the desktop app's Rust code on GitHub's Windows machines.
+# Smart App Control blocks the Rust build tools on the main dev laptop, so this is where native code is compiled and tested.
+name: Desktop native (Windows)
+
+on:
+  push:
+    branches: [shimul/desktop-app-and-landing]
+    paths: ["desktop/**", ".github/workflows/desktop-native.yml"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop-native.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  theme-reader:
+    name: Theme reader (crates/theme)
+    runs-on: windows-latest
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/crates/theme" }
+      - run: cargo test --manifest-path crates/theme/Cargo.toml
+      # then the website's checker and this one must give the same verdict on every shared theme file
+      - run: cargo build --manifest-path crates/theme/Cargo.toml --bin theme-check
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      - run: npx vitest run src/schema/parity.test.ts
+        env: { THEME_CHECK: crates/theme/target/debug/theme-check.exe, THEME_CHECK_REQUIRED: "1" }
+
+  app:
+    name: Desktop app (src-tauri)
+    runs-on: windows-latest
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      # the app embeds the built web pages, so they must exist before cargo compiles it
+      - run: npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/src-tauri" }
+      # CRACKEDUI_SYSTEM_TESTS lets the look tests change this throwaway machine's real wallpaper and light or dark
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+        env: { CRACKEDUI_SYSTEM_TESTS: "1" }
+      # an installer to try the app on a PC: unsigned, so Windows warns before it runs (SmartScreen: More info, Run anyway), and
+      # Smart App Control blocks it outright. Not for sharing beyond the team. Pull requests skip it to keep their checks quick.
+      - name: Build the installer (unsigned)
+        if: github.event_name != 'pull_request'
+        run: npx tauri build --bundles nsis
+      - name: Keep the installer for 14 days
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crackedui-windows-installer-unsigned
+          path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
+      # the Microsoft Store package. The Store signs it on upload; this run signs it with a throwaway test certificate
+      # (new each run, private key discarded) so the team can sideload it after trusting the .cer that comes with it.
+      - name: Pack the Store package (MSIX, test-signed)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          ./msix/pack.ps1 -Exe src-tauri/target/release/crackedui-desktop.exe -Version "0.1.${{ github.run_number }}.0" -Out msix-out/CrackedUI.msix
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=CrackedUI Test' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $pw = ConvertTo-SecureString ([guid]::NewGuid()) -AsPlainText -Force
+          Export-PfxCertificate -Cert $cert -FilePath $env:RUNNER_TEMP/test.pfx -Password $pw | Out-Null
+          Export-Certificate -Cert $cert -FilePath msix-out/CrackedUI-test.cer | Out-Null
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /f $env:RUNNER_TEMP/test.pfx /p ([Net.NetworkCredential]::new('', $pw).Password) msix-out/CrackedUI.msix
+          if ($LASTEXITCODE) { throw "signtool failed" }
+          Remove-Item $env:RUNNER_TEMP/test.pfx
+      - name: Keep the Store package for 14 days
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crackedui-store-package-msix
+          path: desktop/msix-out/*
+          if-no-files-found: error
+          retention-days: 14

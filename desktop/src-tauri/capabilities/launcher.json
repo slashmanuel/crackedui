@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "launcher",
+  "description": "The launcher window: it can list the Start menu's apps, open one from that list, search the web on one fixed page, and put itself away",
+  "windows": [
+    "launcher"
+  ],
+  "local": true,
+  "permissions": [
+    "allow-find-apps",
+    "allow-open-app",
+    "allow-search-web",
+    "allow-hide-launcher"
+  ]
+}

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "sync-templates": "node scripts/sync-templates.mjs",
     "start:live": "TESSERA_AI=live node server.mjs"
   },
   "dependencies": {
