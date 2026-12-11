@@ -343,6 +343,12 @@ export function Assistant() {
       later(() => input.current?.focus(), 60);
     } else { hush(); button.current?.focus(); } // a reply still on its way would land with the chat closed
   };
+  const toggleNow = useRef(toggle); toggleNow.current = toggle;
+  useEffect(() => { // "Open the chat" elsewhere in the app, such as How to use
+    const on = () => { toggleNow.current(true); later(() => input.current?.focus(), 60); };
+    addEventListener("open-cloud-chat", on);
+    return () => removeEventListener("open-cloud-chat", on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- later is stable for the chat's life
 
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [msgs, typing]);
 
