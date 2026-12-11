@@ -7,6 +7,8 @@ import { useDraft } from "./theme-state";
 import { assign, MAX, size, useFiles, type FileKind, type Kept } from "./files";
 import { CURSOR_ROLES, SOUND_EVENTS, type Theme } from "./schema/theme";
 import { useOs } from "./computer";
+import { applyCrackedUISet, drawShape, FINISHES, type Finish } from "./crackedui-cursors";
+import { Segmented } from "./preview";
 
 /*
  * Cursor and Sounds: bring in your own .cur, .ani or .wav files, then give each pointer shape or moment one of them.
@@ -28,8 +30,17 @@ export const EVENTS: Slot[] = [
   { id: "close", label: "A panel closes", hint: "Any of those closing again" },
   { id: "notify", label: "Notification", hint: "When the app has something to tell you" },
 ];
+// each shape's name where it's set: the Windows registry name a cursor pack's install file uses, and the closest Mac cursor (null: a Mac has none)
+const PLATFORM: Record<string, [string, string | null]> = {
+  arrow: ["Arrow", "Arrow"], help: ["Help", null], working: ["AppStarting", null], busy: ["Wait", "Spinning wait cursor, drawn by macOS"],
+  precision: ["Crosshair", "Crosshair"], text: ["IBeam", "I-beam"], unavailable: ["No", "Operation not allowed"],
+  "resize-vertical": ["SizeNS", "Resize up and down"], "resize-horizontal": ["SizeWE", "Resize left and right"],
+  "resize-diagonal-1": ["SizeNWSE", "Window corner resize"], "resize-diagonal-2": ["SizeNESW", "Window corner resize"], move: ["SizeAll", "Open hand"], link: ["Hand", "Pointing hand"],
+};
+const PREVIEW = ["arrow", "link", "text", "busy", "move"] as const;
+const FINISH_KEY = "crackedui.cursor-finish";
 // both lists must cover every slot the theme format has
-if (ROLES.length !== CURSOR_ROLES.length || EVENTS.length !== SOUND_EVENTS.length) throw new Error("cursor roles or sound events out of step with the schema");
+if (ROLES.length !== CURSOR_ROLES.length || CURSOR_ROLES.some((r) => !PLATFORM[r]) || EVENTS.length !== SOUND_EVENTS.length) throw new Error("cursor roles or sound events out of step with the schema");
 
 const field = "rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink";
 const play = (url?: string) => url ? new Audio(url).play().then(() => true, () => false) : Promise.resolve(false);
@@ -42,6 +53,9 @@ function FilesPage({ kind }: { kind: FileKind }) {
   const byAsset = (id?: string) => { const a = id && draft.assets.find((x) => x.id === id); return a ? mine.find((f) => f.sha256 === a.sha256) : undefined; };
   const [msg, setMsg] = useState<{ lines: string[]; n: number; undo?: { name: string; run: () => void } }>({ lines: [], n: 0 });
   const [over, setOver] = useState(false);
+  const [finish, setFinish] = useState<Finish>(() => { try { const f = localStorage.getItem(FINISH_KEY); return FINISHES.some((x) => x.v === f) ? (f as Finish) : "frost"; } catch { return "frost"; } });
+  const choose = (f: Finish) => { setFinish(f); try { localStorage.setItem(FINISH_KEY, f); } catch { /* blocked storage: kept for this visit */ } };
+  const accent = draft.designTokens.color.accent;
   const input = useRef<HTMLInputElement>(null), undoBtn = useRef<HTMLButtonElement>(null), heading = useRef<HTMLHeadingElement>(null);
   const say = (lines: string[], undo?: { name: string; run: () => void }) => setMsg((x) => ({ lines, n: x.n + 1, undo: undo ?? x.undo }));
   useEffect(() => { if (msg.undo) undoBtn.current?.focus(); }, [msg.undo]);
@@ -77,6 +91,17 @@ function FilesPage({ kind }: { kind: FileKind }) {
               <button onClick={() => input.current?.click()} disabled={!ready} className="ml-auto btn btn-secondary disabled:opacity-60"><FilePlus2 size={14} aria-hidden /> Add files</button>
               <input ref={input} type="file" multiple hidden accept={cursor ? ".cur,.ani" : ".wav,audio/wav"} aria-label={cursor ? "Cursor files to add" : "Sound files to add"} onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />
             </div>
+            {cursor && (
+              <div className="rounded-xl border border-line bg-surface p-4 shadow-[var(--edge)]">
+                <h3 className="text-[13px] font-semibold text-ink">CrackedUI cursors</h3>
+                <p className="mt-0.5 text-[12px] text-ink-2">All 13 shapes drawn as glass, with a rim that shows on any wallpaper. Each is a .cur file at 32 and 48 px. {mac ? "On a Mac they show in the preview." : "Windows uses them once the desktop app applies the scheme."}</p>
+                <div className="mt-3"><Segmented<Finish> name="Cursor finish" value={finish} options={FINISHES.map(({ v, label }) => ({ v, label }))} onChange={choose} /></div>
+                <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-[linear-gradient(135deg,#e8eefb,#3a4a6b_55%,#0b1020)] p-2" aria-hidden>{/* light to dark behind them, so the rim shows on both */}
+                  {PREVIEW.map((r) => <canvas key={`${r}-${finish}-${accent}`} width={64} height={64} className="size-8" ref={(el) => { const g = el?.getContext("2d"); if (g) drawShape(g, r, 64, finish, accent); }} />)}
+                </div>
+                <button onClick={async () => say([await applyCrackedUISet(edit, finish, accent)])} disabled={!ready} className="mt-3 btn btn-primary btn-sm disabled:opacity-60">Use these cursors</button>
+              </div>
+            )}
             <div role="status" aria-live="polite" className={`flex items-start gap-3 text-[13px] text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
               <div key={msg.n} className="space-y-1">{msg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>
               {msg.undo && <button ref={undoBtn} onClick={() => { const u = msg.undo!; setMsg((x) => ({ ...x, undo: undefined })); u.run(); }} className="inline-flex shrink-0 items-center gap-1 text-accent hover:underline"><Undo2 size={14} aria-hidden /> Bring back {msg.undo.name}</button>}
@@ -118,6 +143,7 @@ function FilesPage({ kind }: { kind: FileKind }) {
                       : <button onClick={async () => { if (!(await play(url))) say([`${f?.name ?? "That sound"} couldn't be played. The file may be damaged.`]); }} disabled={!url} aria-label={`Play the ${s.label.toLowerCase()} sound`}
                           className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-ink-2 hover:text-ink disabled:opacity-40"><Play size={14} aria-hidden /></button>}
                     <div className="min-w-[8rem] flex-1"><div className="text-[13px] text-ink">{s.label}</div>{/* the menu wraps under the name before the name gets squeezed */}{s.hint && <div className="text-[12px] text-ink-3">{s.hint}</div>}
+                      {cursor && <div className="text-[12px] text-ink-3">{mac ? (PLATFORM[s.id][1] ? `On a Mac: ${PLATFORM[s.id][1]}` : "No Mac version: preview only") : `Windows name: ${PLATFORM[s.id][0]}`}</div>}
                       {lost && <div className="text-[12px] text-warn">{draft.assets.find((a) => a.id === chosen[s.id])?.file ?? "Its file"} isn't on this computer, so {cursor ? own : "no sound"} is used. Pick another, or add it with Add files.</div>}</div>
                     <select aria-label={`${s.label} ${cursor ? "cursor" : "sound"}`} value={f?.sha256 ?? (lost ? "missing" : "")} onChange={(e) => pick(s, e.target.value)} className={`${field} max-w-[14rem]`}>
                       <option value="">{cursor ? (mac ? "Mac default" : "Windows default") : "No sound"}</option>

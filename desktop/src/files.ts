@@ -9,14 +9,14 @@ import { headerSize } from "./pictures";
  */
 export type FileKind = "cursor" | "sound" | "icon";
 export type Kept = { sha256: string; kind: FileKind; file: string; name: string; bytes: number; type: string; animated: boolean; addedAt: number };
-type Stored = Kept & { blob: Blob };
+export type Stored = Kept & { blob: Blob };
 
 /** The largest file of each kind a theme may name (schema/theme.ts). */
 export const MAX: Record<FileKind, number> = { cursor: 1_000_000, sound: 2_000_000, icon: 512_000 };
 const ICON_SIDE = 256;
 const PREFIX: Record<FileKind, string> = { cursor: "cur", sound: "snd", icon: "ico" };
 const PLURAL: Record<FileKind, string> = { cursor: "Cursors", sound: "Sounds", icon: "Icons" };
-const MAX_FILES = 100;
+export const MAX_FILES = 100;
 const WORD: Record<FileKind, string> = { cursor: "a .cur or .ani cursor", sound: "a WAV sound", icon: "a PNG, WebP or ICO icon" };
 
 /* ---------- storage ---------- */
