@@ -42,25 +42,43 @@
   </section>
 
   <main id="main" tabindex="-1">
-    <!-- HERO: copy left, the cloud right; its eyes follow the pointer -->
+    <!-- HERO: the headline over the sky, then a full-size painted desktop that flattens as you scroll; the cloud perches on its corner -->
     <section class="hero" id="top">
       <div class="sky-decor" aria-hidden="true">
         <span class="puff p1"></span><span class="puff p2"></span><span class="puff p3"></span><span class="puff p4"></span>
       </div>
       <div class="hero-copy">
-        <h1>Your dream desktop, <span class="soft">minus the hours of tweaking.</span></h1>
-        <p class="lede">Pick a free modern template, or describe what you want and the AI agent builds it for you.</p>
+        <h1>You look at your <span class="nw">desktop<span class="h1-tile" aria-hidden="true"></span></span> all day. <span class="h1-b">Make it beautiful.</span></h1>
+        <p class="lede">Pick one of seven free templates, or type what you want, like “dock on the left”, and the whole desktop follows.</p>
         <div class="cta-row">
           <a class="btn btn-lg btn-light" href="/app/">Open the app</a>
           <a class="btn btn-lg btn-glass" href="#how">See how it works</a>
         </div>
       </div>
-      <div class="hero-cloud" aria-hidden="true">
-        <span class="cloud cloud-hero" data-cloud="hero" data-eyes></span>
-        <span class="chip-float c1"><i class="sw-mini"></i>Midnight City template</span>
-        <span class="chip-float c2"><span class="cloud cloud-tiny" data-cloud="tile"></span>“cozy rainy night, coding”</span>
-        <span class="chip-float c3">Free, no setup</span>
+      <div class="hero-stage">
+        <figure class="hs-screen" aria-label="A desktop in the Midnight City template">
+          <div class="hs-walls"></div>
+          <span class="hs-clock" aria-hidden="true">21:40<small>Sunday 6 December</small></span>
+          <span class="hs-ask" aria-hidden="true"><span class="cloud cloud-tiny" data-cloud="tile"></span><span class="hs-ask-text"></span></span>
+          <div class="hs-wins" aria-hidden="true">
+            <div class="hs-win hs-term"><header><i></i><i></i><i></i></header><s></s><s></s><s></s><s></s></div>
+            <div class="hs-win hs-note"><header><i></i><i></i><i></i></header><s></s><s></s><s></s></div>
+          </div>
+          <span class="hs-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <figcaption class="hs-name">Midnight City</figcaption>
+        </figure>
+        <div class="hero-cloud" aria-hidden="true">
+          <span class="cloud cloud-hero" data-cloud="hero" data-eyes></span>
+          <span class="chip-float c2"><span class="cloud cloud-tiny" data-cloud="tile"></span><span class="c2-text">“cozy rainy night, coding”</span></span>
+        </div>
+        <div class="hs-picker" role="group" aria-label="Try a template"></div>
       </div>
+      <ul class="hero-facts">
+        <li><b>7 templates</b><span>All free</span></li>
+        <li><b>Try it in your browser</b><span>Nothing to install</span></li>
+        <li><b>Undo built in</b><span>Every change can be undone</span></li>
+        <li><b>Windows and Mac</b><span>Planned for both</span></li>
+      </ul>
       <div class="cloud-bank" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </section>
 
@@ -135,7 +153,7 @@
           <figure class="preview" id="preview" aria-label="Preview of the desktop">
             <div class="pv-wall" aria-hidden="true"><span class="art"></span></div>
             <div class="pv-bar" aria-hidden="true"><span class="pv-dots"><i></i><i></i><i></i><i></i></span><span class="pv-title">Terminal</span><span class="pv-clock">21:40</span></div>
-            <div class="pv-win" data-app="terminal"><header><b></b>Terminal</header><div class="pv-term"><span class="acc">guest ~ %</span> ask cozy rainy night<br><span class="dim">theme set · 3 windows tiled</span></div></div>
+            <div class="pv-win" data-app="terminal"><header><b></b>Terminal</header><div class="pv-term"><span class="acc">guest ~ %</span> ask cozy rainy night<br><span class="dim">theme set, 3 windows tiled</span></div></div>
             <div class="pv-win" data-app="notes"><header><b></b>Notes</header><div class="pv-lines"><i></i><i></i><i></i><i style="width:40%"></i></div></div>
             <div class="pv-win" data-app="music"><header><b></b>Music</header><div class="pv-music"><span class="pv-art"></span><span><i></i><i style="width:55%"></i></span></div></div>
             <div class="pv-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -159,19 +177,43 @@
       </div>
     </section>
 
+    <!-- INSIDE THE APP: real screens of the desktop app; pick a page to see it -->
+    <section class="section inside" id="inside">
+      <div class="ev-head">
+        <h2>Inside the app.</h2>
+        <p class="ev-lede">Real screens from the <span data-brand></span> app. Pick a page to see what it does.</p>
+      </div>
+      <div class="in-grid">
+        <div class="in-tabs" role="tablist" aria-label="App pages" aria-orientation="vertical">
+          <button class="in-tab" role="tab" id="in-tab-dashboard" aria-controls="in-panel" aria-selected="true" tabindex="0" data-shot="0"><b>Dashboard</b><span>Choose whether the theme is for Windows or a Mac, see the theme you are working on, and start from a template.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-customize" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="1"><b>Quick edit</b><span>Change the accent, wallpaper, dock and clock, and watch the preview follow.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-studio" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="2"><b>Studio</b><span>Click any part of the desktop and edit it in the inspector. Every change can be undone.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-ai" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="3"><b>Cloudy Agent</b><span>Type a short request such as "dock on the left" and the cloud makes the change. Out of the box it runs on your computer.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-apply" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="4"><b>Apply to my PC</b><span>See what will change on your computer before you press Apply.</span></button>
+        </div>
+        <div class="in-frame" role="tabpanel" id="in-panel" aria-labelledby="in-tab-dashboard">
+          <div class="in-shots">
+            <img src="/assets/app-dashboard.webp" alt="The Dashboard: a Windows and a Mac preview of the Midnight City theme" width="1664" height="1040" loading="lazy" decoding="async" class="on">
+            <img src="/assets/app-customize.webp" alt="Quick edit: the desktop preview next to the template, accent and wallpaper settings" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+            <img src="/assets/app-studio.webp" alt="Studio: the dock is selected on the preview and its settings are open on the right" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+            <img src="/assets/app-ai.webp" alt="Cloudy Agent: the chat box and mood buttons next to the desktop preview" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+            <img src="/assets/app-apply.webp" alt="Apply to my PC: the wallpaper preview and a list of what changes on this PC" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- EVERY SCREEN: the same template on each planned platform -->
     <section class="section everywhere" id="everywhere">
       <div class="ev-head">
         <p class="ev-kicker">Planned for launch</p>
         <h2>One look on every screen.</h2>
-        <p class="ev-lede"><span data-brand></span> is planned for Windows, macOS, iOS and Android. Same templates, same feel, whatever you pick up.</p>
+        <p class="ev-lede"><span data-brand></span> is planned for Windows and macOS. Same templates, same feel on both.</p>
       </div>
       <div class="ev-picker" role="radiogroup" aria-label="Show a template on every device"></div>
-      <div class="devices" role="img" aria-label="Concept: the template on a Windows PC, a Mac, an iPhone and an Android phone">
+      <div class="devices" role="img" aria-label="Concept: the template on a Windows PC and a Mac">
         <figure class="dev dev-pc"><div class="bezel"><div class="screen" data-kind="desk"></div></div><span class="stand"></span><figcaption>Windows</figcaption></figure>
         <figure class="dev dev-mac"><div class="bezel"><div class="screen" data-kind="desk"></div><i class="notch"></i></div><span class="base"></span><figcaption>macOS</figcaption></figure>
-        <figure class="dev dev-ios"><div class="bezel"><div class="screen" data-kind="phone"></div><i class="island"></i></div><figcaption>iOS</figcaption></figure>
-        <figure class="dev dev-and"><div class="bezel"><div class="screen" data-kind="phone" data-os="android"></div><i class="punch"></i></div><figcaption>Android</figcaption></figure>
         <span class="cloud cloud-perch" data-cloud="hero" data-eyes></span>
       </div>
       <p class="sr-live ev-say" aria-live="polite"></p>
@@ -228,6 +270,7 @@
         <a class="btn btn-lg btn-light" href="/app/">Open the app</a>
         <a class="btn btn-lg btn-glass" data-discord href="#">Join the Discord</a>
       </div>
+      <p class="os-line">Free, no account needed.</p>
     </section>
   </main>
 

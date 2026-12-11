@@ -48,7 +48,7 @@ const IT = {
   'AI agent chat demo': "Demo della chat con l'agente IA", 'Describe a desktop…': 'Descrivi un desktop…',
   'This chat is a demo with scripted replies. It changes the desktop preview.': "Questa chat è una demo con risposte scritte in anticipo. Cambia l'anteprima del desktop.",
   'Preview of the desktop': 'Anteprima del desktop', 'Terminal': 'Terminale', 'Notes': 'Note', 'Music': 'Musica',
-  'ask cozy rainy night': 'chiedi notte di pioggia', 'theme set · 3 windows tiled': 'tema impostato · 3 finestre affiancate',
+  'ask cozy rainy night': 'chiedi notte di pioggia', 'theme set, 3 windows tiled': 'tema impostato, 3 finestre affiancate',
   'Stock': 'Base', 'Agent': 'Agente',
   'Everything a desktop needs, in one tab.': 'Tutto ciò che serve a un desktop, in una scheda.',
   'Windows that tile themselves': 'Finestre che si dispongono da sole',
@@ -63,9 +63,9 @@ const IT = {
   'The top bar with four workspaces and the clock': "La barra in alto con quattro spazi di lavoro e l'orologio",
   'The dock with app icons': 'Il dock con le icone delle app',
   'Planned for launch': 'In programma al lancio', 'One look on every screen.': 'Lo stesso aspetto su ogni schermo.',
-  '<span data-brand></span> is planned for Windows, macOS, iOS and Android. Same templates, same feel, whatever you pick up.': '<span data-brand></span> è in programma per Windows, macOS, iOS e Android. Gli stessi modelli e la stessa sensazione, su qualunque dispositivo tu usi.',
+  '<span data-brand></span> is planned for Windows and macOS. Same templates, same feel on both.': '<span data-brand></span> è in programma per Windows e macOS. Gli stessi modelli e la stessa sensazione su entrambi.',
   'Show a template on every device': 'Mostra un modello su ogni dispositivo',
-  'Concept: the template on a Windows PC, a Mac, an iPhone and an Android phone': 'Immagine di concetto: il modello su un PC Windows, un Mac, un iPhone e un telefono Android',
+  'Concept: the template on a Windows PC and a Mac': 'Immagine di concetto: il modello su un PC Windows e un Mac',
   'Concept mockups. The browser version is the one you can try today.': 'Immagini di concetto. La versione nel browser è quella che puoi provare oggi.',
   'Get <span data-brand></span>.': 'Ottieni <span data-brand></span>.', 'Web app': 'App web',
   'Runs in your browser, tested in Chrome so far. Your templates and notes stay on this device.': 'Funziona nel browser, finora provata su Chrome. I tuoi modelli e le tue note restano su questo dispositivo.',
@@ -106,7 +106,33 @@ const IT = {
   "I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.": 'Questa ancora non la so. Prova a chiedere dei modelli, dell\'agente, dei tuoi dati o del prezzo. Per tutto il resto risponde il team nel Discord.',
   "Hi, I'm the {brand} cloud. Ask me anything about the app.": "Ciao, sono la nuvola di {brand}. Chiedimi pure qualsiasi cosa sull'app.",
   'Hi! Ask me anything': 'Ciao! Chiedimi pure',
-  'Concept: {name} on a Windows PC, a Mac, an iPhone and an Android phone': 'Immagine di concetto: {name} su un PC Windows, un Mac, un iPhone e un telefono Android',
+  'Concept: {name} on a Windows PC and a Mac': 'Immagine di concetto: {name} su un PC Windows e un Mac',
+  'Inside the app.': 'Dentro l\'app.',
+  'Real screens from the <span data-brand></span> app. Pick a page to see what it does.': 'Schermate vere dell\'app <span data-brand></span>. Scegli una pagina per vedere cosa fa.',
+  'App pages': 'Pagine dell\'app',
+  'Quick edit': 'Modifica rapida',
+  'Cloudy Agent': 'Cloudy Agent',
+  'Apply to my PC': 'Applica al mio PC',
+  'Choose whether the theme is for Windows or a Mac, see the theme you are working on, and start from a template.': 'Scegli se il tema è per Windows o per un Mac, guarda il tema su cui stai lavorando e parti da un modello.',
+  'Change the accent, wallpaper, dock and clock, and watch the preview follow.': 'Cambia colore principale, sfondo, dock e orologio, e guarda l\'anteprima seguirti.',
+  'Click any part of the desktop and edit it in the inspector. Every change can be undone.': 'Clicca qualsiasi parte del desktop e modificala nell\'ispettore. Ogni modifica si può annullare.',
+  'Type a short request such as "dock on the left" and the cloud makes the change. Out of the box it runs on your computer.': 'Scrivi una richiesta breve come "dock on the left" e la nuvola fa la modifica. Di base funziona sul tuo computer.',
+  'See what will change on your computer before you press Apply.': 'Guarda cosa cambierà sul tuo computer prima di premere Applica.',
+  'The Dashboard: a Windows and a Mac preview of the Midnight City theme': 'La Dashboard: anteprima Windows e Mac del tema Midnight City',
+  'Quick edit: the desktop preview next to the template, accent and wallpaper settings': 'Modifica rapida: l\'anteprima del desktop accanto alle impostazioni di modello, colore e sfondo',
+  'Studio: the dock is selected on the preview and its settings are open on the right': 'Studio: il dock è selezionato nell\'anteprima e le sue impostazioni sono aperte a destra',
+  'Cloudy Agent: the chat box and mood buttons next to the desktop preview': 'Cloudy Agent: la chat e i pulsanti d\'umore accanto all\'anteprima del desktop',
+  'Apply to my PC: the wallpaper preview and a list of what changes on this PC': 'Applica al mio PC: l\'anteprima dello sfondo e l\'elenco di cosa cambia su questo PC',
+  'A desktop in the Midnight City template': 'Un desktop con il modello Midnight City', 'A desktop in the {name} template': 'Un desktop con il modello {name}',
+  '7 templates': '7 modelli', 'All free': 'Tutti gratis', 'Try it in your browser': 'Provalo nel browser', 'Nothing to install': 'Niente da installare',
+  'Undo built in': 'Annullamento incluso', 'Every change can be undone': 'Ogni modifica si può annullare', 'Windows and Mac': 'Windows e Mac', 'Planned for both': 'In programma per entrambi',
+  'You look at your': 'Guardi il tuo', 'all day.': 'tutto il giorno.', 'Make it beautiful.': 'Rendilo bello.',
+  'Pick one of seven free templates, or type what you want, like “dock on the left”, and the whole desktop follows.': 'Scegli uno dei sette modelli gratuiti, o scrivi cosa vuoi, come “dock a sinistra”, e tutto il desktop si adegua.',
+  'Try a template': 'Prova un modello',
+  'cozy rainy night, coding': 'notte di pioggia, a programmare', 'pink clouds, time to write': 'nuvole rosa, si scrive', 'warm room, lo-fi playing': 'stanza calda, lo-fi in sottofondo',
+  'ink painting, deep focus': 'pittura a inchiostro, concentrazione', 'quiet dawn, exam week': 'alba tranquilla, settimana di esami', 'neon green, game night': 'verde neon, serata di gioco', 'soft mocha, late-night code': 'moka morbido, codice a notte fonda', 'Free, no account needed.': 'Gratis, senza account.',
+  'Describe your desktop. Watch it change.': 'Descrivi il tuo desktop. Guardalo cambiare.',
+  'Start from one of seven free templates, or type what you want, like “dock on the left”, and the preview follows.': 'Parti da uno dei sette modelli gratuiti, oppure scrivi cosa vuoi, per esempio “dock on the left”, e l\'anteprima ti segue.',
   '{name} on every device': '{name} su ogni dispositivo',
 };
 
@@ -150,7 +176,7 @@ $$('.lang button').forEach((b) => { b.setAttribute('aria-pressed', String(b.data
 if (DEVICE === 'windows') $$('.cell p').forEach((p) => { p.textContent = p.textContent.replace('Option Space', 'Ctrl Space').replace('Opzione Spazio', 'Ctrl Spazio'); });
 // a short line under the main call to action names the visitor's device
 { const line = { windows: 'Opens in your browser on your Windows PC', macos: 'Opens in your browser on your Mac', ios: 'Opens in your browser on your iPhone or iPad', android: 'Opens in your browser on your Android phone' }[DEVICE];
-  const row = $('.hero .cta-row'); if (line && row) { const p = document.createElement('p'); p.className = 'os-line'; p.textContent = T(line); row.after(p); } }
+  const row = $('.hero .cta-row'); if (line && row) { const p = document.createElement('p'); p.className = 'os-line'; p.textContent = `${T('Free, no account needed.')} ${T(line)}`; row.after(p); } }
 
 /* ---------- brand + Discord ---------- */
 $$('[data-brand]').forEach((el) => { el.textContent = BRAND; });
@@ -371,7 +397,7 @@ function applyTheme(t, label) { // theme colours live on the preview only; the p
   wg.innerHTML = { clock: `<div class="w-clock">${time}<small>${day}</small></div>`, thin: `<div class="w-thin">${time}<small>${day}</small></div>`,
     music: '<div class="w-music"><span class="art-sq"></span><span><b>Golden Hour</b><small>lo-fi radio</small></span><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>',
     stats: `<div class="w-stats"><span>cpu 12%</span><span>ram 41%</span><span>${T('rain 14°')}</span></div>` }[t.widget] || '';
-  $('#pv-chip').textContent = label || (t.use ? `${t.name} · ${t.use.toLowerCase()}` : t.name);
+  $('#pv-chip').textContent = label || (t.use ? `${t.name}, ${t.use.toLowerCase()}` : t.name);
 }
 function syncRadios(id) { // id = null when the agent made a custom theme
   if (id) current = id;
@@ -807,14 +833,119 @@ const agentChat = (() => {
   };
 })();
 
-/* ---------- every screen: one template on four devices; a theme change ripples out from the screen the cloud sits on ---------- */
+/* ---------- hero stage: the cloud types a request and the stock desktop builds itself; pills repaint it from where you tap ---------- */
+(() => {
+  const screen = $('.hs-screen'), walls = $('.hs-walls'), name = $('.hs-name'), tile = $('.h1-tile'), picker = $('.hs-picker'), say = $('.c2-text'), ask = $('.hs-ask-text');
+  const ids = Object.keys(THEMES); if (!screen || !walls || !ids.length) return;
+  const ASK = { 'midnight-city': 'cozy rainy night, coding', 'cloud-nine': 'pink clouds, time to write', 'lofi-room': 'warm room, lo-fi playing',
+    'ink-paper': 'ink painting, deep focus', 'study-os': 'quiet dawn, exam week', arena: 'neon green, game night', 'catppuccin-mocha': 'soft mocha, late-night code' };
+  const SPRING = 'linear(0, 0.036, 0.127, 0.251, 0.388, 0.527, 0.656, 0.771, 0.866, 0.943, 1, 1.041, 1.066, 1.08, 1.084, 1.081, 1.073, 1.063, 1.051, 1.04, 1.029, 1.019, 1.011, 1.005, 1, 0.997, 0.995, 0.993, 0.993, 0.994, 0.996, 0.998, 1)';
+  const OUT = 'cubic-bezier(0.2, 0.75, 0.1, 1)';
+  let at = Math.max(0, ids.indexOf('midnight-city')), z = 0, run = 0, timer = 0, chosen = false, built = false, held = false;
+  const thumb = (i) => `url("${THEMES[ids[i]].wall.replace('/tpl-', '/thumb-').replace(/\.jpg$/, '.webp')}")`; // 240 px thumbnails for the tile and the pills
+  const imgs = ids.map((id, i) => {
+    const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
+    if (i === at) { im.fetchPriority = 'high'; im.src = THEMES[id].wall; }
+    walls.append(im); return im;
+  });
+  const pills = ids.map((id, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-pick';
+    b.innerHTML = '<i></i>'; b.append(THEMES[id].name); b.style.setProperty('--acc', THEMES[id].accent);
+    b.addEventListener('click', () => { // their pick stays: the slideshow stops, and the new world spreads from the button they tapped
+      chosen = true; clearInterval(timer);
+      const s = screen.getBoundingClientRect(), p = b.getBoundingClientRect();
+      paint(i, `${Math.min(100, Math.max(0, ((p.left + p.width / 2 - s.left) / s.width) * 100)).toFixed(1)}% 100%`);
+    });
+    picker?.append(b); return b;
+  });
+  const load = (i) => { if (!imgs[i].src) imgs[i].src = THEMES[ids[i]].wall; pills[i].firstChild.style.backgroundImage = thumb(i); };
+  const ready = (i) => { load(i); return imgs[i].decode().catch(() => {}); };
+  const set = (i) => {
+    const t = THEMES[ids[i]]; at = i;
+    pills.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    name.textContent = t.name; if (tile) tile.style.backgroundImage = thumb(i);
+    screen.style.setProperty('--hs-acc', t.accent); screen.style.setProperty('--hs-win', t.win); screen.style.setProperty('--hs-text', t.text);
+    screen.setAttribute('aria-label', T('A desktop in the {name} template', { name: t.name }));
+    const im = imgs[i]; im.style.zIndex = ++z; im.classList.add('seen'); return im;
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // the request is typed into the desktop's own command bar (and the cloud's bubble, while it is on screen)
+  const type = async (text, id) => {
+    const full = T(text), out = [ask, say?.offsetParent && say].filter(Boolean);
+    screen.classList.add('asking'); out.forEach((o) => { o.classList.add('typing'); o.textContent = ''; });
+    for (const ch of full) { if (id !== run) return; out.forEach((o) => (o.textContent += ch)); await sleep(34); }
+    await sleep(260); out.forEach((o) => o.classList.remove('typing'));
+    if (say) say.textContent = `“${full}”`;
+  };
+  const fx = (el, frames, o) => el.animate(frames, { fill: 'backwards', ...o });
+  async function paint(i, origin = '94% 0%') {
+    const id = ++run;
+    screen.getAnimations({ subtree: true }).forEach((a) => a.cancel()); // anything mid-flight jumps to where it was going
+    screen.classList.remove('asking'); [ask, say].forEach((o) => o?.classList.remove('typing'));
+    if (RM()) { set(i); screen.classList.add('built'); built = true; if (say) say.textContent = `“${T(ASK[ids[i]])}”`; return; }
+    await Promise.all([Promise.race([ready(i), sleep(2500)]), type(ASK[ids[i]], id)]); // a stalled wallpaper never leaves the desktop half built if (id !== run) return;
+    const first = !built; built = true; screen.classList.remove('asking');
+    fx(set(i), [{ clipPath: `circle(0% at ${origin})` }, { clipPath: `circle(150% at ${origin})` }], { duration: first ? 1100 : 950, easing: OUT });
+    const dock = $$('.hs-dock i', screen);
+    if (first) { // the first time, every piece of the desktop arrives in turn
+      screen.classList.add('built');
+      fx($('.hs-clock', screen), [{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(8px)' }, {}], { duration: 700, delay: 320, easing: OUT });
+      fx($('.hs-term', screen), [{ opacity: 0, transform: 'translate(16%, 12%) scale(0.5)' }, {}], { duration: 850, delay: 460, easing: SPRING });
+      fx($('.hs-note', screen), [{ opacity: 0, transform: 'translate(-18%, 14%) scale(0.5)' }, {}], { duration: 850, delay: 600, easing: SPRING });
+      dock.forEach((d, k) => fx(d, [{ transform: 'scale(0)' }, {}], { duration: 700, delay: 760 + k * 70, easing: SPRING }));
+      fx(name, [{ opacity: 0, transform: 'translateY(8px)' }], { duration: 500, delay: 1150, easing: OUT });
+    } else { // a repaint: the windows take the new colours and the dock hops in a wave
+      $$('.hs-win', screen).forEach((w, k) => fx(w, [{ transform: 'scale(0.96)' }, {}], { duration: 700, delay: 140 + k * 80, easing: SPRING }));
+      dock.forEach((d, k) => d.animate([{ transform: 'none' }, { transform: 'translateY(-34%)' }, { transform: 'none' }], { duration: 520, delay: 180 + k * 55, easing: 'ease-out' }));
+    }
+  }
+  if (tile) tile.style.backgroundImage = thumb(at);
+  pills[at].setAttribute('aria-pressed', 'true'); load(at);
+  // the other wallpapers wait for the page to finish loading, so they never slow the first paint
+  addEventListener('load', () => ids.forEach((_, k) => load(k)), { once: true });
+  if (RM()) { paint(at); return; } // reduced motion: the finished desktop, no typing; the pills still work
+  const next = () => { if (!chosen && !held && !document.hidden) paint((at + 1) % ids.length); };
+  // the slideshow waits while someone is pointing at or tabbing through the pills (WCAG 2.2.2)
+  picker?.addEventListener('pointerenter', () => (held = true)); picker?.addEventListener('pointerleave', () => (held = false));
+  picker?.addEventListener('focusin', () => (held = true)); picker?.addEventListener('focusout', () => (held = false));
+  new IntersectionObserver(([e]) => {
+    clearInterval(timer); if (!e.isIntersecting) return;
+    if (!built && !run) paint(at);
+    if (!chosen) timer = setInterval(next, 6500);
+  }, { threshold: 0.35 }).observe(screen);
+})();
+
+/* ---------- inside the app: tabs switch the real app screen (all images load together, so a switch never waits) ---------- */
+(() => {
+  const tabs = $$('.in-tab'), shots = $$('.in-shots img'), panel = $('#in-panel');
+  if (!tabs.length || tabs.length !== shots.length) return;
+  // decode every screen as soon as it arrives, so the first switch to a page doesn't stall on a 2560 px image
+  shots.forEach((s) => (s.complete ? s.decode() : s.addEventListener('load', () => s.decode(), { once: true }))?.catch?.(() => {}));
+  const pick = (i, focus) => {
+    tabs.forEach((t, k) => { const on = k === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    shots.forEach((s, k) => { s.classList.toggle('on', k === i); if (k === i) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', 'true'); });
+    panel.setAttribute('aria-labelledby', tabs[i].id);
+    if (focus) tabs[i].focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('pointerdown', (e) => { if (e.button === 0) pick(i); }); // answer on press, not release
+    t.addEventListener('click', () => pick(i));
+    t.addEventListener('keydown', (e) => {
+      const n = tabs.length, to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); pick((to + n) % n, true);
+    });
+  });
+})();
+
+/* ---------- every screen: one template on a PC and a Mac (phones come later); a theme change ripples out from the screen the cloud sits on ---------- */
 (() => {
   const box = $('.devices'), picker = $('.ev-picker'), perch = $('.cloud-perch');
   if (!box || !picker || !THEMES['midnight-city']) return;
   // lead with the visitor's own device: it takes the first slot (and the cloud's first perch)
-  const LEAD = { macos: ['mac', 'pc', 'ios', 'and'], ios: ['ios', 'and', 'pc', 'mac'], android: ['and', 'ios', 'pc', 'mac'] }[DEVICE];
+  const LEAD = { macos: ['mac', 'pc'] }[DEVICE];
   if (LEAD) { box.dataset.lead = LEAD[0]; LEAD.forEach((k) => box.append($(`.dev-${k}`, box))); }
-  if (DEVICE) { const cap = $('.dev:first-of-type figcaption', box) || $('.dev figcaption', box); cap.append(` · ${T('Your device').toLowerCase()}`); }
+  if (DEVICE === 'windows' || DEVICE === 'macos') { const cap = $('.dev:first-of-type figcaption', box) || $('.dev figcaption', box); cap.append(` (${T('Your device').toLowerCase()})`); }
   const screens = $$('.screen', box), ids = Object.keys(THEMES);
   const day = () => T('Sunday 6 December'), time = () => '21:40'; // same moment as the desktop thumbnails
   const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.wall});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
@@ -830,7 +961,7 @@ const agentChat = (() => {
   function paint(id, animate = true) {
     const t = THEMES[id]; cur = id;
     $$('.ev-pill', picker).forEach((p) => { const on = p.dataset.id === id; p.setAttribute('aria-checked', String(on)); p.tabIndex = on ? 0 : -1; });
-    box.setAttribute('aria-label', T('Concept: {name} on a Windows PC, a Mac, an iPhone and an Android phone', { name: t.name }));
+    box.setAttribute('aria-label', T('Concept: {name} on a Windows PC and a Mac', { name: t.name }));
     screens.forEach((sc, i) => {
       const l = layer(sc, t), old = [...sc.children].filter((c) => c !== l && c.classList.contains('lay'));
       if (!animate) { old.forEach((o) => o.remove()); return; }
