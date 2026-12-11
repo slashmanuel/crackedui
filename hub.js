@@ -1,5 +1,5 @@
 /* Studio: one window with the Dashboard, all 23 modules of the customization app, and Settings.
-   Where CrackedUI can already do something, a module page has a real button for it; the rest say what is coming.
+   Where QloudUI can already do something, a module page has a real button for it; the rest say what is coming.
    Classic script after desk.js; uses app.js globals (MOUNT, P, APP, WALLPAPERS, state, store, svg, esc, $, $$,
    applyTemplate, openLauncher, openSheet, openApp, controlsHTML, keysHTML, applyState, cur, LAYOUT_NAME, runAI, undoAI, aiBusy, aiRun, undoState). */
 (() => {
@@ -30,7 +30,7 @@
   };
   const SECTIONS = ['Home', 'Create', 'Customize', 'Library', 'Community', 'System'];
 
-  // today: what CrackedUI can already do for this module, as [label, action]. Actions run real code, nothing is pretend.
+  // today: what QloudUI can already do for this module, as [label, action]. Actions run real code, nothing is pretend.
   const go = (id) => () => show(id);
   const customize = ['Customize look', () => window.CrackedStudio?.open()];
   const M = [

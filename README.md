@@ -1,4 +1,4 @@
-# CrackedUI
+# QloudUI
 
 A desktop shell prototype that runs in one browser tab: top bar, dock, tiling windows, a launcher, quick settings, and an AI that builds the desktop from a prompt. Built after a teardown of Seelen UI (`seelen-ui-teardown.md`); no Seelen code or assets are used.
 
@@ -28,4 +28,4 @@ Pull requests are welcome; see `CONTRIBUTING.md`. Changes reach `main` only thro
 
 ## License
 
-CrackedUI is source-available under the Functional Source License, version 1.1, with Apache 2.0 as the future license (`FSL-1.1-ALv2`, full text in `LICENSE.md`). You can use, change and share it for anything except a competing commercial product. Two years after each version is released, that version also becomes available under the Apache License 2.0.
+QloudUI is source-available under the Functional Source License, version 1.1, with Apache 2.0 as the future license (`FSL-1.1-ALv2`, full text in `LICENSE.md`). You can use, change and share it for anything except a competing commercial product. Two years after each version is released, that version also becomes available under the Apache License 2.0.

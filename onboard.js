@@ -5,9 +5,9 @@
 (() => {
   // planned scope per platform, from docs/platform-plan.md; none of the native apps exist yet
   const OS = {
-    windows: { name: 'Windows', does: 'Planned for Windows: CrackedUI replaces the taskbar with your own bar, dock, tiling windows and launcher.',
+    windows: { name: 'Windows', does: 'Planned for Windows: QloudUI replaces the taskbar with your own bar, dock, tiling windows and launcher.',
       icon: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1"/><rect x="13" y="13" width="7.5" height="7.5" rx="1"/>' },
-    macos: { name: 'macOS', does: 'Planned for macOS: tiling, a CrackedUI bar, widgets and wallpaper. Apple’s menu bar and Dock stay.',
+    macos: { name: 'macOS', does: 'Planned for macOS: tiling, a QloudUI bar, widgets and wallpaper. Apple’s menu bar and Dock stay.',
       icon: '<rect x="4" y="5" width="16" height="11" rx="1.6"/><path d="M2 19h20"/>' },
     android: { name: 'Android', does: 'Planned for Android: a launcher with your home screen, widgets, app drawer and wallpaper.',
       icon: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><circle cx="12" cy="5.4" r=".6"/>' },
@@ -15,7 +15,7 @@
       icon: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5h3"/>' },
   };
   const ORDER = Object.keys(OS);
-  // the hover card: what CrackedUI can change on each OS, from docs/platform-plan.md (y planned, p partly, n no)
+  // the hover card: what QloudUI can change on each OS, from docs/platform-plan.md (y planned, p partly, n no)
   const ROWS = [['bar', 'Top bar'], ['dock', 'Dock'], ['tiling', 'Tiling'], ['launcher', 'Launcher'], ['widgets', 'Widgets'], ['wallpaper', 'Wallpaper']];
   const CAN = {
     windows: { bar: ['y', 'Replaces the taskbar'], dock: ['y', 'Your own dock'], tiling: ['y', 'Windows snap into tiles'], launcher: ['y', 'Search apps and actions'], widgets: ['y', 'On the desktop'], wallpaper: ['y', 'Any template'] },
@@ -43,7 +43,7 @@
   const clock = () => time().replace(/\s?[AP]M$/i, ''); // phone clocks show no AM/PM, like the real home screens
   const apps = (n) => APPS.slice(0, n).map((a) => `<b style="background:${a.bg}"></b>`).join('');
 
-  // what each OS lets CrackedUI draw, in the template's colours; sizes are in cqw of the screen
+  // what each OS lets QloudUI draw, in the template's colours; sizes are in cqw of the screen
   const CHROME = {
     windows: () => `
       <div class="c-win" style="left:1.6%;top:2.4%;width:58%;height:84%"><i></i><s></s><s></s><s></s></div>
@@ -85,7 +85,7 @@
     el.tabIndex = -1; // a click on empty space keeps focus inside the picker
     el.innerHTML = `
       <header class="ob-top">
-        <span class="ob-brand"><img src="/assets/crackedui-icon.svg" alt="" width="22" height="22">CrackedUI</span>
+        <span class="ob-brand"><img src="/assets/crackedui-icon.svg" alt="" width="22" height="22">QloudUI</span>
         ${change ? '' : '<ol class="ob-progress" aria-label="Progress"><li class="on" aria-current="step">Device</li><li>Look</li></ol>'}
       </header>
       <div class="ob-grid">

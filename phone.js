@@ -1,8 +1,8 @@
 /* Phone mode: when the device is Android or iOS, the shell follows a phone's rules instead of a desktop's.
    Phone apps only (desktop tools stay on the computer), one at a time, full screen, no window bars; the top bar is a status bar.
-   Android: CrackedUI is the launcher, so its home screen has the widget, a search bar, a dock of five and an app drawer
+   Android: QloudUI is the launcher, so its home screen has the widget, a search bar, a dock of five and an app drawer
    (swipe up, or the grid button), with Back, Home and Recents. iOS: Apple keeps the home screen, so this is a preview of yours
-   with CrackedUI's widget, wallpaper and icons, a dock of four and the home bar (tap for Home, drag up for open apps).
+   with QloudUI's widget, wallpaper and icons, a dock of four and the home bar (tap for Home, drag up for open apps).
    Classic script after onboard.js; app.js calls window.CrackedPhone from computeRects, applyZ, syncDock, openApp and the launcher. */
 (() => {
   const html = document.documentElement;
@@ -20,7 +20,7 @@
   const DESKTOP_ONLY = new Set(['terminal', 'files', 'monitor', 'reflex']); // desktop tools: no phone version
   const PHONE_APPS = APPS.filter((a) => !DESKTOP_ONLY.has(a.id));
   const DOCK = { android: ['hub', 'notes', 'tasks', 'music', 'settings'], ios: ['hub', 'notes', 'music', 'settings'] };
-  const label = (a) => (a.id === 'hub' ? 'CrackedUI' : a.name); // Studio is the CrackedUI app itself on a phone
+  const label = (a) => (a.id === 'hub' ? 'QloudUI' : a.name); // Studio is the QloudUI app itself on a phone
   const blocked = (id) => on() && DESKTOP_ONLY.has(id);
   const refuse = (id) => { hud(`${APP[id].name} is a desktop app`); }; // start-up and templates open nothing on a phone, so this only answers a request
   const icon = (a) => `<li><button class="ph-app-btn" data-open="${a.id}"><span class="ph-ic" style="background:${a.bg};color:${a.fg}">${svg(a.id)}</span><span class="ph-lbl">${esc(label(a))}</span></button></li>`;

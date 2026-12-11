@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CrackedUI at phone size</title>
+  <title>QloudUI at phone size</title>
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="/assets/crackedui-icon.svg">
   <style>
@@ -28,7 +28,7 @@
 </head>
 <body>
   <main>
-    <div class="fit"><div class="phone" id="phone"><iframe id="screen" title="CrackedUI at phone size"></iframe></div></div>
+    <div class="fit"><div class="phone" id="phone"><iframe id="screen" title="QloudUI at phone size"></iframe></div></div>
     <p id="say" role="status"></p>
     <button id="change" type="button" disabled>Change device</button>
   </main>
@@ -45,7 +45,7 @@
       const o = os();
       if (!SAY[o] || innerWidth < 700) { location.replace('/app' + location.hash); return false; } // not a phone any more, or the screen is phone-sized already
       phone.className = `phone ${o}`;
-      frame.title = `CrackedUI at ${NAME[o]} size`;
+      frame.title = `QloudUI at ${NAME[o]} size`;
       document.getElementById('say').textContent = SAY[o];
       return true;
     }
