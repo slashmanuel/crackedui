@@ -6,7 +6,7 @@
    that starts from its live value and can take a velocity.
    ========================================================= */
 
-const BRAND = 'CrackedUI'; // product name; empty = neutral labels
+const BRAND = 'QloudUI'; // product name; empty = neutral labels
 const AI_NAME = BRAND ? `${BRAND} AI` : 'AI';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -182,7 +182,7 @@ const WALLPAPERS = {
     theme: { scheme: 'dark', accent: '#ffb38a', glass_tint: '#0a0f1e', glass_opacity: 0.58, blur: 26, radius: 16, window_bg: '#0b1020', font: 'system' },
     // the parts beyond the look; data only, checked against an allow-list in packs.js
     pack: {
-      kind: 'Complete desktop setup', version: '1.0', by: 'CrackedUI',
+      kind: 'Complete desktop setup', version: '1.0', by: 'QloudUI',
       display: 'serif', cursor: { fill: '#ffe4d2', line: '#0b1020' }, dim: true, dock: 'focus-ring', cues: 'soft',
       keys: { KeyP: 'focus.toggle', KeyR: 'sound.rain', KeyK: 'study.cards' },
       launcher: ['focus.deep', 'study.today', 'study.cards', 'study.exams', 'sound.rain'],
@@ -1563,7 +1563,7 @@ const MOUNT = {
       Documents: [['Budget 2027.xlsx', 'doc', '48 KB'], ['Pitch outline.md', 'doc', '6 KB'], ['Lease.pdf', 'doc', '1.2 MB']],
       Downloads: [['wallpapers.zip', 'download', '14 MB'], ['receipt.pdf', 'doc', '88 KB']],
       Pictures: [['harbour.jpg', 'image', '3.1 MB'], ['moss-macro.jpg', 'image', '2.4 MB'], ['dusk-roofs.jpg', 'image', '4.0 MB']],
-      Projects: [['crackedui', 'files', '9 items'], ['portfolio-site', 'files', '14 items'], ['ideas.md', 'doc', '3 KB']],
+      Projects: [['qloudui', 'files', '9 items'], ['portfolio-site', 'files', '14 items'], ['ideas.md', 'doc', '3 KB']],
     };
     const ICON_FOR = { Home: 'home', Documents: 'files', Downloads: 'download', Pictures: 'image', Projects: 'files' };
     body.innerHTML = `<div class="files"><nav aria-label="Places">${Object.keys(DIRS).map((d, i) => `<button data-dir="${d}" aria-current="${i === 0}">${svg(ICON_FOR[d])}${d}</button>`).join('')}</nav><ul aria-label="Files"></ul></div>`;

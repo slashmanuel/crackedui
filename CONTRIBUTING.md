@@ -1,4 +1,4 @@
-# Contributing to CrackedUI
+# Contributing to QloudUI
 
 Pull requests are welcome. Nobody pushes to `main` directly, maintainers included: every change goes through a pull request and needs one approving review from a maintainer before it merges.
 
@@ -24,4 +24,4 @@ Never commit an API key, a `.env` file or any credential. The live AI mode reads
 
 ## License of contributions
 
-CrackedUI is released under the Functional Source License (FSL-1.1-ALv2, see `LICENSE.md`). By opening a pull request you agree that your contribution is licensed under the same terms and that the maintainers may use it in any version of CrackedUI, paid versions included.
+QloudUI is released under the Functional Source License (FSL-1.1-ALv2, see `LICENSE.md`). By opening a pull request you agree that your contribution is licensed under the same terms and that the maintainers may use it in any version of QloudUI, paid versions included.

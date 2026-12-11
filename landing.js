@@ -1,7 +1,7 @@
 'use strict';
 
 /* ---- change these two when the name and the invite are final ---- */
-const BRAND = 'CrackedUI';
+const BRAND = 'QloudUI';
 const DISCORD_URL = ''; // e.g. https://discord.gg/xxxx ; empty = buttons say the invite is coming
 
 document.documentElement.classList.add('js');
@@ -16,7 +16,7 @@ const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 const IT = {
   // static page
-  'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'CrackedUI home': 'Home di CrackedUI',
+  'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'QloudUI home': 'Home di QloudUI',
   'Features': 'Funzioni', 'Templates': 'Modelli', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
   'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
   '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
@@ -57,7 +57,7 @@ const IT = {
   'Search or describe': 'Cerca o descrivi', 'Option Space opens one box for apps, actions and requests to the agent.': "Opzione Spazio apre un unico campo per app, azioni e richieste all'agente.",
   'Workspaces in the top bar': 'Spazi di lavoro nella barra in alto', 'Jump between four workspaces without losing your windows.': 'Passa tra quattro spazi di lavoro senza perdere le finestre.',
   'A dock that stays out of the way': 'Un dock che non dà fastidio', 'Your apps one click away, with a dot under the ones already open.': 'Le tue app a un clic, con un puntino sotto quelle già aperte.',
-  'Terminal and Notes windows tiled side by side in CrackedUI': 'Le finestre Terminale e Note affiancate in CrackedUI',
+  'Terminal and Notes windows tiled side by side in QloudUI': 'Le finestre Terminale e Note affiancate in QloudUI',
   'The quick settings panel with layout and wallpaper options': 'Il pannello delle impostazioni rapide con le opzioni di disposizione e sfondo',
   'The launcher with the prompt: search, or describe the desktop you want': 'Il lanciatore con il messaggio: cerca, oppure descrivi il desktop che vuoi',
   'The top bar with four workspaces and the clock': "La barra in alto con quattro spazi di lavoro e l'orologio",
@@ -81,7 +81,7 @@ const IT = {
   'How do I give feedback?': 'Come posso dire la mia?', 'Come to the Discord. Tell us what you would build with it.': 'Passa dal Discord e raccontaci cosa costruiresti.',
   'Your desktop is one sentence away.': 'Il tuo desktop è a una frase di distanza.',
   'Preview build': 'Versione di anteprima', 'Language': 'Lingua',
-  'CrackedUI: your dream desktop, minus the hours of tweaking': 'CrackedUI: il desktop dei tuoi sogni, senza ore passate a configurare',
+  'QloudUI: your dream desktop, minus the hours of tweaking': 'QloudUI: il desktop dei tuoi sogni, senza ore passate a configurare',
   'Pick a free modern template, or describe what you want and the AI agent builds your desktop for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA costruisce il tuo desktop per te.",
   // set from script
   'Opens in your browser on your Windows PC': 'Si apre nel browser del tuo PC Windows', 'Opens in your browser on your Mac': 'Si apre nel browser del tuo Mac',

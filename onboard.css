@@ -55,7 +55,7 @@
 .ob-seg button em { position: absolute; top: 9px; right: calc(50% - 21px); width: 7px; height: 7px; border-radius: 50%; background: var(--ob-acc); box-shadow: 0 0 0 2px rgba(10, 13, 19, 0.6); }
 .ob-does { min-height: 4.6em; margin: 16px 0 22px; font-size: 14px; line-height: 1.55; color: rgba(238, 241, 246, 0.62); }
 
-/* hover card: glides between devices, lists what each OS lets CrackedUI change */
+/* hover card: glides between devices, lists what each OS lets QloudUI change */
 .ob-segwrap { position: relative; }
 .ob-hov { position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--hw, 0); transform: translateX(var(--hx, 0)); border-radius: 12px; background: rgba(255, 255, 255, 0.07);
   opacity: 0; transition: opacity 200ms var(--ease), transform 460ms var(--ob-spring), width 460ms var(--ob-spring); pointer-events: none; }
@@ -150,7 +150,7 @@
 .ob-wall.wipe { clip-path: circle(0% at 0% 100%); transition: clip-path 740ms cubic-bezier(0.65, 0, 0.25, 1); }
 .ob-wall.wipe.go { clip-path: circle(150% at 0% 100%); }
 
-/* what CrackedUI draws on each OS; units are cqw of the screen so phones and desktops scale on their own */
+/* what QloudUI draws on each OS; units are cqw of the screen so phones and desktops scale on their own */
 .ob-chrome { position: absolute; inset: 0; z-index: 2; color: var(--ink); transition: opacity 240ms var(--ease), transform 420ms var(--ob-spring); }
 .ob-chrome.pre { opacity: 0; transform: scale(0.97); }
 .ob-chrome.out { opacity: 0; transition-duration: 140ms; }

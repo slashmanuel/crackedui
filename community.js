@@ -1,5 +1,5 @@
 /* Discover: the first page of Studio's Community section (docs/community-plan.md, Stage 1).
-   It lists only what exists: CrackedUI's built-in templates. No counts, ratings or creators that don't exist yet.
+   It lists only what exists: QloudUI's built-in templates. No counts, ratings or creators that don't exist yet.
    Classic script after hub.js; uses app.js globals (WALLPAPERS, APP, P, state, setState, isCustom, themeName,
    applyTemplate, svg, esc, $, $$) and window.CrackedHub / window.CrackedPacks. */
 (() => {
@@ -24,7 +24,7 @@
 
   const matches = (it, cat = f.cat) => (cat === 'all' || it.kind === cat) && (f.scheme === 'all' || it.w.theme.scheme === f.scheme) && (!f.q || it.text.includes(f.q.toLowerCase()));
   const radio = (v, label, on, extra = '') => `<button role="radio" data-v="${v}" aria-checked="${on}" tabindex="${on ? 0 : -1}">${label}${extra}</button>`;
-  const by = '<span class="cm-by"><img class="cm-av" src="/assets/crackedui-icon.svg" alt="" width="16" height="16">CrackedUI</span>';
+  const by = '<span class="cm-by"><img class="cm-av" src="/assets/crackedui-icon.svg" alt="" width="16" height="16">QloudUI</span>';
   const card = (it) => {
     const on = !isCustom() && state.wallpaper === it.id;
     return `<li><button class="cm-card" data-item="${it.id}"><img src="${it.img}" alt="" loading="lazy" decoding="async">
@@ -34,7 +34,7 @@
 
   /* ---------- list ---------- */
   function listHTML() {
-    return `<p class="cm-note">Only CrackedUI’s own templates are here for now. Publishing, reviews and creator pages open when accounts arrive.</p>
+    return `<p class="cm-note">Only QloudUI’s own templates are here for now. Publishing, reviews and creator pages open when accounts arrive.</p>
       <div class="cm-bar"><label class="cm-find">${svg('search')}<input type="search" placeholder="Search desktops and parts" aria-label="Search Discover" autocomplete="off" value="${esc(f.q)}"></label>
         <div class="cm-seg" role="radiogroup" aria-label="Colour scheme" data-group="scheme">${SCHEMES.map(([v, n]) => radio(v, n, f.scheme === v)).join('')}</div></div>
       <div class="cm-cats" role="radiogroup" aria-label="Category" data-group="cat">${CATS.map(([v, n]) => radio(v, esc(n), f.cat === v, ' <span class="cm-n"></span>')).join('')}</div>
@@ -61,7 +61,7 @@
     const w = it.w, on = !isCustom() && state.wallpaper === it.id, mine = undo?.item === it.id;
     const pk = w.pack && window.CrackedPacks ? window.CrackedPacks.validate(w.pack) : null;
     const apps = w.order.map((a) => APP[a].name).join(', ');
-    const facts = [['Made by', 'CrackedUI'], ['Type', CAT[it.kind].replace(/s$/, '')], ...(pk?.version ? [['Version', pk.version]] : []),
+    const facts = [['Made by', 'QloudUI'], ['Type', CAT[it.kind].replace(/s$/, '')], ...(pk?.version ? [['Version', pk.version]] : []),
       ['Size', 'Built in. Nothing to download.'], ['Works on', 'This browser app. The Windows app is not out yet.'], ['Price', 'Free. Everything shared here stays free.']];
     return `<button class="cm-back" data-cm="back">${svg('cmback')}All desktops</button>
       <div class="cm-hero"><img src="${it.img}" alt="${esc(w.name)}: the template on a desktop"></div>
