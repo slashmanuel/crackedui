@@ -38,7 +38,7 @@ export function DesktopInspector({ t, edit }: { t: Theme; edit: Edit }) {
   if (!d) return (
     <>
       <Row label="Show the desktop grid"><Switch label="Show the desktop grid" checked={false} onChange={() => turn(true)} /></Row>
-      <p className="pt-3 text-[12px] text-ink-3">{t.shortcuts?.length ? `Your ${t.shortcuts.length === 1 ? "shortcut stays" : `${t.shortcuts.length} shortcuts stay`} in the theme and show again when the grid is on. ` : ""}{parked.get(slot()) ? "It comes back with the settings it had." : `Labels start white with a shadow, like ${mac ? "a Mac's" : "Windows'"} own. Older versions of CrackedUI can't open a theme that uses it.`}</p>
+      <p className="pt-3 text-[12px] text-ink-3">{t.shortcuts?.length ? `Your ${t.shortcuts.length === 1 ? "shortcut stays" : `${t.shortcuts.length} shortcuts stay`} in the theme and show again when the grid is on. ` : ""}{parked.get(slot()) ? "It comes back with the settings it had." : `Labels start white with a shadow, like ${mac ? "a Mac's" : "Windows'"} own. Older versions of QloudUI can't open a theme that uses it.`}</p>
     </>
   );
   const set = (fn: (x: Desk) => void, merge?: string) => edit((x) => fn(x.desktop!), merge);
@@ -82,12 +82,12 @@ const OPENS: Record<Kind, { name: string; hint: string; placeholder: string }> =
   app: { name: "An app", hint: "The full path to its .exe or .lnk file", placeholder: "C:\\Program Files\\App\\app.exe" },
   folder: { name: "A folder", hint: "The full path to the folder", placeholder: "C:\\Users\\you\\Documents" },
   link: { name: "A web page", hint: "An address starting with https://", placeholder: "https://" },
-  page: { name: "A CrackedUI page", hint: "", placeholder: "" },
+  page: { name: "A QloudUI page", hint: "", placeholder: "" },
 };
 const pageName = (id: string) => MODULES.find((m) => m.id === id)?.name ?? id;
 export function whereItGoes(c: Pick<Cut, "target">) {
   const v = c.target.value;
-  return c.target.kind === "app" ? `Opens ${v}` : c.target.kind === "folder" ? `Opens the folder ${v}` : c.target.kind === "link" ? `Opens ${v} in your browser` : `Opens CrackedUI's ${pageName(v)} page`;
+  return c.target.kind === "app" ? `Opens ${v}` : c.target.kind === "folder" ? `Opens the folder ${v}` : c.target.kind === "link" ? `Opens ${v} in your browser` : `Opens QloudUI's ${pageName(v)} page`;
 }
 
 type Form = { kind: Kind; label: string; value: string; hotkey: Hotkey | ""; icon: string };
@@ -233,6 +233,6 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
 }
 
 export const ShortcutsPage = () => (
-  <PartPage id="shortcuts" title="Shortcuts" Inspector={ShortcutsInspector} about="Shortcuts on your desktop to apps, folders, web pages and pages of CrackedUI, each with a name, and an icon and a hotkey if you want them."
+  <PartPage id="shortcuts" title="Shortcuts" Inspector={ShortcutsInspector} about="Shortcuts on your desktop to apps, folders, web pages and pages of QloudUI, each with a name, and an icon and a hotkey if you want them."
     notes={["Opening a shortcut comes with the desktop app. Until then you see them in the preview.", "A theme someone sends you brings its shortcuts in switched off, so nothing opens until you've checked where each one goes.", "Icons can be PNG, WebP or ICO, up to 512 KB and 256 × 256 pixels."]} />
 );

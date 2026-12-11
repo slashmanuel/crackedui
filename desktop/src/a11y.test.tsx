@@ -23,12 +23,12 @@ async function open(path: string) {
 describe("moving between pages", () => {
   it("names the page in the window title and puts focus on its heading, but not on the first page", async () => {
     await open("/dashboard");
-    expect(document.title).toBe("Dashboard · CrackedUI");
+    expect(document.title).toBe("Dashboard · QloudUI");
     expect(document.activeElement).not.toBe(screen.getByRole("heading", { level: 1 })); // opening the app doesn't steal focus
     fireEvent.click(within(screen.getByRole("navigation", { name: "Pages" })).getByRole("link", { name: "Studio" }));
     const h = await screen.findByRole("heading", { level: 1, name: "Studio" });
     await waitFor(() => expect(document.activeElement).toBe(h));
-    expect(document.title).toBe("Studio · CrackedUI");
+    expect(document.title).toBe("Studio · QloudUI");
   });
 
   it("opening the app at / lands on the Dashboard without taking focus", async () => {
@@ -36,7 +36,7 @@ describe("moving between pages", () => {
     await screen.findByRole("heading", { level: 1, name: "Dashboard" });
     await new Promise((r) => setTimeout(r, 50));
     expect(document.activeElement).not.toBe(screen.getByRole("heading", { level: 1 }));
-    expect(document.title).toBe("Dashboard · CrackedUI");
+    expect(document.title).toBe("Dashboard · QloudUI");
   });
 
   it("the page title is the first heading: the sidebar's section names aren't headings", async () => {

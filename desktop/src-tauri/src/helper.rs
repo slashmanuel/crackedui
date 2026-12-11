@@ -28,7 +28,7 @@ fn opened_path(state: &tauri::State<'_, Opened>) -> Result<Option<PathBuf>, Stri
     let Some(p) = state.0.lock().map_err(|_| "the app is busy")?.clone() else { return Ok(None) };
     let size = std::fs::metadata(&p).map_err(|_| "the theme file isn't there any more")?.len();
     if size > MAX_THEME_FILE {
-        return Err("the theme file is too big to be a CrackedUI theme".into());
+        return Err("the theme file is too big to be a QloudUI theme".into());
     }
     Ok(Some(p))
 }

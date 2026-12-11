@@ -66,7 +66,7 @@ export function Shown({ type, name, on, edit }: { type: Shell; name: string; on:
   return (
     <>
       <Row label={name}><Switch label={name} checked={on} onChange={(v) => show(edit, type, v)} /></Row>
-      {!on && <p className="pt-3 text-[12px] text-ink-3">{parked.has(slot(type)) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of CrackedUI can't open a theme that uses it."}</p>}
+      {!on && <p className="pt-3 text-[12px] text-ink-3">{parked.has(slot(type)) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it."}</p>}
     </>
   );
 }
@@ -293,7 +293,7 @@ function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
   if (!w) return (
     <>
       <Row label="Style the app's windows"><Switch label="Style the app's windows" checked={false} onChange={() => turn(true)} /></Row>
-      <p className="pt-3 text-[12px] text-ink-3">{parkedWindows.get(slot("windows")) ? "They come back with the settings they had." : "Their border starts in this theme's accent colour. Older versions of CrackedUI can't open a theme that uses it."}</p>
+      <p className="pt-3 text-[12px] text-ink-3">{parkedWindows.get(slot("windows")) ? "They come back with the settings they had." : "Their border starts in this theme's accent colour. Older versions of QloudUI can't open a theme that uses it."}</p>
     </>
   );
   return (
@@ -314,7 +314,7 @@ function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
 export const TaskbarPage = () => (
   <PartPage id="taskbar" title="Taskbar" Inspector={TaskbarInspector} about="A taskbar the app draws itself: its edge, height, icons and colours."
     notes={["The Windows taskbar stays as it is. To make room, turn on Automatically hide the taskbar in Windows Settings, under Personalization."]}
-    onMac={{ notes: ["On a Mac, this is CrackedUI's own bar, under Apple's menu bar. The Start button and the bottom edge are for Windows, so the preview leaves them out."] }} />
+    onMac={{ notes: ["On a Mac, this is QloudUI's own bar, under Apple's menu bar. The Start button and the bottom edge are for Windows, so the preview leaves them out."] }} />
 );
 
 export const LauncherPage = () => (
@@ -358,5 +358,5 @@ export const TrayPage = () => (
 export const WindowsPage = () => (
   <PartPage id="windows" title="Window style" Inspector={WindowsInspector} open="windows" about="The border colour and corners of the app's own windows."
     notes={["Windows lets an app set these on its own windows only, so other apps keep their usual look."]}
-    onMac={{ notes: ["On a Mac, CrackedUI's own windows take this border and these corners, and keep the red, yellow and green buttons at the top left. Other apps keep their usual look."] }} />
+    onMac={{ notes: ["On a Mac, QloudUI's own windows take this border and these corners, and keep the red, yellow and green buttons at the top left. Other apps keep their usual look."] }} />
 );

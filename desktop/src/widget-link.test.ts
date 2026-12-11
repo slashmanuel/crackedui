@@ -13,7 +13,7 @@ describe("widget from a link", () => {
   it("refuses anything that isn't plain settings, in plain words", () => {
     const bad = (x: unknown) => { const r = readWidget(typeof x === "string" ? x : JSON.stringify(x)); return r.ok ? "" : r.why; };
     expect(bad("not json")).toMatch(/isn't JSON/);
-    expect(bad({ ...FILE, format: "other" })).toMatch(/isn't a CrackedUI widget/);
+    expect(bad({ ...FILE, format: "other" })).toMatch(/isn't a QloudUI widget/);
     expect(bad({ ...FILE, script: "alert(1)" })).toBe("It has settings this app can't read, in the file's top level, so it wasn't added. Nothing in it was run."); // extra fields: no room for code
     expect(bad({ ...FILE, widget: { ...FILE.widget, style: { background: "url(https://x.test/a.png)" } } })).toBe("It has settings this app can't read, in its colours, corners or font, so it wasn't added. Nothing in it was run.");
     expect(bad({ ...FILE, widget: { props: { kind: "html", look: "small" } } })).toBe("It has settings this app can't read, in the widget's own settings, so it wasn't added. Nothing in it was run.");

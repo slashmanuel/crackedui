@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 
-/* The CrackedUI cloud: the same drawing as the app icon and the website's mascot (crackedui/landing.js).
+/* The QloudUI cloud: the same drawing as the app icon and the website's mascot (crackedui/landing.js).
    "tile" sits on a blue rounded square with the eyes cut out; "plain" is the bare cloud with live eyes that follow the pointer. */
 const PUFFS = (
   <>

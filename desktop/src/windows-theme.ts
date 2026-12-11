@@ -16,7 +16,7 @@ const cap = (m: "light" | "dark") => (m === "dark" ? "Dark" : "Light");
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
 // Windows reads "@file,-id" as a pointer into a file and expands %NAME%, so a shared theme's name could make it open a file on
 // another computer (the CVE-2024-21320 kind of leak). A name is only ever shown as text.
-const shownName = (s: string) => oneLine(s).replace(/%/g, "").replace(/^[@\s]+/, "") || "CrackedUI theme";
+const shownName = (s: string) => oneLine(s).replace(/%/g, "").replace(/^[@\s]+/, "") || "QloudUI theme";
 
 // the schema already allows only these; checked again here so the file never depends on its caller having checked
 const SAFE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/, SAFE_WALL = /^wallpaper\.(jpg|png)$/, HEX = /^#[0-9a-f]{6}$/i;
@@ -28,7 +28,7 @@ export function themeText(t: Theme, wallFile: string): string {
   const hex = s?.accent === undefined ? "" : String(resolve(t, s.accent)), accent = HEX.test(hex) ? hex.slice(1).toUpperCase() : null;
   const mode = (m: unknown) => (m === "dark" || m === "light" ? cap(m) : null), sys = mode(s?.appearance?.windows), app = mode(s?.appearance?.apps);
   return [
-    "; Made by CrackedUI from the theme " + shownName(t.metadata.name),
+    "; Made by QloudUI from the theme " + shownName(t.metadata.name),
     "[Theme]", `DisplayName=${shownName(t.metadata.name)}`, "",
     "[Control Panel\\Desktop]", `Wallpaper=DesktopBackground\\${wallFile}`, `TileWallpaper=${tile}`, `WallpaperStyle=${style}`, "Pattern=", "",
     "[VisualStyles]", "Path=%ResourceDir%\\Themes\\Aero\\Aero.msstyles", "ColorStyle=NormalColor", "Size=NormalSize",

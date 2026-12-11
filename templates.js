@@ -7,7 +7,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "arena",
       "name": "Arena",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "An acid-green ring and arcs over a dark grid. Sharp and loud."
     },
     "compatibility": {
@@ -104,7 +104,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "catppuccin-mocha",
       "name": "Catppuccin Mocha",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "Soft pastels on a dark night sky."
     },
     "compatibility": {
@@ -457,7 +457,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "cloud-nine",
       "name": "Cloud Nine",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "Pink clouds at dusk under a crescent moon. Soft and light."
     },
     "compatibility": {
@@ -554,7 +554,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "ink-paper",
       "name": "Ink & Paper",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "Ink-brush mountains on pale paper. Bright and quiet."
     },
     "compatibility": {
@@ -651,7 +651,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "lofi-room",
       "name": "Lo-fi Room",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "A sunlit room with plants and a record player. Warm and slow."
     },
     "compatibility": {
@@ -748,7 +748,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "midnight-city",
       "name": "Midnight City",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "Rain-soaked rooftops lit by cyan and magenta neon. Dark and busy."
     },
     "compatibility": {
@@ -845,7 +845,7 @@ window.CRACKEDUI_TEMPLATES = [
       "id": "study-os",
       "name": "Study OS",
       "version": "1.0.0",
-      "author": "CrackedUI",
+      "author": "QloudUI",
       "description": "Green northern lights over still water. Dark and calm."
     },
     "compatibility": {

@@ -175,7 +175,7 @@ describe("the Taskbar and Launcher pages", () => {
     fireEvent.click(await screen.findByRole("switch", { name: "Show quick settings" }));
     expect(draft().schemaVersion).toBe(2);
     for (const name of ["Notifications", "Language", "Power"]) fireEvent.click(screen.getByRole("checkbox", { name }));
-    expect(draft().schemaVersion).toBe(3); // an older CrackedUI says "made for a newer CrackedUI" instead of a confusing error
+    expect(draft().schemaVersion).toBe(3); // an older QloudUI says "made for a newer QloudUI" instead of a confusing error
     expect(container.querySelector('[data-part="tray"]')!.textContent).toContain("Notifications");
     expect(checkTheme(draft())).toMatchObject({ ok: true });
     for (const name of ["Notifications", "Language", "Power"]) fireEvent.click(screen.getByRole("checkbox", { name }));

@@ -99,7 +99,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
   const dock = dockOf(t), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
   const text = clock ? resolve(t, clock.style.color) : color.text ?? "#ffffff";
-  // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and CrackedUI's bar, as macOS keeps windows out of
+  // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
   const bar = partOf(t, "taskbar"), inset = mac ? MENU_H + (bar && !bar.props.autoHide ? bar.props.height : 0) : 0;
   const tv = mac && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = mac ? { w: screen.w, h: screen.h - inset } : screen;

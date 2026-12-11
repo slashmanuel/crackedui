@@ -64,7 +64,7 @@ export function IslandInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const Shown = (
     <>
       <Row label="Show the island"><Switch label="Show the island" checked={!!i} onChange={(v) => show(edit, v)} /></Row>
-      {!i && <p className="pt-3 text-[12px] text-ink-3">{parked.has(slot()) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of CrackedUI can't open a theme that uses it."}</p>}
+      {!i && <p className="pt-3 text-[12px] text-ink-3">{parked.has(slot()) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it."}</p>}
     </>
   );
   if (!i) return Shown;

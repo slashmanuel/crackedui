@@ -103,7 +103,7 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   return (
     <aside className={close ? "flex h-full w-full flex-col border-r border-line bg-surface backdrop-blur-2xl" : `flex shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 ${open ? "w-60" : "w-14"}`}>
       <div className="flex h-12 items-center gap-2 px-3">
-        {open && <span className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-tight"><Cloud kind="tile" className="size-6" />CrackedUI</span>}
+        {open && <span className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-tight"><Cloud kind="tile" className="size-6" />QloudUI</span>}
         {close ? <button ref={toggle} onClick={close} aria-label="Close menu" className="ml-auto grid size-11 place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={18} aria-hidden /></button> : <button
           ref={toggle}
           onClick={() => { chosen.current = true; setOpen(!open); setQ(""); }} // the search box hides when collapsed, so its filter must go too
@@ -247,12 +247,12 @@ function Shell() {
     if (menu && d && !d.open) d.showModal?.();
     if (!menu && d?.open) d.close();
   }, [menu, phone]);
-  useEffect(() => { const m = byId(pathname.slice(1)); if (m) document.title = `${forOs(m, os).name} · CrackedUI`; }, [os]); // eslint-disable-line react-hooks/exhaustive-deps -- picking Mac or Windows renames the tab too
+  useEffect(() => { const m = byId(pathname.slice(1)); if (m) document.title = `${forOs(m, os).name} · QloudUI`; }, [os]); // eslint-disable-line react-hooks/exhaustive-deps -- picking Mac or Windows renames the tab too
   useEffect(() => {
     if (drawer.current?.open) drawer.current.close(); // a page picked in the drawer: it closes first, so the new page's title can take focus
     setMenu(false);
     const m = byId(pathname.slice(1));
-    document.title = m ? `${forOs(m, os).name} · CrackedUI` : "CrackedUI";
+    document.title = m ? `${forOs(m, os).name} · QloudUI` : "QloudUI";
     const was = last.current;
     last.current = pathname;
     if (!was || was === "/" || was === pathname) return; // opening the app (and its jump from / to the Dashboard) isn't a page change
@@ -317,7 +317,7 @@ function PageError() {
       {m && <Header m={m} />}
       <div role="alert" className="px-8 py-8">
         <Title className="text-[15px] font-semibold text-ink">{m ? `${m.name} didn't load.` : "This page didn't load."}</Title>
-        <p className="mt-1 max-w-[60ch] text-[13px] text-ink-2">Try again. If it keeps happening, restart CrackedUI.</p>
+        <p className="mt-1 max-w-[60ch] text-[13px] text-ink-2">Try again. If it keeps happening, restart QloudUI.</p>
         <div className="mt-4 flex flex-wrap gap-2 text-[13px]">
           <button onClick={() => location.reload()} className="btn btn-primary">Try again</button>
           {m?.id !== "dashboard" && <Link to="/dashboard" className="btn btn-secondary">Go to the Dashboard</Link>}

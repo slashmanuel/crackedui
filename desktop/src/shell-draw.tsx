@@ -317,8 +317,8 @@ function AppWindow({ t, w, mac }: { t: Theme; w: NonNullable<Theme["windows"]>; 
     <div data-part="window" className="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden"
       style={{ width: px(600), height: px(360), color: text, background: c.surface ?? "#1b1b1b", borderRadius: px(r), boxShadow: `0 0 0 1px ${resolve(t, w.border)}, 0 ${px(20)} ${px(60)} rgba(0,0,0,.5)` }}>
       <div className="flex items-center" style={{ height: px(34), padding: `0 0 0 ${px(14)}`, fontSize: px(12), background: `${text}0a` }}>
-        {mac ? <><TrafficLights /><span className="flex-1 text-center" style={{ opacity: 0.8, paddingRight: px(66) }}>CrackedUI</span></> : <>
-        <span className="flex-1" style={{ opacity: 0.8 }}>CrackedUI</span>
+        {mac ? <><TrafficLights /><span className="flex-1 text-center" style={{ opacity: 0.8, paddingRight: px(66) }}>QloudUI</span></> : <>
+        <span className="flex-1" style={{ opacity: 0.8 }}>QloudUI</span>
         {[Minus, Square, X].map((I, i) => <span key={i} data-item={i === 2 ? "close" : undefined} className="flex h-full items-center justify-center" style={{ width: px(44) }}><I aria-hidden style={icon(i === 1 ? 10 : 13)} /></span>)}</>}
       </div>
       <div className="flex flex-1" style={{ gap: px(16), padding: px(16) }}>
@@ -342,7 +342,7 @@ export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now:
     : open === "tray" && r ? <Tray t={t} r={r} />
     : open === "notifications" && n ? <Notifications t={t} n={n} now={now} />
     : open === "windows" && t.windows ? <AppWindow t={t} w={t.windows} mac={mac} /> : null;
-  // on a Mac, CrackedUI's bar sits under Apple's menu bar, and there's no Start button: the Start panel is Windows only
+  // on a Mac, QloudUI's bar sits under Apple's menu bar, and there's no Start button: the Start panel is Windows only
   const bar = b && mac ? { ...b, props: { ...b.props, position: "top" as const, items: taskbarItems(b).filter((k) => k !== "start") } } : b;
   return (
     <>

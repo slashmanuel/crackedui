@@ -37,7 +37,7 @@ describe("the computer it's for", () => {
 });
 
 describe("a preview drawn as on a Mac", () => {
-  it("keeps Apple's menu bar and Dock, puts CrackedUI's bar under the menu bar, and drops the Start button", () => {
+  it("keeps Apple's menu bar and Dock, puts QloudUI's bar under the menu bar, and drops the Start button", () => {
     const { container } = render(<Preview t={every()} os="mac" />);
     expect(container.querySelector('[data-part="menubar"]')).toBeTruthy();
     const bar = container.querySelector<HTMLElement>('[data-part="taskbar"]')!;

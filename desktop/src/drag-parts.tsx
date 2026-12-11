@@ -71,7 +71,7 @@ export function useDragParts(screen: Screen, done: (words: string) => void) {
     if (!c0 && !cut) return false;
     e.preventDefault(); // no text selection or image drag while moving
     // parts sit inside the figure's border, and its inner width is the screen's width. Drawn as on a Mac, they sit in the area under
-    // the menu bar and CrackedUI's bar (data-screen), which is the screen they're placed on, so it's what a drag measures from
+    // the menu bar and QloudUI's bar (data-screen), which is the screen they're placed on, so it's what a drag measures from
     const area = el.closest<HTMLElement>("[data-screen]"), inset = Number(area?.dataset.inset ?? 0), s = inset ? { ...screen, h: screen.h - inset } : screen;
     const fb = fig.getBoundingClientRect(), fr = { left: fb.left + fig.clientLeft, top: area ? area.getBoundingClientRect().top : fb.top + fig.clientTop, width: fig.clientWidth || fb.width };
     const k = s.w / fr.width, er = el.getBoundingClientRect();

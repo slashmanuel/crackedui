@@ -127,6 +127,6 @@ function SaveForWindows({ t }: { t: Theme }) {
 
 export const SystemPage = () => (
   <PartPage id="system" title="Windows look" Inspector={SystemInspector} about="Light or dark, the accent colour and the lock screen picture, which Windows draws itself."
-    notes={["Windows draws these itself, so the desktop preview can't show them. The lock screen sketch shows how its picture fits.", "Save for Windows makes a file that sets the wallpaper, light or dark and the accent in Windows now. The lock screen needs the CrackedUI app.", "Older versions of CrackedUI can't open a theme that sets any of them."]}
+    notes={["Windows draws these itself, so the desktop preview can't show them. The lock screen sketch shows how its picture fits.", "Save for Windows makes a file that sets the wallpaper, light or dark and the accent in Windows now. The lock screen needs the QloudUI app.", "Older versions of QloudUI can't open a theme that sets any of them."]}
     onMac={{ windowsOnly: "On a Mac, light or dark and the accent are set in System Settings. Apply to my Mac says which to pick. The lock screen shows your wallpaper." }} />
 );

@@ -18,7 +18,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const pinned = dockOf(t).props.pinned;
   const [gone, setGone] = useState<StartApp[]>([]), [apps, setApps] = useState<StartApp[] | "loading" | null>(null);
   const [q, setQ] = useState(""), [err, setErr] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), search = useRef<HTMLInputElement>(null);
-  if (!isTauri()) return <p className="border-t border-line pt-3 text-[12px] text-ink-3">Pinning apps needs the CrackedUI desktop app, which reads your Start menu. Here the dock shows empty slots.</p>;
+  if (!isTauri()) return <p className="border-t border-line pt-3 text-[12px] text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your Start menu. Here the dock shows empty slots.</p>;
 
   const known = [...pinned, ...gone.filter((g) => !pinned.some((p) => p.path === g.path))];
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));

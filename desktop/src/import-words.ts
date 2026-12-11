@@ -29,10 +29,10 @@ export function plainProblems(problems: string[]): string {
   if (raw(/^file: nested more than/)) return `It's built in a way no theme is, so it wasn't read any further. ${SAFE}`;
   if (raw(/^file: the key .* appears twice/)) return `It gives the same setting twice, so which one counts isn't clear. ${SAFE}`;
   if (raw(/^file: contains invalid Unicode/)) return `Some of its text has broken characters. ${SAFE}`;
-  if (raw(/^(file: not a theme|format:)/)) return `It isn't a CrackedUI theme. ${SAFE}`;
-  if (raw(/^schemaVersion: made for a newer/)) return "It was made for a newer CrackedUI. Update CrackedUI to open it.";
-  const needs = /^compatibility\.minimumAppVersion: needs CrackedUI (\S+) or newer/.exec(first);
-  if (needs) return `It needs CrackedUI ${needs[1]} or newer. Update CrackedUI to open it.`;
+  if (raw(/^(file: not a theme|format:)/)) return `It isn't a QloudUI theme. ${SAFE}`;
+  if (raw(/^schemaVersion: made for a newer/)) return "It was made for a newer QloudUI. Update QloudUI to open it.";
+  const needs = /^compatibility\.minimumAppVersion: needs QloudUI (\S+) or newer/.exec(first);
+  if (needs) return `It needs QloudUI ${needs[1]} or newer. Update QloudUI to open it.`;
   const parts = [...new Set(problems.map((p) => PART[p.split(/[.:]/)[0]] ?? PART.file))];
   const where = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `It has settings this app can't read, in ${where}, so it can't be opened. ${SAFE}`;

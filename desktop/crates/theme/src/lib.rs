@@ -254,7 +254,7 @@ pub struct Shortcut {
     pub enabled: bool,
 }
 
-/// Where a desktop shortcut goes: an app, a folder, an https:// page, or a page of CrackedUI itself.
+/// Where a desktop shortcut goes: an app, a folder, an https:// page, or a page of QloudUI itself.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShortcutTarget {
@@ -782,18 +782,18 @@ pub fn check(t: &Theme) -> Vec<String> {
     p
 }
 
-/// Read leniently first, so an old app says "update CrackedUI" instead of a confusing "unknown key".
+/// Read leniently first, so an old app says "update QloudUI" instead of a confusing "unknown key".
 fn header(v: &Value) -> Option<String> {
     let Some(o) = v.as_object() else { return Some("file: not a theme (expected a JSON object)".into()) };
     if o.get("format").and_then(Value::as_str) != Some("crackedui.theme") {
-        return Some("format: not a CrackedUI theme (expected \"crackedui.theme\")".into());
+        return Some("format: not a QloudUI theme (expected \"crackedui.theme\")".into());
     }
     if let Some(n) = o.get("schemaVersion").and_then(Value::as_f64).filter(|n| *n > SCHEMA_VERSION as f64) {
-        return Some(format!("schemaVersion: made for a newer CrackedUI (theme format {n}). Update CrackedUI to open it."));
+        return Some(format!("schemaVersion: made for a newer QloudUI (theme format {n}). Update QloudUI to open it."));
     }
     let need = o.get("compatibility").and_then(|c| c.get("minimumAppVersion")).and_then(Value::as_str);
     if let Some(need) = need.filter(|s| semver(s) && newer(s, APP_VERSION)) {
-        return Some(format!("compatibility.minimumAppVersion: needs CrackedUI {need} or newer (this is {APP_VERSION})"));
+        return Some(format!("compatibility.minimumAppVersion: needs QloudUI {need} or newer (this is {APP_VERSION})"));
     }
     None
 }
@@ -927,7 +927,7 @@ mod tests {
         v["somethingNew"] = true.into();
         let p = check_value(v).unwrap_err();
         assert_eq!(p.len(), 1);
-        assert!(p[0].contains("made for a newer CrackedUI"), "{p:?}");
+        assert!(p[0].contains("made for a newer QloudUI"), "{p:?}");
     }
 
     #[test]

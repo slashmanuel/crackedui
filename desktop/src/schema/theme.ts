@@ -220,7 +220,7 @@ const DesktopStyle = z.strictObject({
 });
 // file types Windows runs rather than opens: a "folder" ending in one of these could start a program
 const RUNS = /\.(appinstaller|application|appref-ms|appx|appxbundle|bat|chm|cmd|com|cpl|diagcab|dll|exe|gadget|hta|inf|iso|jar|jnlp|js|jse|library-ms|lnk|msc|msi|msix|msixbundle|msp|pif|ps1|psc1|psm1|reg|scf|scr|sct|search-ms|settingcontent-ms|theme|themepack|url|vbe|vbs|vhd|vhdx|ws|wsc|wsf|wsh|xll)$/i;
-/** Where a desktop shortcut goes: an app, a folder, an https:// page, or a page of CrackedUI itself. Nothing else. */
+/** Where a desktop shortcut goes: an app, a folder, an https:// page, or a page of QloudUI itself. Nothing else. */
 export const ShortcutTarget = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("app"), value: PinnedApp.shape.path }),
   z.strictObject({ kind: z.literal("folder"), value: z.string().max(260).regex(/^[a-z]:\\([^<>"|?*:\u0000-\u001f]*[^<>"|?*:\u0000-\u001f .])?$/i, "a full path to a folder, like C:\\Users")
@@ -398,14 +398,14 @@ const newer = (a: string, b: string) => {
   return false;
 };
 
-/** Read leniently first, so an old app says "update CrackedUI" instead of a confusing "unknown key". */
+/** Read leniently first, so an old app says "update QloudUI" instead of a confusing "unknown key". */
 function header(raw: unknown): string | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "file: not a theme (expected a JSON object)";
   const h = raw as { format?: unknown; schemaVersion?: unknown; compatibility?: { minimumAppVersion?: unknown } };
-  if (h.format !== "crackedui.theme") return 'format: not a CrackedUI theme (expected "crackedui.theme")';
-  if (typeof h.schemaVersion === "number" && h.schemaVersion > SCHEMA_VERSION) return `schemaVersion: made for a newer CrackedUI (theme format ${h.schemaVersion}). Update CrackedUI to open it.`;
+  if (h.format !== "crackedui.theme") return 'format: not a QloudUI theme (expected "crackedui.theme")';
+  if (typeof h.schemaVersion === "number" && h.schemaVersion > SCHEMA_VERSION) return `schemaVersion: made for a newer QloudUI (theme format ${h.schemaVersion}). Update QloudUI to open it.`;
   const need = h.compatibility && typeof h.compatibility === "object" ? h.compatibility.minimumAppVersion : undefined;
-  if (typeof need === "string" && /^\d+\.\d+\.\d+$/.test(need) && newer(need, APP_VERSION)) return `compatibility.minimumAppVersion: needs CrackedUI ${need} or newer (this is ${APP_VERSION})`;
+  if (typeof need === "string" && /^\d+\.\d+\.\d+$/.test(need) && newer(need, APP_VERSION)) return `compatibility.minimumAppVersion: needs QloudUI ${need} or newer (this is ${APP_VERSION})`;
   return null;
 }
 

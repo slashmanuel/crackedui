@@ -78,7 +78,7 @@ describe("How to use", () => {
     await open();
     let card = screen.getByRole("heading", { name: "What needs an account" }).closest("section")!;
     expect(within(card).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["No account", "Free account", "Cloudy Premium"]);
-    expect(card.textContent).toContain("Accounts, the Marketplace and Profile open when the CrackedUI server is switched on");
+    expect(card.textContent).toContain("Accounts, the Marketplace and Profile open when the QloudUI server is switched on");
     expect(within(card).queryByText("You")).toBeNull(); // no server: no one is anywhere yet
     expect(within(card).getByText(/it isn't open yet/)).toBeTruthy(); // Premium never sounds open
     cleanup();

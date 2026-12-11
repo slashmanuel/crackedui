@@ -8,8 +8,8 @@
   IgnorableNamespaces="uap rescap desktop6">
   <Identity Name="CrackedUI.Desktop" Publisher="CN=CrackedUI Test" Version="$VERSION$" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>CrackedUI</DisplayName>
-    <PublisherDisplayName>CrackedUI</PublisherDisplayName>
+    <DisplayName>QloudUI</DisplayName>
+    <PublisherDisplayName>QloudUI</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <!-- the app sets the real wallpaper, light or dark and accent, so it writes to the user's real settings and files, not a private copy -->
     <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
@@ -23,12 +23,12 @@
   </Resources>
   <Applications>
     <Application Id="CrackedUI" Executable="crackedui-desktop.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="CrackedUI" Description="Themes for your whole desktop" BackgroundColor="transparent"
+      <uap:VisualElements DisplayName="QloudUI" Description="Themes for your whole desktop" BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="crackedui">
-            <uap:DisplayName>CrackedUI theme</uap:DisplayName>
+            <uap:DisplayName>QloudUI theme</uap:DisplayName>
             <uap:SupportedFileTypes><uap:FileType>.crackedui</uap:FileType></uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>

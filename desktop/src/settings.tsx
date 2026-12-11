@@ -206,7 +206,7 @@ export function SettingsPage() {
             <Card title="Effects"><Effects /></Card>
             <Card title="Click sounds"><ClickSounds /></Card>
             <Card title="Your data"><YourData /></Card>
-            <Card title="About CrackedUI"><About /></Card>
+            <Card title="About QloudUI"><About /></Card>
           </div>
           <Card title="Keyboard shortcuts">
             <ShortcutList />

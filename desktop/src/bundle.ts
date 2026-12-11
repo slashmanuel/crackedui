@@ -110,12 +110,12 @@ export type Read = { ok: true; theme: Theme; themeBytes: Bytes; files: { asset: 
 export async function readBundle(b: Bytes): Promise<Read> {
   if (b.length > MAX_BUNDLE) return { ok: false, say: `is ${mb(b.length)}. A theme with its files can be up to ${mb(MAX_BUNDLE)}` };
   const all = entries(b);
-  if (typeof all === "string") return { ok: false, say: all === "damaged" ? "is damaged, or isn't a CrackedUI theme" : all };
+  if (typeof all === "string") return { ok: false, say: all === "damaged" ? "is damaged, or isn't a QloudUI theme" : all };
   // each entry is held to the size it claims, so capping the claims caps what unpacking can take in memory
   const unpacked = all.reduce((n, e) => n + e.size, 0);
   if (unpacked > MAX_BUNDLE) return { ok: false, say: `would unpack to ${mb(unpacked)}. A theme with its files can be up to ${mb(MAX_BUNDLE)}` };
   const json = all.find((e) => e.name === "theme.json");
-  if (!json) return { ok: false, say: "has no theme.json inside, so it isn't a CrackedUI theme" };
+  if (!json) return { ok: false, say: "has no theme.json inside, so it isn't a QloudUI theme" };
   if (json.size > MAX_THEME_BYTES) return { ok: false, say: "has a theme.json larger than 256 KB" };
   const themeBytes = await unpack(json);
   if (!themeBytes) return { ok: false, say: "has a damaged theme.json" };
@@ -213,11 +213,11 @@ export async function exportTheme(theme: Theme): Promise<string> {
   const p = await packTheme(theme), { t, files: packed, mine, lost } = p;
   const left = (mine ? ` ${mine} pinned app${mine === 1 ? "" : "s"} in your user folder ${mine === 1 ? "was" : "were"} left out, because ${mine === 1 ? "its path shows" : "their paths show"} your Windows user name.` : "")
     + (lost.length ? ` ${list(lost)} ${lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme was exported without ${lost.length === 1 ? "it" : "them"}.` : "");
-  if (!packed.length) { exportFile(t); return `Exported ${t.metadata.id}.crackedui.json. Send it to anyone with CrackedUI.${left}`; }
+  if (!packed.length) { exportFile(t); return `Exported ${t.metadata.id}.crackedui.json. Send it to anyone with QloudUI.${left}`; }
   if (p.total > MAX_BUNDLE) return `${t.metadata.name} with its files comes to ${mb(p.total)}. A theme file can carry up to ${mb(MAX_BUNDLE)}, so use smaller pictures and export again.`;
   const zip = zipOf(p);
   download(new Blob([zip], { type: "application/octet-stream" }), `${t.metadata.id}.crackedui`);
-  return `Exported ${t.metadata.id}.crackedui with its ${packed.length === 1 ? "file" : `${packed.length} files`}. Send it to anyone with CrackedUI.${left}`;
+  return `Exported ${t.metadata.id}.crackedui with its ${packed.length === 1 ? "file" : `${packed.length} files`}. Send it to anyone with QloudUI.${left}`;
 }
 
 /** Import a bundle: check everything, keep its files through the usual checks, then add the theme. Returns what to say. */

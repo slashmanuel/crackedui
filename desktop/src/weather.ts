@@ -6,7 +6,7 @@ import { create } from "zustand";
  * Live weather from Open-Meteo (open-meteo.com): free, no account, no key. Two calls leave this computer: the city name
  * you type, to find it, and that city's coordinates, to get its forecast. The city is kept here only, never written into
  * a theme file, so sharing a theme never shares where you live.
- * Open-Meteo's free service is for non-commercial use (open-meteo.com/en/terms); a paid CrackedUI needs their commercial plan.
+ * Open-Meteo's free service is for non-commercial use (open-meteo.com/en/terms); a paid QloudUI needs their commercial plan.
  */
 const Place = z.object({ name: z.string().min(1).max(80), country: z.string().max(80).optional(), region: z.string().max(80).optional(), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) });
 export type Place = z.infer<typeof Place>;

@@ -96,7 +96,7 @@ describe("Apply to my PC, its own page", () => {
     await at("/apply", "Apply to my PC");
     expect(within(screen.getByRole("heading", { level: 1 }).closest("header")!).queryByRole("link", { name: "Apply to my PC" })).toBeNull(); // not on its own page
     expect(screen.getByText("#0a7cff")).toBeTruthy();
-    expect(screen.getByText("Needs the CrackedUI app, so it stays as it is")).toBeTruthy(); // a Windows theme file has no lock screen
+    expect(screen.getByText("Needs the QloudUI app, so it stays as it is")).toBeTruthy(); // a Windows theme file has no lock screen
     const steps = within(screen.getByRole("list", { name: "How it reaches Windows" })).getAllByRole("listitem");
     expect(steps.map((s) => s.textContent)).toEqual(["1Download the theme file", "2Open it from your downloads", "3Windows switches to your theme"]);
     fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
@@ -134,7 +134,7 @@ describe("Apply on a Mac", () => {
     expect(click).toHaveBeenCalledOnce();
     expect(tauri.calls).toEqual([]); // nothing native on a Mac yet
     expect(screen.getByText(/set it to Fill Screen$/)).toBeTruthy();
-    expect(document.title).toBe("Apply to my Mac · CrackedUI");
+    expect(document.title).toBe("Apply to my Mac · QloudUI");
     click.mockRestore();
     (await import("./computer")).useComputer.getState().set("windows");
   });
@@ -220,12 +220,12 @@ describe("Apply to my PC, the dock", () => {
     const { ThemeSchema } = await import("./schema/theme");
     (await import("./theme-state")).useDraft.getState().edit((d) => { Object.assign(d, ThemeSchema.parse(structuredClone(every))); });
     await at("/apply", "Apply to my PC");
-    expect(await screen.findByText("Alt + Space finds the apps in your Start menu. While CrackedUI is open, it stops opening a window's menu")).toBeTruthy();
+    expect(await screen.findByText("Alt + Space finds the apps in your Start menu. While QloudUI is open, it stops opening a window's menu")).toBeTruthy();
   });
 
   it("on the website, the dock needs the app", async () => {
     await at("/apply", "Apply to my PC");
-    expect(screen.getAllByText("Needs the CrackedUI app")).toHaveLength(4); // the dock, island, clock and widgets, launcher
+    expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(4); // the dock, island, clock and widgets, launcher
   });
 });
 
@@ -264,7 +264,7 @@ describe("Apply to my PC, where an opened theme file lands", () => {
     expect(await screen.findByRole("heading", { name: "Midnight City" })).toBeTruthy(); // stays set aside on the way back
   });
 
-  it("refuses a file that isn't a CrackedUI theme, and changes nothing", async () => {
+  it("refuses a file that isn't a QloudUI theme, and changes nothing", async () => {
     tauri.app = true; tauri.opened = ["evil.crackedui", Array.from(new TextEncoder().encode("MZ not a theme"))];
     await at("/apply", "Apply to my PC");
     expect(await screen.findByText("evil.crackedui can't be applied")).toBeTruthy();
@@ -275,10 +275,10 @@ describe("Apply to my PC, where an opened theme file lands", () => {
   });
 
   it("says why when the app refuses to read the file, instead of showing nothing", async () => {
-    tauri.app = true; tauri.refuse = "the theme file is too big to be a CrackedUI theme";
+    tauri.app = true; tauri.refuse = "the theme file is too big to be a QloudUI theme";
     await at("/apply", "Apply to my PC");
     expect(await screen.findByText("The theme file can't be applied")).toBeTruthy();
-    expect(screen.getByText(/couldn't be opened: the theme file is too big to be a CrackedUI theme/)).toBeTruthy();
+    expect(screen.getByText(/couldn't be opened: the theme file is too big to be a QloudUI theme/)).toBeTruthy();
   });
 
   it("a second theme file opened while the app runs comes to this page and replaces the first", async () => {

@@ -59,7 +59,7 @@ export function KeyPanel() {
           <button className="btn btn-primary">Save</button>
           {key && <button type="button" onClick={() => { forgetKey(); setDraft(""); setNote("Key forgotten. The cloud is back to the built-in helper."); }} className="btn btn-secondary">Forget key</button>}
         </div>
-        <p className="text-[12px] text-ink-3">Kept only while CrackedUI is open, never saved to a file. It goes only to Anthropic, and every message is billed to this key.</p>
+        <p className="text-[12px] text-ink-3">Kept only while QloudUI is open, never saved to a file. It goes only to Anthropic, and every message is billed to this key.</p>
       </form>
     </details>
   );

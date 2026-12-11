@@ -2,7 +2,7 @@
 //! the page's storage. One credential holds at most 2,560 bytes and a session can be bigger, so a session is kept in numbered
 //! pieces: `CrackedUI/<key>/0`, `/1`, … with `/n` holding how many. Only Supabase's own session keys are accepted.
 
-const SERVICE: &str = "CrackedUI";
+const SERVICE: &str = "CrackedUI"; // keeps the old brand name: renaming it would lose every saved sign-in
 const CHUNK: usize = 2048; // under CRED_MAX_CREDENTIAL_BLOB_SIZE (2,560 bytes)
 const MAX: usize = 64 * 1024; // a session is a few kilobytes; anything far bigger isn't one
 

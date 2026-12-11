@@ -20,7 +20,7 @@ export function EdgeShellCard({ t, edit, bare }: { t: Theme; edit: Edit; bare?: 
   return (
     <Box title="Edge shell" bare={bare}>
       <Row label="Edge shell" hint="A frame round the screen, a side bar and a dashboard"><Switch label="Edge shell" checked={on} onChange={(v) => edit((d) => { setEdgeShell(d, v); })} describedBy="edge-why" /></Row>
-      {!on && <p id="edge-why" className="pt-3 text-[12px] text-ink-3">It starts in this theme's colours. Older versions of CrackedUI can't open a theme that uses it.</p>}
+      {!on && <p id="edge-why" className="pt-3 text-[12px] text-ink-3">It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it.</p>}
       {on && <>
         {t.edge && <Row label="Frame" hint={`${t.edge.thickness} px`}>
           <Slider label="Frame thickness" min={2} max={24} step={1} value={t.edge.thickness} onChange={(v, m) => edit((d) => { d.edge!.thickness = v; clearRail(d); }, m)} className="w-40" />

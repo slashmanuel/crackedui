@@ -14,7 +14,7 @@ export function diagnostics(o: { version: string; sys: SystemInfo | null; mode: 
   const pins = s.pins, files = t.assets.reduce<Record<string, number>>((n, a) => ({ ...n, [a.kind]: (n[a.kind] ?? 0) + 1 }), {});
   const fromLibrary = library.some((x) => x.id === t.metadata.id), edited = JSON.stringify(t) !== JSON.stringify(templateById(o.baseId));
   return [
-    `CrackedUI ${o.version}`,
+    `QloudUI ${o.version}`,
     `Running in: ${o.sys ? `${o.sys.os} ${o.sys.arch}, WebView ${o.sys.webview}` : "browser preview"}`,
     `Appearance: ${o.mode}`,
     ...(o.screen ? [`Window: ${o.screen.w} x ${o.screen.h}, scale ${o.screen.scale}`] : []),

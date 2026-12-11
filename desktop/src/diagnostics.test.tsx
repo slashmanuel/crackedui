@@ -32,7 +32,7 @@ describe("copy diagnostics", () => {
     const text = diagnostics({ version: "0.1.0", sys: { os: "Windows 11", arch: "x86_64", webview: "131.0", app: "0.1.0" }, mode: "dark", draft: t, baseId: "midnight-city",
       library: [{ id: t.metadata.id, baseId: "midnight-city", savedAt: 1, theme: t, versions: [{ savedAt: 0, theme: t }] }], screen: { w: 1280, h: 800, scale: 1.25 } });
     for (const s of SECRETS) expect(text).not.toContain(s);
-    expect(text).toContain("CrackedUI 0.1.0");
+    expect(text).toContain("QloudUI 0.1.0");
     expect(text).toContain("Running in: Windows 11 x86_64, WebView 131.0");
     expect(text).toContain("Theme: a saved theme, started from Midnight City");
     expect(text).toContain("Theme check: passes");
@@ -70,6 +70,6 @@ describe("copy diagnostics", () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />);
     fireEvent.click(await screen.findByRole("button", { name: "Copy diagnostics" }));
     await waitFor(() => expect(screen.getByText("Couldn't copy. Select the text below and copy it.")).toBeTruthy());
-    expect(screen.getByLabelText("Diagnostics text").textContent).toContain("CrackedUI");
+    expect(screen.getByLabelText("Diagnostics text").textContent).toContain("QloudUI");
   });
 });

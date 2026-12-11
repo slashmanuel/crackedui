@@ -22,8 +22,8 @@ describe("a broken theme file, said in plain words", () => {
     ["", "It's empty. Nothing in it was run."],
     ["﻿{}", "It starts with a hidden mark some editors add (a byte-order mark), which a theme file can't have. Save it as UTF-8 without one. Nothing in it was run."],
     ['{"a":1,"a":2}', "It gives the same setting twice, so which one counts isn't clear. Nothing in it was run."],
-    ['{"format":"other"}', "It isn't a CrackedUI theme. Nothing in it was run."],
-    ["[1]", "It isn't a CrackedUI theme. Nothing in it was run."],
+    ['{"format":"other"}', "It isn't a QloudUI theme. Nothing in it was run."],
+    ["[1]", "It isn't a QloudUI theme. Nothing in it was run."],
   ])("%s", (text, said) => {
     const r = checkImported(enc(text));
     expect(!r.ok && r.say).toBe(said);
@@ -39,9 +39,9 @@ describe("a broken theme file, said in plain words", () => {
     expect(checkImported(new Uint8Array([0x7b, 0xff, 0x7d]))).toEqual({ ok: false, say: "Its text isn't saved as UTF-8, the only kind a theme file can be. Nothing in it was run." });
   });
 
-  it("a theme made for a newer CrackedUI says to update", () => {
-    expect(plainProblems(["schemaVersion: made for a newer CrackedUI (theme format 9). Update CrackedUI to open it."])).toBe("It was made for a newer CrackedUI. Update CrackedUI to open it.");
-    expect(plainProblems(["compatibility.minimumAppVersion: needs CrackedUI 9.0.0 or newer (this is 0.1.0)"])).toBe("It needs CrackedUI 9.0.0 or newer. Update CrackedUI to open it.");
+  it("a theme made for a newer QloudUI says to update", () => {
+    expect(plainProblems(["schemaVersion: made for a newer QloudUI (theme format 9). Update QloudUI to open it."])).toBe("It was made for a newer QloudUI. Update QloudUI to open it.");
+    expect(plainProblems(["compatibility.minimumAppVersion: needs QloudUI 9.0.0 or newer (this is 0.1.0)"])).toBe("It needs QloudUI 9.0.0 or newer. Update QloudUI to open it.");
   });
 });
 

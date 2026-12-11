@@ -43,7 +43,7 @@ export function PremiumSheet({ onBack }: { onBack?: () => void }) {
       <p className="text-[12px] text-ink-3">Everything else, the chat included, stays free and works without an account.</p>
       <ol className="space-y-3">
         <Step n={1} done={s !== "guest"} title="Create a free account">
-          {!server ? "Accounts open when the CrackedUI server is switched on."
+          {!server ? "Accounts open when the QloudUI server is switched on."
             : s === "guest" ? <>Sign in with a code sent to your email, no password. <Link to="/profile" className="font-medium text-accent underline-offset-2 hover:underline">Create an account or sign in</Link></>
             : `Signed in as ${me?.name || me?.email}.`}
         </Step>

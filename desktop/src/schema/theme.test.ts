@@ -70,7 +70,7 @@ describe("theme contract v1", () => {
 
   it("explains a theme that is too new instead of listing unknown keys", () => {
     const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 8, somethingNew: true };
-    expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer CrackedUI/)] });
+    expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer QloudUI/)] });
   });
 
   it("reads macos as a format 5 platform, and keeps a Windows-only theme at its own format", () => {

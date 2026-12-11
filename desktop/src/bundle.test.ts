@@ -132,8 +132,8 @@ describe("reading a theme bundle", () => {
   });
 
   it("refuses something that isn't a zip theme", async () => {
-    expect(await refused(enc("PK\x03\x04 not really"))).toBe("is damaged, or isn't a CrackedUI theme");
-    expect(await refused(writeZip([{ name: "readme.txt", data: enc("hi") }]))).toBe("has no theme.json inside, so it isn't a CrackedUI theme");
+    expect(await refused(enc("PK\x03\x04 not really"))).toBe("is damaged, or isn't a QloudUI theme");
+    expect(await refused(writeZip([{ name: "readme.txt", data: enc("hi") }]))).toBe("has no theme.json inside, so it isn't a QloudUI theme");
   });
 });
 

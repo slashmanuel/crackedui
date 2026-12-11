@@ -41,7 +41,7 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
     ]);
     if (profile.error || themes.error || premium.error) return reply({ error: "Couldn't read your data." }, 500);
     return reply({
-      about: "Everything CrackedUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
+      about: "Everything QloudUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
       exported_at: new Date().toISOString(),
       account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
         sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null })) },

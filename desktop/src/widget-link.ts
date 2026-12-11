@@ -43,7 +43,7 @@ export function readWidget(text: string): Got {
   const r = WidgetFile.safeParse(json);
   if (r.success) return { ok: true, file: r.data };
   const h = json as { format?: unknown };
-  if (h?.format !== "crackedui.widget") return { ok: false, why: "That isn't a CrackedUI widget file." };
+  if (h?.format !== "crackedui.widget") return { ok: false, why: "That isn't a QloudUI widget file." };
   // said by part, not in the checker's words ("widget.style.radius: Too big"), which name nothing a person can act on
   const part = (p: PropertyKey[]) => p[0] === "name" || p[0] === "author" ? "its name" : p[1] === "style" ? "its colours, corners or font"
     : p[1] === "props" ? "the widget's own settings" : "the file's top level";

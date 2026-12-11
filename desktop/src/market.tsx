@@ -8,10 +8,10 @@ import { connected, fileUrl, install, listThemes, publish, takeDown, useCommunit
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
-/** Said when this copy of CrackedUI has no server address: the page explains, and nothing else changes. */
+/** Said when this copy of QloudUI has no server address: the page explains, and nothing else changes. */
 export const NotConnected = () => (
   <Empty icon={Store} title="The community isn't reachable from this copy">
-    This copy of CrackedUI isn't set up with its server's address, so it can't show or publish themes. Everything else works as usual.
+    This copy of QloudUI isn't set up with its server's address, so it can't show or publish themes. Everything else works as usual.
   </Empty>
 );
 

@@ -100,7 +100,7 @@ describe("pinning apps to the dock", () => {
   it("in the browser, says pinning needs the desktop app", () => {
     tauri = false;
     render(<Host />);
-    expect(screen.getByText(/Pinning apps needs the CrackedUI desktop app/)).toBeTruthy();
+    expect(screen.getByText(/Pinning apps needs the QloudUI desktop app/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add an app" })).toBeNull();
   });
 });

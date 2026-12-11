@@ -206,9 +206,9 @@ function islandWords(t: Theme) {
 function launcherWords(t: Theme) {
   const l = t.components.find((c) => c.type === "launcher");
   if (l?.type !== "launcher") return "This theme has none";
-  // the key is taken from every app while CrackedUI is open: say what that costs
+  // the key is taken from every app while QloudUI is open: say what that costs
   const loses = { "alt+space": "opening a window's menu", "ctrl+space": "what it does in your other apps", "ctrl+alt+space": "", "win+shift+space": "switching back to your last keyboard language" }[l.props.hotkey];
-  return `${HOTKEY[l.props.hotkey]} finds the apps in your Start menu${l.props.webSearch ? " and searches the web with Bing" : ""}${loses ? `. While CrackedUI is open, it stops ${loses}` : ""}`;
+  return `${HOTKEY[l.props.hotkey]} finds the apps in your Start menu${l.props.webSearch ? " and searches the web with Bing" : ""}${loses ? `. While QloudUI is open, it stops ${loses}` : ""}`;
 }
 
 /** What the clock and widgets row says. */
@@ -355,13 +355,13 @@ export function ApplyHerePage() {
                 {row(thumb(wallOf(t)), "Wallpaper", `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
                 {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t), file ? undefined : modeOffer(t))}
                 {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is", file ? undefined : accentOffer(t))}
-                {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the CrackedUI app, so it stays as it is")}
-                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the CrackedUI app" : dockWords(t, !!file))}
-                {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the CrackedUI app" : islandWords(t))}
-                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the CrackedUI app" : deskWords(t))}
-                {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the CrackedUI app" : launcherWords(t))}
+                {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the QloudUI app, so it stays as it is")}
+                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the QloudUI app" : dockWords(t, !!file))}
+                {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the QloudUI app" : islandWords(t))}
+                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : deskWords(t))}
+                {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while CrackedUI is open." : "These need the CrackedUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
+              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while QloudUI is open." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
@@ -383,7 +383,7 @@ export function ApplyHerePage() {
               {app && canUndo && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes away what CrackedUI drew on your screen.</span>
+                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes away what QloudUI drew on your screen.</span>
                 </div>
               )}
             </section>

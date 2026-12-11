@@ -129,7 +129,7 @@ function MacToo({ t }: { t: Theme }) {
         <input type="checkbox" checked={on} onChange={(e) => flip(e.target.checked)} aria-describedby="mac-too-why" className="size-4 accent-[var(--accent)]" />
         Made for a Mac too
       </label>
-      <p id="mac-too-why" className="mt-0.5 text-[12px] text-ink-3">The file says so to anyone who opens it. Versions of CrackedUI older than this one can't open a theme marked this way.</p>
+      <p id="mac-too-why" className="mt-0.5 text-[12px] text-ink-3">The file says so to anyone who opens it. Versions of QloudUI older than this one can't open a theme marked this way.</p>
     </div>
   );
 }

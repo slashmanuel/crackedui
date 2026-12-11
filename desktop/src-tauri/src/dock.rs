@@ -1,6 +1,6 @@
 //! The dock, the helper's first part of its own (docs/plans/native-apply.md, order of work, step 2).
 //! A small see-through window that stays on top, drawn by the app's own page (src/dock-window.tsx) where the theme puts the
-//! dock, inside the part of the main screen the Windows taskbar leaves free. It shows while CrackedUI runs.
+//! dock, inside the part of the main screen the Windows taskbar leaves free. It shows while QloudUI runs.
 //! The dock window can do one thing: open a pinned app, picked by its place in the list the main window handed over on Apply.
 //! Pins from a theme file someone else made never get here: imports leave them out (src/import-review.ts, src/apply-here.tsx).
 
@@ -126,7 +126,7 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
         return w.show().map_err(|e| e.to_string());
     }
     let w = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
-        .title(format!("CrackedUI {label}"))
+        .title(format!("QloudUI {label}"))
         .transparent(true)
         .decorations(false)
         .shadow(false)

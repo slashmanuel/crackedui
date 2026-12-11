@@ -12,7 +12,7 @@ import { connected } from "./community";
 import { Key } from "./shortcuts";
 
 /*
- * How to use CrackedUI: a first-theme walk-through, the keys that work everywhere, what the reach labels mean,
+ * How to use QloudUI: a first-theme walk-through, the keys that work everywhere, what the reach labels mean,
  * and one line on how to use every page. Names and icons come from MODULES, so a renamed page stays right here.
  * HOW must hold a line for every page that is built: guide.test.tsx fails when a new page has none.
  */
@@ -22,7 +22,7 @@ export const HOW: Record<string, string> = {
   studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages.",
   ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Cloudy Premium.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
-  shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of CrackedUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them comes with the desktop app. App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
+  shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them comes with the desktop app. App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
   taskbar: "A taskbar the app draws: its edge, height, icons and colours. The Windows taskbar stays as it is.",
   dock: "Where the dock sits, its icon size and gap from the edge, auto-hide and colours.",
   launcher: "The key that will open the search box, its size, how many results it lists and its colours. The preview shows it open, and searching comes with the desktop app.",
@@ -34,10 +34,10 @@ export const HOW: Record<string, string> = {
   windows: "The border colour and corners of the app's own windows. Other apps keep their usual look.",
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
   wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files.",
-  system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them. Apply to my PC puts the wallpaper, light or dark and the accent on Windows; the lock screen needs the CrackedUI app. Save for Windows downloads the same kind of file for another PC.",
+  system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them. Apply to my PC puts the wallpaper, light or dark and the accent on Windows; the lock screen needs the QloudUI app. Save for Windows downloads the same kind of file for another PC.",
   market: "Anyone can browse the newest themes people published and install any of them; each goes through the same checks as a file you open. Publishing the theme you're editing needs a free account, and it goes without its pinned apps.",
   profile: "Sign in with a code sent to your email, pick the name people see, and find the themes you've published. Anyone can open your profile from a Marketplace card.",
-  apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the CrackedUI app applies it at once and keeps your old look so you can put it back.",
+  apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the QloudUI app applies it at once and keeps your old look so you can put it back.",
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Windows font.",
   sounds: "Add .wav files, then pick one for each moment: a click, a panel opening or closing, a notification.",
   widgets: "Pick a kind, such as Clock, Weather or Note, then one of its looks, and the widget appears in the preview. From a link adds a widget someone shared.",
@@ -257,7 +257,7 @@ function Accounts() {
   const standing = useStanding(), online = connected();
   return (
     <Card title="What needs an account">
-      <p className="mb-3 max-w-[68ch] text-[13px] text-ink-2">{online ? "Browsing the Marketplace never needs one." : "Accounts, the Marketplace and Profile open when the CrackedUI server is switched on. Everything else works without an account."}</p>
+      <p className="mb-3 max-w-[68ch] text-[13px] text-ink-2">{online ? "Browsing the Marketplace never needs one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
       <ul className="grid gap-3 @2xl:grid-cols-3">
         {TIERS.map((t) => {
           const here = online && t.id === standing;

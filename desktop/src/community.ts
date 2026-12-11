@@ -6,7 +6,7 @@ import { pictureUrl } from "./pictures";
 import type { Theme } from "./schema/theme";
 
 /*
- * The Marketplace and Profile, on CrackedUI's server (Supabase in Frankfurt; supabase/migrations holds its tables and rules).
+ * The Marketplace and Profile, on QloudUI's server (Supabase in Frankfurt; supabase/migrations holds its tables and rules).
  * Anyone can look without an account. Signing in takes a 6-digit code sent by email, so there's no password to keep or leak.
  * Publishing leaves out pinned apps and draws each picture again, which drops where a phone took it (bundle.ts, packTheme).
  * Installing goes through the same checks as opening any stranger's file. Premium is set on the server alone; the app only reads it.
@@ -14,7 +14,7 @@ import type { Theme } from "./schema/theme";
 export const PUBLISH_MAX = 33_554_432; // the bucket's own limit, in the migration
 const SERVER = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
 const env = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefined, key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined });
-/** Whether this copy of CrackedUI knows where its server is. Without it, the rest of the app works as before. */
+/** Whether this copy of QloudUI knows where its server is. Without it, the rest of the app works as before. */
 export const connected = () => { const { url, key } = env(); return !!url && !!key && SERVER.test(url); };
 
 export type Me = { id: string; email: string; name: string | null; premium: boolean };
@@ -64,7 +64,7 @@ async function load(user: User | null) {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const OFFLINE = "CrackedUI's server didn't answer. Check your connection and try again.";
+const OFFLINE = "QloudUI's server didn't answer. Check your connection and try again.";
 /** Send a sign-in code. Returns what to say, and whether it went. */
 export async function sendCode(email: string): Promise<{ ok: boolean; say: string }> {
   const e = email.trim();

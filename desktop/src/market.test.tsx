@@ -103,7 +103,7 @@ describe("Cloudy Premium and the account", () => {
     send("draw me an icon");
     expect(screen.getAllByText(/will be Cloudy Premium, and it isn't open yet\. Everything else here works without an account\./)[0]).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch to Cloudy Premium" }));
-    expect(screen.getByText("Accounts open when the CrackedUI server is switched on.")).toBeTruthy();
+    expect(screen.getByText("Accounts open when the QloudUI server is switched on.")).toBeTruthy();
   });
 
   it("posting points to an account; the Marketplace link opens it", async () => {

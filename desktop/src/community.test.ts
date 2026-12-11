@@ -13,7 +13,7 @@ beforeEach(() => {
   calls = []; reply = () => undefined;
   vi.stubEnv("VITE_SUPABASE_URL", URL_);
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  // a stand-in for CrackedUI's server: it records each request, and answers what the test asks or a plain empty yes
+  // a stand-in for QloudUI's server: it records each request, and answers what the test asks or a plain empty yes
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input), method = init?.method ?? "GET";
     let body: unknown = init?.body;

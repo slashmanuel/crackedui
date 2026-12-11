@@ -4,7 +4,7 @@ import { px } from "./frame";
 
 /*
  * How a Mac draws its own parts, for previews drawn as on a Mac. Apple's menu bar and Dock stay on a Mac, so they're drawn
- * the way macOS draws them, not in the theme's colours: what changes is what CrackedUI can change (the Dock's place and size,
+ * the way macOS draws them, not in the theme's colours: what changes is what QloudUI can change (the Dock's place and size,
  * the wallpaper, widgets, its own bar under the menu bar). No Apple logo or app icons: a plain mark and plain shapes.
  */
 export const MENU_H = 24; // the menu bar's height on a 1280 px wide screen, as macOS draws it
