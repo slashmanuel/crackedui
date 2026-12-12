@@ -5,7 +5,7 @@ import {
   PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
   Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, SlidersHorizontal, Store, Type,
-  UserRound, Volume2, Gauge, SunMoon, MonitorUp, History,
+  UserRound, Volume2, Gauge, SunMoon, MonitorUp, History, Shuffle,
 } from "lucide-react";
 
 /** How a module reaches the real desktop. Shown next to every setting so nobody is told Windows changed when it didn't. */
@@ -49,6 +49,7 @@ export const MODULES: Module[] = [
   { id: "past", name: "Desktops you loved", icon: History, section: "Home", reach: "native", milestone: 4, about: "The desktops you made yours before. Bring one back in a click, or return to the look you started with." },
   { id: "studio", name: "Studio", icon: Brush, section: "Create", reach: "preview", milestone: 3, about: "One canvas to edit a whole theme: pick a part of the desktop, change it in the inspector, see it live. Every change can be undone." },
   { id: "customize", name: "Quick edit", icon: SlidersHorizontal, section: "Create", reach: "preview", milestone: 2, about: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview." },
+  { id: "mix", name: "Mix and match", icon: Shuffle, section: "Create", reach: "preview", milestone: 4, about: "Take the wallpaper from one template, the colours from another and the dock from a third. Colours can follow the wallpaper, so the mix still fits together." },
   { id: "ai", name: "Qloudy Agent", icon: MessageSquareText, section: "Create", reach: "app", milestone: 6, about: "Chat with the cloud to change your theme or find any page. It runs on this computer and needs no account. Qloudy Premium adds AI that makes new wallpapers, icons and themes. Every message can be undone." },
   { id: "desktop", name: "Desktop", icon: MonitorCog, section: "Parts", reach: "platform", milestone: 3, about: "Icon grid, spacing and overlays on top of the wallpaper." },
   { id: "taskbar", name: "Taskbar", icon: PanelBottom, section: "Parts", reach: "platform", milestone: 5, about: "A taskbar the app draws itself, with its position, size, glass and items. Windows offers only a few supported taskbar options, such as auto-hide and alignment. Changing the real taskbar would mean modifying Windows itself, which this app won't do.", mac: { about: "A bar the app draws itself under Apple's menu bar, with its size, glass and items. Apple's menu bar stays as it is." } },

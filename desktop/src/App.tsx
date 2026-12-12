@@ -341,6 +341,7 @@ export const routes = [
       { path: "guide", ...page(() => import("./guide").then((m) => m.GuidePage)) },
       { path: "settings", ...page(() => import("./settings").then((m) => m.SettingsPage)) },
       { path: "customize", ...page(() => import("./customize").then((m) => m.QuickCustomize)) },
+      { path: "mix", ...page(() => import("./mix-page").then((m) => m.MixPage)) },
       { path: "studio", ...page(() => import("./studio").then((m) => m.Studio)) },
       { path: "themes", ...page(() => import("./themes").then((m) => m.ThemesPage)) },
       { path: "devtools", ...page(() => import("./devtools").then((m) => m.DevTools)) },

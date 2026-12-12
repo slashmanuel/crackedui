@@ -39,6 +39,7 @@ export const HOW: Record<string, string> = {
   profile: "Sign in with a code sent to your email, pick the name people see, and find the themes you've published. Anyone can open your profile from a Marketplace card.",
   apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the QloudUI app applies it at once and keeps your old look so you can put it back.",
   past: "Shows up once you apply a theme. Lists the 3 themes you applied before the one on your desktop, each with Switch back, and your own look from before QloudUI.",
+  mix: "Pick a template for each row: wallpaper, colours, font, dock and clock. The preview shows the mix as you go. Use this mix makes it your theme; Surprise me picks for you.",
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Windows font.",
   sounds: "Add .wav files, then pick one for each moment: a click, a panel opening or closing, a notification.",
   widgets: "Pick a kind, such as Clock, Weather or Note, then one of its looks, and the widget appears in the preview. From a link adds a widget someone shared.",
