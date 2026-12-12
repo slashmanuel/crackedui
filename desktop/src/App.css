@@ -503,7 +503,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 /* the muted primary on the welcome screen stays muted in light too: no lit rim, glow or text shadow */
 [data-theme="light"] .welcome ~ section .btn-primary, [data-theme="light"] .welcome ~ section .btn-primary:hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }
 
-/* Cloudy Premium's row: a hint of its coral and gold cloud, quieter than a button */
+/* Qloudy Premium's row: a hint of its coral and gold cloud, quieter than a button */
 .premium-entry { background: linear-gradient(100deg, color-mix(in oklab, #ff8f9c 14%, var(--color-surface-2)), color-mix(in oklab, #ffc75e 12%, var(--color-surface-2)));
   border: 1px solid var(--color-line); transition: border-color 150ms ease-out; }
 @media (hover: hover) and (pointer: fine) { .premium-entry:hover { border-color: color-mix(in oklab, #ff8f9c 50%, var(--color-line)); } }

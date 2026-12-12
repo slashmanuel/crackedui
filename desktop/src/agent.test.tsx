@@ -32,7 +32,7 @@ const openPage = async () => {
   const { createMemoryRouter, RouterProvider } = await import("react-router");
   const { routes } = await import("./App");
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/ai"] })} />);
-  await screen.findByRole("heading", { level: 1, name: "Cloudy Agent" });
+  await screen.findByRole("heading", { level: 1, name: "Qloudy Agent" });
 };
 const say = (text: string) => {
   fireEvent.change(screen.getByLabelText("Describe your desktop"), { target: { value: text } });
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Cloudy Agent with your own Claude key", () => {
+describe("Qloudy Agent with your own Claude key", () => {
   it("turns down something that isn't a key, and keeps a real one in memory only", () => {
     expect(saveKey("hello", "claude-sonnet-5-5")).toMatch(/sk-ant-/);
     expect(useAgent.getState().key).toBeNull();
@@ -60,7 +60,7 @@ describe("Cloudy Agent with your own Claude key", () => {
   it("asks Claude, applies its tool calls as one undo step, and shows what the reply cost", async () => {
     sdk.create = async () => reply([use("apply_template", { template: "arena" }), use("move_dock", { side: "left" }), use("set_accent", { color: "#FF5FA2" }), use("say", { message: "Arena with the dock on the left, in pink." })]);
     await openPage();
-    render(<KeyPanel />); // in Developer tools, for testing; the chat is the Cloudy Agent page's
+    render(<KeyPanel />); // in Developer tools, for testing; the chat is the Qloudy Agent page's
     fireEvent.change(screen.getByLabelText("Claude API key"), { target: { value: KEY } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((screen.getByLabelText("Claude API key") as HTMLInputElement).value).toBe(""); // not left on screen
@@ -147,8 +147,8 @@ describe("what goes to Anthropic, and replies that come back late", () => {
     const { createMemoryRouter, RouterProvider } = await import("react-router");
     const { routes } = await import("./App");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Cloudy Agent chat" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Message Cloudy Agent" }), { target: { value: "arena" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Qloudy Agent chat" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Message Qloudy Agent" }), { target: { value: "arena" } });
     fireEvent.submit(document.querySelector("#cloud-chat form")!);
     await vi.waitFor(() => expect(sdk.calls).toHaveLength(1), { timeout: 3000 });
     fireEvent.click(screen.getByRole("button", { name: "Close chat" }));

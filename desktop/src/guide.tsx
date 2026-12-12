@@ -20,7 +20,7 @@ export const HOW: Record<string, string> = {
   dashboard: "Shows the theme you're working on and the templates to start from. On the template grid, the arrow keys preview a template, Enter tries it full size for 15 seconds and Space or a click switches to it. What's inside lists everything the theme holds.",
   customize: "A fast way to change a template: accent colour, wallpaper, dock and clock, with the preview beside them. Save to library keeps the result.",
   studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages.",
-  ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Cloudy Premium.",
+  ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Qloudy Premium.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
   shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them comes with the desktop app. App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
   taskbar: "A taskbar the app draws: its edge, height, icons and colours. The Windows taskbar stays as it is.",
@@ -223,11 +223,11 @@ function AskTheCloud() {
         <div className="flex items-start gap-4">
           <Cloud className="size-14 shrink-0" />
           <div className="text-[13px] leading-relaxed text-ink-2">
-            <p className="max-w-[60ch]">The cloud in the bottom-right corner is Cloudy Agent. Click it on any page and say what you want in a few words. It changes your theme, or takes you to the page that does.</p>
+            <p className="max-w-[60ch]">The cloud in the bottom-right corner is Qloudy Agent. Click it on any page and say what you want in a few words. It changes your theme, or takes you to the page that does.</p>
             <p className="mt-2 max-w-[60ch]">Out of the box it runs on this computer and needs no account. Each message is one step, so Undo takes back everything it changed.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={() => dispatchEvent(new Event("open-cloud-chat"))} className="btn btn-primary btn-sm"><MessageCircle size={14} aria-hidden /> Open the chat</button>
-              <Link to="/ai" className="btn btn-secondary btn-sm">Cloudy Agent page</Link>
+              <Link to="/ai" className="btn btn-secondary btn-sm">Qloudy Agent page</Link>
             </div>
           </div>
         </div>
@@ -250,7 +250,7 @@ function AskTheCloud() {
 const TIERS: { id: Standing; title: string; text: string }[] = [
   { id: "guest", title: "No account", text: "Everything in the app: templates, Quick edit, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
   { id: "free", title: "Free account", text: "Publish your themes to the Marketplace and join the community under a name you pick. You sign in on your Profile with a code sent to your email." },
-  { id: "premium", title: "Cloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
+  { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
 ];
 
 function Accounts() {

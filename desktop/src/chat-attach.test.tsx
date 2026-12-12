@@ -35,7 +35,7 @@ const openPage = async () => {
   const { createMemoryRouter, RouterProvider } = await import("react-router");
   const { routes } = await import("./App");
   const r = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/ai"] })} />);
-  await screen.findByRole("heading", { level: 1, name: "Cloudy Agent" });
+  await screen.findByRole("heading", { level: 1, name: "Qloudy Agent" });
   return r.container.querySelector("[data-ai-stage] input[type=file]") as HTMLInputElement;
 };
 const attach = async (picker: HTMLInputElement, ...files: File[]) => {
@@ -55,7 +55,7 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-describe("files in a Cloudy Agent message", () => {
+describe("files in a Qloudy Agent message", () => {
   it("checks each file by its bytes, not its name", async () => {
     expect(await readAttachment(png(1))).toMatchObject({ kind: "image", mime: "image/png", name: "photo-1.png" });
     expect(await readAttachment(pdf())).toMatchObject({ kind: "pdf", mime: "application/pdf" });
@@ -129,7 +129,7 @@ describe("files in a Cloudy Agent message", () => {
     const picker = await openPage();
     await attach(picker, pdf());
     send();
-    expect((await screen.findAllByText(/I can't read files here\. Reading them with AI will come with Cloudy Premium\./)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/I can't read files here\. Reading them with AI will come with Qloudy Premium\./)).length).toBeGreaterThan(0);
 
     await attach(picker, png(4, "beach.png"), pdf());
     send("dock on the left");

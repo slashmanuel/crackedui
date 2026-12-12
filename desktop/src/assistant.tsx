@@ -16,13 +16,13 @@ import { premiumAnswer, wantsMaking } from "./premium";
 import { PremiumEntry, PremiumSheet, ReplyActions } from "./cloudy-premium";
 
 /*
- * Cloudy Agent, floating on every page. Without a key it is the built-in helper below (answer): a handful of phrases that
+ * Qloudy Agent, floating on every page. Without a key it is the built-in helper below (answer): a handful of phrases that
  * change the theme being edited through the same store as Quick edit, so every change shows in the preview and can be undone.
  * With a Claude key (Developer tools, for testing) it asks Claude instead, through agent.ts.
  */
 type State = ReturnType<typeof useDraft.getState>;
 type Snap = Pick<State, "baseId" | "draft" | "undo" | "parkedClock">; // everything a reply can change, so Undo is exact
-/** go: a page id to offer as a button. premium: offer the way to Cloudy Premium. */
+/** go: a page id to offer as a button. premium: offer the way to Qloudy Premium. */
 export type Reply = { say: string; changed: boolean; via?: "helper" | "claude"; cost?: string; go?: string; premium?: boolean };
 
 const COLOURS: Record<string, string> = {
@@ -38,7 +38,7 @@ const TPL_WORDS: [RegExp, string][] = [
 const HELP = "I can switch templates, move the dock, clock or taskbar, change the accent, font, corners and light or dark, and open any page of the app. Try “Arena”, “dock on the left”, “rounder corners” or “open the cursor page”.";
 const ANSWERS: [RegExp, string][] = [
   [/\b(help|what can you|how do(es)? (this|it|you) work)\b/, HELP],
-  [/\b(are you|is (this|it|the cloud))\b.*\b(real|ai|gpt|claude|bot)\b|^(ai|gpt|claude)\b/, "I'm the built-in helper: I know phrases and run on this computer without any AI service, so nothing you type leaves it. Making new pictures, icons and themes with AI is Cloudy Premium."],
+  [/\b(are you|is (this|it|the cloud))\b.*\b(real|ai|gpt|claude|bot)\b|^(ai|gpt|claude)\b/, "I'm the built-in helper: I know phrases and run on this computer without any AI service, so nothing you type leaves it. Making new pictures, icons and themes with AI is Qloudy Premium."],
   [/\b(apply|install)\b/, "Applying to Windows comes with the desktop app. Until then nothing here changes your desktop, and the preview shows what you'd get."],
   [/\b(save|saved|data|stored|privacy|upload)\b/, "Your theme is saved on this computer as you edit, and it's still here after a restart. I don't send anything anywhere."],
 ];
@@ -234,7 +234,7 @@ export function Assistant() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
-  const [premium, setPremium] = useState(false); // the Cloudy Premium panel, in place of the messages
+  const [premium, setPremium] = useState(false); // the Qloudy Premium panel, in place of the messages
   const button = useRef<HTMLButtonElement>(null), body = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null), log = useRef<HTMLOListElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -254,7 +254,7 @@ export function Assistant() {
       { duration: big ? 520 : 340, easing: "cubic-bezier(.3,.7,.4,1)" });
   };
 
-  /* Cloudy Agent is the cloud's own page. Going there, the cloud flies from its corner onto its seat in the page, squashes as
+  /* Qloudy Agent is the cloud's own page. Going there, the cloud flies from its corner onto its seat in the page, squashes as
      it lands, and the page opens in a circle from that spot. Leaving, it pops back into its corner. Opened straight on the
      page, it's simply already there. Reduced motion: it just swaps places. */
   const onAi = useLocation().pathname === "/ai";
@@ -339,7 +339,7 @@ export function Assistant() {
     setOpen(want);
     if (want) {
       bounce(true);
-      if (!msgs.length) setMsgs([{ id: nextId++, who: "cloud", text: useAgent.getState().key ? "Hi, I'm Cloudy Agent, running on Claude. Describe the desktop you want." : `Hi, I'm Cloudy Agent. ${HELP}` }]);
+      if (!msgs.length) setMsgs([{ id: nextId++, who: "cloud", text: useAgent.getState().key ? "Hi, I'm Qloudy Agent, running on Claude. Describe the desktop you want." : `Hi, I'm Qloudy Agent. ${HELP}` }]);
       later(() => input.current?.focus(), 60);
     } else { hush(); button.current?.focus(); } // a reply still on its way would land with the chat closed
   };
@@ -386,7 +386,7 @@ export function Assistant() {
       <section
         id="cloud-chat"
         role="dialog"
-        aria-label="Cloudy Agent"
+        aria-label="Qloudy Agent"
         aria-hidden={!open}
         inert={!open}
         onKeyDown={(e) => { if (e.key === "Escape") toggle(false); }}
@@ -394,7 +394,7 @@ export function Assistant() {
       >
         <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
           <Cloud kind="tile" className="size-7" />
-          <h2 className="text-[14px] font-semibold">Cloudy Agent</h2>
+          <h2 className="text-[14px] font-semibold">Qloudy Agent</h2>
           <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[12px] text-ink-3">{key ? `Claude · ${modelName(model)}` : "Built-in, no key"}</span>
           <button onClick={() => toggle(false)} aria-label="Close chat" className="-mr-1.5 ml-auto grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={16} /></button>
         </header>
@@ -421,13 +421,13 @@ export function Assistant() {
           {CHIPS.map((c) => <button key={c} onClick={() => send(c.replace(/^Try /, ""))} className="rounded-full border border-line px-3 py-1 text-[12px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">{c}</button>)}
         </div>
         {!premium && <PremiumEntry onOpen={() => setPremium(true)} className="mx-3 mb-2 w-auto" />}
-        <ChatInput onSend={send} busy={typing} inputRef={input} round className="border-t border-line p-3" label="Message Cloudy Agent" placeholder="Arena, dock on the left, pink…" />
+        <ChatInput onSend={send} busy={typing} inputRef={input} round className="border-t border-line p-3" label="Message Qloudy Agent" placeholder="Arena, dock on the left, pink…" />
       </section>
 
       <button
         ref={button}
         onClick={() => toggle()}
-        aria-label="Cloudy Agent chat"
+        aria-label="Qloudy Agent chat"
         aria-expanded={open}
         aria-controls="cloud-chat"
         aria-hidden={seated || undefined}

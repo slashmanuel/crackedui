@@ -18,7 +18,7 @@ const sizes = () => [...page().querySelectorAll<HTMLElement>("[class*='text-[']"
 const under12 = () => sizes().filter((x) => x.n < 12).map((x) => `${x.n}px ${x.e.textContent?.slice(0, 30)}`);
 const stageGrid = () => page().querySelector(".stage-col")!.parentElement!;
 
-describe("pass 11: Cloudy Agent, Widgets, Developer tools and the Studio settings", () => {
+describe("pass 11: Qloudy Agent, Widgets, Developer tools and the Studio settings", () => {
   it("Developer tools: the checks a theme needs and the file fingerprints keep the 12 px floor", async () => {
     await open("/devtools", "Developer tools");
     expect(screen.getByText("wallpaper.static").className).toContain("text-[12px]");
@@ -49,14 +49,14 @@ describe("pass 11: Cloudy Agent, Widgets, Developer tools and the Studio setting
     expect(under12()).toEqual([]);
   });
 
-  it.each([["/ai", "Cloudy Agent"], ["/widgets", "Widgets"], ["/studio", "Studio"]])("%s: the preview and the settings are 24 px apart, like Quick edit", async (path, h1) => {
+  it.each([["/ai", "Qloudy Agent"], ["/widgets", "Widgets"], ["/studio", "Studio"]])("%s: the preview and the settings are 24 px apart, like Quick edit", async (path, h1) => {
     await open(path, h1);
     expect(stageGrid().className).toMatch(/(^|\s)gap-6(\s|$)/);
     expect(under12()).toEqual([]);
   });
 
-  it("Cloudy Agent: the phrase box uses the page's 13 px, not a size of its own", async () => {
-    await open("/ai", "Cloudy Agent");
+  it("Qloudy Agent: the phrase box uses the page's 13 px, not a size of its own", async () => {
+    await open("/ai", "Qloudy Agent");
     const box = screen.getByRole("textbox", { name: "Describe your desktop" });
     expect(box.className).toContain("text-[13px]");
     expect(sizes().filter((x) => !Number.isInteger(x.n))).toEqual([]); // no half sizes anywhere on the page

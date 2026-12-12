@@ -13,7 +13,7 @@ export function PremiumEntry({ onOpen, className = "", autoFocus }: { onOpen: ()
   return (
     <button ref={me} onClick={onOpen} className={`premium-entry flex w-full items-center gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13px] ${className}`}>
       <PremiumCloud className="size-7 shrink-0" />
-      <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{on ? "Cloudy Premium" : "Switch to Cloudy Premium"}</span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{on ? "Qloudy Premium" : "Switch to Qloudy Premium"}</span>
         <span className="block truncate text-[12px] text-ink-3">{on ? "On for your account" : "AI that makes wallpapers, icons and themes, coming soon"}</span></span>
     </button>
   );
@@ -28,7 +28,7 @@ const Step = ({ n, done, title, children }: { n: number; done: boolean; title: s
   </li>
 );
 
-/** What Cloudy Premium adds and the steps to it, for where the person stands now. */
+/** What Qloudy Premium adds and the steps to it, for where the person stands now. */
 export function PremiumSheet({ onBack }: { onBack?: () => void }) {
   const s = useStanding(), me = useCommunity((x) => x.me), server = connected(), h = useRef<HTMLHeadingElement>(null), id = useId();
   useEffect(() => { h.current?.focus(); }, []); // the button that opened it is gone: focus moves here, which also scrolls it into view
@@ -37,8 +37,8 @@ export function PremiumSheet({ onBack }: { onBack?: () => void }) {
       {onBack && <button onClick={onBack} className="-ml-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink"><ArrowLeft size={13} aria-hidden /> Back to the chat</button>}
       <div className="flex items-center gap-3">
         <PremiumCloud className="size-14 shrink-0" />
-        <div><h3 ref={h} id={id} tabIndex={-1} className="text-[16px] font-semibold text-ink focus:outline-none">Cloudy Premium</h3>
-          <p className="text-[12px] text-ink-2">Cloudy will make new wallpapers, icons and whole themes for you with AI. {MAKING_READY ? "" : "It isn't open yet."}</p></div>
+        <div><h3 ref={h} id={id} tabIndex={-1} className="text-[16px] font-semibold text-ink focus:outline-none">Qloudy Premium</h3>
+          <p className="text-[12px] text-ink-2">Qloudy will make new wallpapers, icons and whole themes for you with AI. {MAKING_READY ? "" : "It isn't open yet."}</p></div>
       </div>
       <p className="text-[12px] text-ink-3">Everything else, the chat included, stays free and works without an account.</p>
       <ol className="space-y-3">
@@ -52,7 +52,7 @@ export function PremiumSheet({ onBack }: { onBack?: () => void }) {
           {s === "premium" ? "Your subscription is active."
             : <span className="inline-flex items-center gap-1.5"><Lock size={12} aria-hidden />{s === "guest" && server ? "After you have an account. Subscriptions aren't open yet." : "Subscriptions aren't open yet."}</span>}
         </Step>
-        <Step n={3} done={s === "premium" && MAKING_READY} title="Ask Cloudy to make something">
+        <Step n={3} done={s === "premium" && MAKING_READY} title="Ask Qloudy to make something">
           Like “generate a calm forest wallpaper” or “draw me a set of pastel icons”.{!MAKING_READY && " This opens when the AI server is switched on."}
         </Step>
       </ol>
@@ -68,7 +68,7 @@ export function ReplyActions({ go, premium, onPremium }: { go?: string; premium?
   return (
     <span className="mt-2 flex flex-wrap gap-1.5">
       {page && <Link to={`/${page.id}`} className={pill}>Open {page.name}</Link>}
-      {premium && <button onClick={onPremium} className={pill}><PremiumCloud className="size-4" /> {on ? "Cloudy Premium" : "Switch to Cloudy Premium"}</button>}
+      {premium && <button onClick={onPremium} className={pill}><PremiumCloud className="size-4" /> {on ? "Qloudy Premium" : "Switch to Qloudy Premium"}</button>}
     </span>
   );
 }

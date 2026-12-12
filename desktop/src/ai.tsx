@@ -13,8 +13,8 @@ import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } 
 import { PremiumEntry, PremiumSheet, ReplyActions } from "./cloudy-premium";
 
 /*
- * The Cloudy Agent page: the cloud's own page, a chat like the website's agent (localhost:4433/app).
- * The built-in helper runs on this computer, free and with no account. Making new things with AI is Cloudy Premium
+ * The Qloudy Agent page: the cloud's own page, a chat like the website's agent (localhost:4433/app).
+ * The built-in helper runs on this computer, free and with no account. Making new things with AI is Qloudy Premium
  * (premium.ts). A Claude key, for testing only, lives in Developer tools (KeyPanel). Each message is one undo step.
  */
 const PHRASES: { part: string; items: string[] }[] = [
@@ -42,7 +42,7 @@ export function KeyPanel() {
   };
   return (
     <details className="group rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Test Cloudy Agent with your own Claude key"}</summary>
+      <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Test Qloudy Agent with your own Claude key"}</summary>
       <form onSubmit={save} className="mt-3 space-y-3">
         <label className="block text-[12px] text-ink-3">Claude API key
           <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" spellCheck={false} placeholder={key ? "Saved. Paste a new one to replace it" : "sk-ant-..."}
@@ -96,7 +96,7 @@ export function AiPage() {
   return (
     <>
       <Header m={m}>
-        <p className="mt-0.5 max-w-[68ch] text-ink-2">Tell the cloud how you want your desktop. It runs on this computer and needs no account. Cloudy Premium adds AI that makes new wallpapers, icons and themes.</p>
+        <p className="mt-0.5 max-w-[68ch] text-ink-2">Tell the cloud how you want your desktop. It runs on this computer and needs no account. Qloudy Premium adds AI that makes new wallpapers, icons and themes.</p>
       </Header>
       <div data-ai-stage className="@container space-y-4 px-8 py-6">
         <EditBar />

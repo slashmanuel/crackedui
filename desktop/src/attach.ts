@@ -1,7 +1,7 @@
 import { headerSize, MAX_BYTES, MAX_PIXELS, MAX_SIDE, sniff } from "./pictures";
 
 /*
- * Files you add to a Cloudy Agent message: pictures, PDFs and plain text. Each is checked here, by its bytes and not its
+ * Files you add to a Qloudy Agent message: pictures, PDFs and plain text. Each is checked here, by its bytes and not its
  * name, before anything else sees it. Pictures are drawn again at most 1568 px on a side for Claude (the size it reads
  * best, and it drops hidden details such as where a photo was taken); the original stays as it is, for a wallpaper.
  */

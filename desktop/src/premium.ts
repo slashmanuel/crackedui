@@ -1,7 +1,7 @@
 import { connected, useCommunity } from "./community";
 
 /*
- * Cloudy Premium. Everything the app does on this computer stays free and needs no account. Making new things with AI
+ * Qloudy Premium. Everything the app does on this computer stays free and needs no account. Making new things with AI
  * (pictures, icons, whole themes) is premium: first an account (community.ts, sign-in by emailed code), then a subscription.
  * The server decides who has premium (supabase/migrations, table premium); the app only reads it, so nobody can unlock it
  * by editing the page.
@@ -33,10 +33,10 @@ export function wantsMaking(text: string): "sure" | "maybe" | null {
   return SURE.test(t) ? "sure" : MAYBE.test(t) ? "maybe" : null;
 }
 
-/** What Cloudy says when someone asks for a premium thing, for where they stand. It never suggests you can pay today. */
+/** What Qloudy says when someone asks for a premium thing, for where they stand. It never suggests you can pay today. */
 export function premiumAnswer(s: Standing = standingOf(useCommunity.getState().me)): string {
-  const what = "Making new pictures, icons and themes with AI will be Cloudy Premium";
-  if (s === "premium") return "You have Cloudy Premium. Making pictures, icons and themes opens as soon as the AI server is switched on.";
+  const what = "Making new pictures, icons and themes with AI will be Qloudy Premium";
+  if (s === "premium") return "You have Qloudy Premium. Making pictures, icons and themes opens as soon as the AI server is switched on.";
   if (!connected() || !PAYMENTS_READY) return `${what}, and it isn't open yet.${s === "free" ? " You're already signed in, so you're ready for it." : connected() ? " A free account now gets you ready for it." : ""} Everything else here works without an account.`;
   return s === "guest" ? `${what}. It takes a free account, then a subscription.` : `${what}. You're signed in, so a subscription is the last step.`;
 }

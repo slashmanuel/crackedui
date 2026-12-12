@@ -278,7 +278,7 @@ function Shell() {
         <LookGuard />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
           <div className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
-        </div>{/* room at the end so the cloud never covers the last line; on Cloudy Agent the cloud sits in the page */}
+        </div>{/* room at the end so the cloud never covers the last line; on Qloudy Agent the cloud sits in the page */}
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
       <Assistant />

@@ -64,20 +64,20 @@ describe("How to use", () => {
   it("Open the chat opens the cloud's chat, ready to type in", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Open the chat" }));
-    const box = await screen.findByRole("textbox", { name: "Message Cloudy Agent" });
+    const box = await screen.findByRole("textbox", { name: "Message Qloudy Agent" });
     await vi.waitFor(() => expect(document.activeElement).toBe(box));
-    const said = screen.getByRole("dialog", { name: "Cloudy Agent" }).textContent;
+    const said = screen.getByRole("dialog", { name: "Qloudy Agent" }).textContent;
     fireEvent.click(screen.getByRole("button", { name: "Open the chat" })); // already open: it stays open, as it was
     await act(() => new Promise((r) => setTimeout(r, 100)));
-    expect(screen.getByRole("textbox", { name: "Message Cloudy Agent" })).toBe(box);
-    expect(screen.getByRole("dialog", { name: "Cloudy Agent" }).textContent).toBe(said);
+    expect(screen.getByRole("textbox", { name: "Message Qloudy Agent" })).toBe(box);
+    expect(screen.getByRole("dialog", { name: "Qloudy Agent" }).textContent).toBe(said);
   });
 
   it("says what needs an account, and marks where you are once accounts are open", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "");
     await open();
     let card = screen.getByRole("heading", { name: "What needs an account" }).closest("section")!;
-    expect(within(card).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["No account", "Free account", "Cloudy Premium"]);
+    expect(within(card).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["No account", "Free account", "Qloudy Premium"]);
     expect(card.textContent).toContain("Accounts, the Marketplace and Profile open when the QloudUI server is switched on");
     expect(within(card).queryByText("You")).toBeNull(); // no server: no one is anywhere yet
     expect(within(card).getByText(/it isn't open yet/)).toBeTruthy(); // Premium never sounds open
@@ -94,7 +94,7 @@ describe("How to use", () => {
     act(() => useCommunity.setState({ me: null }));
     expect(marked()).toBe("No account");
     act(() => useCommunity.setState({ me: { id: "u1", email: "sam@example.com", name: "Sam", premium: true } }));
-    expect(marked()).toBe("Cloudy Premium");
+    expect(marked()).toBe("Qloudy Premium");
     act(() => useCommunity.setState({ me: null }));
   });
 

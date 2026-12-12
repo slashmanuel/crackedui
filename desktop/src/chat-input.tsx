@@ -3,7 +3,7 @@ import { ArrowUp, FileText, Mic, Paperclip, X } from "lucide-react";
 import { ACCEPT, MAX_FILES, MAX_SEND, readAttachment, release, type Attachment } from "./attach";
 
 /*
- * The box you write to Cloudy Agent in, on its page and in the floating cloud: words, up to four pictures or files
+ * The box you write to Qloudy Agent in, on its page and in the floating cloud: words, up to four pictures or files
  * (the paperclip, a paste or a drop), and voice typing. Voice only fills the box; you still press Send, since a message
  * on your Claude key costs money. Where the browser has no speech service (the desktop app's window is one), the mic
  * points to the voice typing built into Windows or macOS, which types into any box.

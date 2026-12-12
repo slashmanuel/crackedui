@@ -6,7 +6,7 @@ vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, medi
 beforeEach(() => { localStorage.clear(); useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] }); });
 afterEach(cleanup);
 
-describe("the Cloudy Agent page", () => {
+describe("the Qloudy Agent page", () => {
   it("applies a description as one undo step and says what it did", async () => {
     const { createMemoryRouter, RouterProvider } = await import("react-router");
     const { routes } = await import("./App");

@@ -65,7 +65,7 @@ function Mine() {
         <Said s={said} />
         <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
           <dt className="text-ink-3">Email</dt><dd className="truncate text-ink">{me.email} <span className="text-ink-3">(only you see this)</span></dd>
-          <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? "Yes, Cloudy Premium is on." : "No. Cloudy Premium adds AI that makes wallpapers, icons and themes."}</dd>
+          <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? "Yes, Qloudy Premium is on." : "No. Qloudy Premium adds AI that makes wallpapers, icons and themes."}</dd>
         </dl>
         <button type="button" className="btn btn-secondary mt-4" onClick={() => void signOut().then(say)}>Sign out</button>
       </section>

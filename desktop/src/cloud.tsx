@@ -56,7 +56,7 @@ export function Cloud({ kind = "plain", className = "" }: { kind?: "plain" | "ti
   );
 }
 
-/** Cloudy Premium's mark: the same cloud in front of two small coloured ones, a coral and a gold, each in close shades of its own. */
+/** Qloudy Premium's mark: the same cloud in front of two small coloured ones, a coral and a gold, each in close shades of its own. */
 export function PremiumCloud({ className = "" }: { className?: string }) {
   const u = useId().replace(/:/g, "");
   const puff = (id: string, a: string, b: string) => (

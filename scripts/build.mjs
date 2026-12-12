@@ -5,5 +5,5 @@ const FILES = ['index.html', 'device.html', 'styles.css', 'app.js', 'ai.js', 'la
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
 for (const f of FILES) await cp(f, `dist/${f}`);
-for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg)$/.test(f)) await cp(`assets/${f}`, `dist/assets/${f}`);
+for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg|webp)$/.test(f)) await cp(`assets/${f}`, `dist/assets/${f}`);
 console.log(`dist/ ready: ${FILES.length} files + assets`);
