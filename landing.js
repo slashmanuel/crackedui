@@ -241,7 +241,6 @@ const dockCloud = $('.cloud-dock');
   if (dockCloud) await bakeCloud(dockCloud);
   for (const el of $$('.cloud-hero, .cloud-final')) await bakeCloud(el, 1024, big);
   const perch = $('.cloud-perch'); if (perch) await bakeCloud(perch, 512);
-  Object.values(THEMES).forEach((t) => { const i = new Image(); i.decoding = 'async'; i.src = t.wall; i.decode?.().catch(() => {}); }); // warm the template wallpapers
 });
 
 /* ---------- eyes that follow the pointer, with a blink ----------
@@ -320,7 +319,7 @@ const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice
 // a template with no STAGE entry is left out (a warning, not a broken page); so is everything if templates.js failed to load
 const THEMES = Object.fromEntries((window.CRACKEDUI_TEMPLATES || []).filter((t) => STAGE[t.metadata.id] || console.warn(`landing: no STAGE entry for template "${t.metadata.id}"`)).map((t) => {
   const c = t.designTokens.color, wall = t.assets.find((a) => a.id === t.displays[0].wallpaper.asset);
-  return [t.metadata.id, { ...STAGE[t.metadata.id], name: t.metadata.name, wall: `/assets/tpl-${wall.file}`, accent: c.accent,
+  return [t.metadata.id, { ...STAGE[t.metadata.id], name: t.metadata.name, wall: `/assets/wall-${wall.file.replace(/\.jpg$/, '')}.webp`, mid: `/assets/mid-${wall.file.replace(/\.jpg$/, '')}.webp`, accent: c.accent,
     on: lum(c.accent) > 0.45 ? '#0b0d10' : '#ffffff', g: [c.surface, c.background, c.surface], base: c.background, win: c.surface, text: c.text, light: lum(c.background) > 0.5 }];
 }).sort(([a], [b]) => Object.keys(STAGE).indexOf(a) - Object.keys(STAGE).indexOf(b)));
 const PAPER = { name: T('Paper'), accent: '#2f6bff', on: '#ffffff', g: ['#ffffff', '#dde5f0', '#d6e0ee'], base: '#e9ecef', win: '#fbfbfc', text: '#14171c', light: true };
@@ -357,11 +356,11 @@ const ROOM = {
   thumb: { clock: [36, 100, 25, 75], stats: [24, 100, 66, 100], thin: [36, 100, 60, 100], music: [0, 61, 0, 30] },
   preview: { clock: [29, 100, 30, 70], stats: [15, 100, 70, 100], thin: [31, 100, 60, 100], music: [0, 72, 0, 25] },
 };
-const thumb = (t) => {
+const thumb = (t, img = t.mid) => { // img: 640 px for cards (all of them sit in the page at once), the full wallpaper for big screens
   const rects = clear(THUMB_RECTS[t.layout] || THUMB_RECTS.dwindle, ROOM.thumb[t.widget]);
   const wins = rects.map((r, i) => { const app = (t.order || ['terminal', 'notes', 'music'])[i];
     return `<span class="w app-${app}${i === 0 ? ' w1' : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">${APP_BODY[app]}</span>`; }).join('');
-  const bg = t.wall ? `url(${t.wall}) center / cover` : swatch(t);
+  const bg = img ? `url(${img}) center / cover` : swatch(t);
   const widget = { clock: `<span class="wg wg-clock">21:40<small>${T('Sunday 6 December')}</small></span>`, thin: '<span class="wg wg-thin">21:40</span>',
     music: '<span class="wg wg-music"><span class="art-sq"></span><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b></span></span>', stats: '<span class="wg wg-stats">cpu 12% · rain 14°</span>' }[t.widget] || '';
   return `<span class="sw${t.light ? ' light' : ''}" data-bar="${t.bar || 'full'}" style="background:${bg};--win:${t.win};--acc:${t.accent};--txt:${t.text}">
@@ -839,10 +838,10 @@ const agentChat = (() => {
   const ids = Object.keys(THEMES); if (!screen || !walls || !ids.length) return;
   const ASK = { 'midnight-city': 'cozy rainy night, coding', 'cloud-nine': 'pink clouds, time to write', 'lofi-room': 'warm room, lo-fi playing',
     'ink-paper': 'ink painting, deep focus', 'study-os': 'quiet dawn, exam week', arena: 'neon green, game night', 'catppuccin-mocha': 'soft mocha, late-night code' };
-  const SPRING = 'linear(0, 0.036, 0.127, 0.251, 0.388, 0.527, 0.656, 0.771, 0.866, 0.943, 1, 1.041, 1.066, 1.08, 1.084, 1.081, 1.073, 1.063, 1.051, 1.04, 1.029, 1.019, 1.011, 1.005, 1, 0.997, 0.995, 0.993, 0.993, 0.994, 0.996, 0.998, 1)';
+  const SPRING = CSS.supports('transition-timing-function', 'linear(0, 1)') ? 'linear(0, 0.036, 0.127, 0.251, 0.388, 0.527, 0.656, 0.771, 0.866, 0.943, 1, 1.041, 1.066, 1.08, 1.084, 1.081, 1.073, 1.063, 1.051, 1.04, 1.029, 1.019, 1.011, 1.005, 1, 0.997, 0.995, 0.993, 0.993, 0.994, 0.996, 0.998, 1)' : 'cubic-bezier(0.34, 1.4, 0.64, 1)'; // older Safari has no linear(): a plain overshoot instead
   const OUT = 'cubic-bezier(0.2, 0.75, 0.1, 1)';
   let at = Math.max(0, ids.indexOf('midnight-city')), z = 0, run = 0, timer = 0, chosen = false, built = false, held = false;
-  const thumb = (i) => `url("${THEMES[ids[i]].wall.replace('/tpl-', '/thumb-').replace(/\.jpg$/, '.webp')}")`; // 240 px thumbnails for the tile and the pills
+  const thumb = (i) => `url("${THEMES[ids[i]].wall.replace('/wall-', '/thumb-')}")`; // 240 px thumbnails for the tile and the pills
   const imgs = ids.map((id, i) => {
     const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
     if (i === at) { im.fetchPriority = 'high'; im.src = THEMES[id].wall; }
@@ -883,7 +882,8 @@ const agentChat = (() => {
     screen.getAnimations({ subtree: true }).forEach((a) => a.cancel()); // anything mid-flight jumps to where it was going
     screen.classList.remove('asking'); [ask, say].forEach((o) => o?.classList.remove('typing'));
     if (RM()) { set(i); screen.classList.add('built'); built = true; if (say) say.textContent = `“${T(ASK[ids[i]])}”`; return; }
-    await Promise.all([Promise.race([ready(i), sleep(2500)]), type(ASK[ids[i]], id)]); // a stalled wallpaper never leaves the desktop half built if (id !== run) return;
+    await Promise.all([Promise.race([ready(i), sleep(2500)]), type(ASK[ids[i]], id)]); // a stalled wallpaper never leaves the desktop half built
+    if (id !== run) return;
     const first = !built; built = true; screen.classList.remove('asking');
     fx(set(i), [{ clipPath: `circle(0% at ${origin})` }, { clipPath: `circle(150% at ${origin})` }], { duration: first ? 1100 : 950, easing: OUT });
     const dock = $$('.hs-dock i', screen);
@@ -948,10 +948,10 @@ const agentChat = (() => {
   if (DEVICE === 'windows' || DEVICE === 'macos') { const cap = $('.dev:first-of-type figcaption', box) || $('.dev figcaption', box); cap.append(` (${T('Your device').toLowerCase()})`); }
   const screens = $$('.screen', box), ids = Object.keys(THEMES);
   const day = () => T('Sunday 6 December'), time = () => '21:40'; // same moment as the desktop thumbnails
-  const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.wall});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
+  const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.mid});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
     <span class="ph-st">${time()}<span><i></i><i></i></span></span><span class="ph-wg">${time()}<small>${day()}</small></span>
     <span class="ph-grid">${'<b></b>'.repeat(8)}</span><span class="ph-dock">${'<b></b>'.repeat(4)}</span><i class="ph-home"></i></span>`;
-  const layer = (sc, t) => { const l = document.createElement('div'); l.className = 'lay'; l.innerHTML = sc.dataset.kind === 'phone' ? phone(t, sc.dataset.os) : thumb(t); sc.append(l); return l; };
+  const layer = (sc, t) => { const l = document.createElement('div'); l.className = 'lay'; l.innerHTML = sc.dataset.kind === 'phone' ? phone(t, sc.dataset.os) : thumb(t, t.wall); sc.append(l); return l; };
 
   let at = 0, cur = 'midnight-city'; // at = which device the cloud sits on
   function place() { // perch = top centre of that device's screen, in the box's own coordinates
