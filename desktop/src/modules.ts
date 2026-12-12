@@ -5,7 +5,7 @@ import {
   PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
   Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, SlidersHorizontal, Store, Type,
-  UserRound, Volume2, Gauge, SunMoon, MonitorUp,
+  UserRound, Volume2, Gauge, SunMoon, MonitorUp, History,
 } from "lucide-react";
 
 /** How a module reaches the real desktop. Shown next to every setting so nobody is told Windows changed when it didn't. */
@@ -46,6 +46,7 @@ export const MODULES: Module[] = [
   { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, section: "Home", reach: "app", milestone: 1, about: "The theme you are working on, the templates to start from, and a check of this computer." },
   { id: "apply", name: "Apply to my PC", icon: MonitorUp, section: "Home", reach: "native", milestone: 4, about: "See what changes on your screen, then put your theme on Windows with one button.",
     mac: { name: "Apply to my Mac", about: "See what changes, then put your theme's wallpaper, light or dark and accent on your Mac in a few short steps.", reach: "preview" } },
+  { id: "past", name: "Desktops you loved", icon: History, section: "Home", reach: "native", milestone: 4, about: "The desktops you made yours before. Bring one back in a click, or return to the look you started with." },
   { id: "studio", name: "Studio", icon: Brush, section: "Create", reach: "preview", milestone: 3, about: "One canvas to edit a whole theme: pick a part of the desktop, change it in the inspector, see it live. Every change can be undone." },
   { id: "customize", name: "Quick edit", icon: SlidersHorizontal, section: "Create", reach: "preview", milestone: 2, about: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview." },
   { id: "ai", name: "Qloudy Agent", icon: MessageSquareText, section: "Create", reach: "app", milestone: 6, about: "Chat with the cloud to change your theme or find any page. It runs on this computer and needs no account. Qloudy Premium adds AI that makes new wallpapers, icons and themes. Every message can be undone." },

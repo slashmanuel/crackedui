@@ -13,6 +13,7 @@ import { toJpeg, windowsThemePack } from "./windows-theme";
 import { hideDock, showDock } from "./dock-window";
 import { hideParts, showParts } from "./part-windows";
 import { HOTKEY, themeAccent, themeMode } from "./shell-draw";
+import { usePast } from "./past";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -73,8 +74,9 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
     if (lockPic) {
       // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
       try { const note = await invoke<string | null>("apply_lock", lockPic); if (note) lockSay = ` ${note}`; }
-      catch (e) { return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${dockSay}${accent}`; }
+      catch (e) { usePast.getState().applied(t); return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${dockSay}${accent}`; }
     }
+    usePast.getState().applied(t);
     return `Applied ${t.metadata.name} to Windows. Your old look is saved, so you can put it back.${lockSay}${dockSay}${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
@@ -82,10 +84,20 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
   }
 }
 
+/** On the website: download the theme as Windows' own theme file, which Windows applies when it's opened. */
+export async function handToWindows(t: Theme): Promise<{ ok: boolean; text: string }> {
+  const pack = await windowsThemePack(t);
+  if (!pack.ok) return { ok: false, text: pack.reason };
+  const url = URL.createObjectURL(pack.blob), a = Object.assign(document.createElement("a"), { href: url, download: pack.name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  usePast.getState().applied(t); // shortcut: counts as applied once downloaded; the website can't see whether Windows opened it
+  return { ok: true, text: `Downloading ${pack.name}. Open it from your downloads and Windows switches to this theme.` };
+}
+
 export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").catch(() => false) : Promise.resolve(false));
 export async function restoreHere(): Promise<string> {
   await Promise.all([hideDock().catch(() => {}), hideParts().catch(() => {})]); // these go first: they aren't part of what Windows had, so nothing of yours is lost if they fail
-  try { const note = await invoke<string | null>("restore_look"); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
+  try { const note = await invoke<string | null>("restore_look"); usePast.getState().ownBack(); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
   finally { window.dispatchEvent(new Event(LOOK_CHANGED)); }
 }
 
@@ -312,12 +324,8 @@ export function ApplyHerePage() {
   const r = file?.read, t = file ? (r?.ok ? r.theme : null) : draft;
   const apply = () => act(async () => {
     if (app) return applyHere(t!, r?.ok ? r.files : undefined);
-    // the website hands Windows its own theme file, which Windows applies when it's opened
-    const pack = await windowsThemePack(t!);
-    if (!pack.ok) return pack.reason;
-    const url = URL.createObjectURL(pack.blob), a = Object.assign(document.createElement("a"), { href: url, download: pack.name });
-    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setSaved(true);
-    return `Downloading ${pack.name}. Open it from your downloads and Windows switches to this theme.`;
+    const say = await handToWindows(t!);
+    setSaved(say.ok); return say.text;
   });
   const lock = t && lockOf(t), accent = t && accentOf(t);
   const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (

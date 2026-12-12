@@ -10,8 +10,8 @@ beforeAll(() => {
 
 describe("module registry", () => {
   it("has 30 modules with unique ids in known sections", () => {
-    expect(MODULES).toHaveLength(30);
-    expect(new Set(MODULES.map((m) => m.id)).size).toBe(30); // the island, the notification panel, Windows look and Apply to my PC each added one
+    expect(MODULES).toHaveLength(31);
+    expect(new Set(MODULES.map((m) => m.id)).size).toBe(31); // the island, the notification panel, Windows look, Apply to my PC and Desktops you loved each added one
     for (const m of MODULES) {
       expect(SECTIONS).toContain(m.section);
       expect(m.about.length).toBeGreaterThan(10);

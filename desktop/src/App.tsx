@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, X } from "lucide-react";
 import { byId, forOs, MODULES, SECTIONS } from "./modules";
+import { usePast } from "./past";
 import { useOs } from "./computer";
 import { Header, ModulePage } from "./pages";
 import { Dashboard, loadWelcome } from "./dashboard";
@@ -53,7 +54,8 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
     return () => mq?.removeEventListener("change", on);
   }, []);
   const nav = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
-  const shown = useMemo(() => MODULES.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase())), [q]);
+  const applied = usePast((p) => p.items.length > 0); // Desktops you loved shows up once a theme reached the desktop
+  const shown = useMemo(() => MODULES.filter((m) => (m.id !== "past" || applied) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied]);
   const [folded, setFolded] = useState(foldedAtStart);
   const fold = (s: string) => setFolded((f) => { const n = f.includes(s) ? f.filter((x) => x !== s) : [...f, s]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* blocked: still applies now */ } return n; });
   const saved = useLibrary((l) => l.items.length) - useFlight((f) => f.hold), { pathname } = useLocation();
@@ -351,6 +353,7 @@ export const routes = [
       { path: "wallpaper", ...page(() => import("./parts").then((m) => m.WallpaperPage)) },
       { path: "system", ...page(() => import("./system-page").then((m) => m.SystemPage)) },
       { path: "apply", ...page(() => import("./apply-here").then((m) => m.ApplyHerePage)) },
+      { path: "past", ...page(() => import("./past-page").then((m) => m.PastPage)) },
       { path: "widgets", ...page(() => import("./widgets").then((m) => m.WidgetsPage)) },
       { path: "layouts", ...page(() => import("./layouts-page").then((m) => m.LayoutsPage)) },
       { path: "taskbar", ...page(() => import("./shell-parts").then((m) => m.TaskbarPage)) },
