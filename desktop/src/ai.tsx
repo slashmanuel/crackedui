@@ -13,7 +13,7 @@ import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } 
 import { PremiumEntry, PremiumSheet, ReplyActions } from "./cloudy-premium";
 
 /*
- * The Qloudy Agent page: the cloud's own page, a chat like the website's agent (localhost:4433/app).
+ * The Qloudy Agent page: the cloud's own page, a chat like the website's agent (localhost:4433/prototype).
  * The built-in helper runs on this computer, free and with no account. Making new things with AI is Qloudy Premium
  * (premium.ts). A Claude key, for testing only, lives in Developer tools (KeyPanel). Each message is one undo step.
  */

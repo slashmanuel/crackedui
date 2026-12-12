@@ -137,6 +137,7 @@ async function handleAI(req, res) {
   }
 }
 
+const DASHBOARD = process.env.DASHBOARD_URL || 'http://localhost:5181/'; // the desktop app's dev server (desktop: npx vite --port 5181)
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const ASSET = /^assets\/[a-z0-9-]+\.(png|svg|jpg|webp)$/; // landing screenshots; strict names, no path traversal
 const PUBLIC = new Set(['index.html', 'device.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js', 'templates.js', 'onboard.js', 'onboard.css', 'studio.js', 'studio.css', 'live-wall.js', 'desk.js', 'desk.css', 'packs.js', 'hub.js', 'hub.css', 'community.js', 'community.css', 'phone.js', 'phone.css']);
@@ -150,13 +151,14 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/ai' && req.method === 'POST') return handleAI(req, res);
   if (url.pathname === '/api/status') return send(res, 200, { live: LIVE, model: LIVE ? MODEL : null });
-  if (url.pathname === '/app/') { res.writeHead(301, { location: '/app' }); return res.end(); }
-  const name = url.pathname === '/' ? 'landing.html' : url.pathname === '/app' ? 'index.html' : url.pathname.slice(1);
+  // Like the live site: /app is the dashboard (here its dev server), /prototype the older browser prototype.
+  if (url.pathname === '/app' || url.pathname.startsWith('/app/')) { res.writeHead(302, { location: DASHBOARD }); return res.end(); }
+  const name = url.pathname === '/' ? 'landing.html' : url.pathname === '/prototype' ? 'index.html' : url.pathname.slice(1);
   if (!PUBLIC.has(name) && !ASSET.test(name)) { res.writeHead(404); return res.end('Not found'); }
   let file;
   try { file = await readFile(path.join(ROOT, name)); } catch { res.writeHead(404); return res.end('Not found'); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-store' });
   res.end(file);
 }).listen(PORT, '127.0.0.1', () => {
-  console.log(`Landing on http://localhost:${PORT}/ and the app on /app  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'})`);
+  console.log(`Landing on http://localhost:${PORT}/, /app opens the dashboard at ${DASHBOARD}, the prototype is on /prototype  (AI: ${LIVE ? `live, ${MODEL}` : 'offline planner, no API calls'})`);
 });
