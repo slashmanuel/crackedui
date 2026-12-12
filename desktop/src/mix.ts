@@ -1,4 +1,4 @@
-import { resolve, settleVersion, TEMPLATES, type Theme } from "./schema/theme";
+import { checkTheme, resolve, settleVersion, TEMPLATES, type Theme } from "./schema/theme";
 import { templateById } from "./theme-state";
 import { findings } from "./look-check";
 
@@ -55,11 +55,27 @@ export function readable(t: Theme, px: ImageData | null): { t: Theme; fixed: str
   return { t: settleVersion(out), fixed, left };
 }
 
-/** Random picks, never the same as `now`, so Surprise me always changes something. */
-export function surprise(now?: Picks, rand = Math.random): Picks {
+/** Random picks, never the same as `now`, so Surprise me always changes something. Locked parts keep what `now` has. */
+export function surprise(now?: Picks, locked: Part[] = [], rand = Math.random): Picks {
   const ids = TEMPLATES.map((x) => x.metadata.id), any = () => ids[Math.floor(rand() * ids.length)];
-  for (;;) {
+  if (now && PARTS.every((k) => locked.includes(k))) return tidy(now); // everything kept: nothing left to change
+  for (let i = 0; i < 200; i++) { // capped: if the unlocked parts can't change (one template left), the picks stay as they are
     const p = tidy({ wallpaper: any(), colours: rand() < 0.5 ? FOLLOW : any(), font: any(), dock: any(), clock: any() });
-    if (!now || JSON.stringify(p) !== JSON.stringify(tidy(now))) return p;
+    if (now) for (const k of locked) p[k] = now[k];
+    const q = tidy(p);
+    if (!now || JSON.stringify(q) !== JSON.stringify(tidy(now))) return q;
   }
+  return tidy(now!);
 }
+
+/** True when `name` is a name a theme may have, checked on its own, so nothing else about a mix can hide or cause a name problem. */
+const SAMPLE = mix(startPicks());
+export const nameFits = (name: string) => checkTheme({ ...SAMPLE, metadata: { ...SAMPLE.metadata, name } }).ok;
+
+/** Mixes picked by hand for a feeling, as a place to start. */
+export const MOODS: { id: string; name: string; feel: string; picks: Picks }[] = [
+  { id: "morning", name: "Quiet morning", feel: "Pale paper and a serif clock, for a slow start.", picks: { wallpaper: "ink-paper", colours: FOLLOW, font: "ink-paper", dock: "ink-paper", clock: "cloud-nine" } },
+  { id: "focus", name: "Deep focus", feel: "Still water and plain type. Nothing pulls at your eyes.", picks: { wallpaper: "study-os", colours: FOLLOW, font: "lofi-room", dock: "study-os", clock: "ink-paper" } },
+  { id: "late", name: "Late night", feel: "Neon rain with soft pastel panels, for work after dark.", picks: { wallpaper: "midnight-city", colours: "catppuccin-mocha", font: "catppuccin-mocha", dock: "midnight-city", clock: "arena" } },
+  { id: "golden", name: "Golden hour", feel: "A sunlit room and round letters, for slow afternoons.", picks: { wallpaper: "lofi-room", colours: FOLLOW, font: "cloud-nine", dock: "lofi-room", clock: "lofi-room" } },
+].map((m) => ({ ...m, picks: tidy(m.picks) }));
